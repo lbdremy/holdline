@@ -1,0 +1,74 @@
+# Roadmap
+
+The open queue only. Landed work is not recorded here — the git history is the codebase history, and retired
+briefs, specs and plans live in their `archive/` folders. Tick items off as they land, prune them once they are in the
+history, and delete this file when it is empty.
+
+Opened 2026-12-02 with the nine briefs under `docs/briefs/`. `baseline-an-agent-cannot-grow` is the product's
+brief: what holdline is, what already exists, what is settled; the others take one part each, in the order below.
+
+## The queue, as of 2026-12-02
+
+Each item says whether it goes through a spec and a plan or is done directly in an interactive session; until the
+maintainer decides, it reads "spec or direct". The rules of the queue:
+
+- **Guardrails before code.** Nothing of holdline's own is written before `guardrails` and `boundaries` have landed,
+  so every phase meets every check from the first.
+- **One tool per pull request.** Oxlint and Knip are never mixed in one change, as in phax.
+- **The extraction before the new feature.** `oxlint-baseline` and `knip-baseline` port phax's behaviour unchanged,
+  phax's tests passing; `shrink-against-base`, which phax does not have, comes after, reviewed on its own.
+
+### Now — the repository before the code
+
+- [ ] **`guardrails`** — `docs/briefs/guardrails.md` (2026-12-02), spec or direct. Every check in place before the
+      first line: TypeScript at its strictest, Oxlint type-aware beyond phax's two categories, oxfmt, Knip in both
+      modes, vitest, tools pinned by mise, gitleaks and osv-scanner, the GitHub workflows and ruleset, `phax.json`
+      with its protected paths, `AGENTS.md`, Apache-2.0. holdline's own baselines start empty.
+- [ ] **`boundaries`** — `docs/briefs/boundaries.md` (2026-12-02), spec or direct. The architecture in two
+      configuration files, checked by a gate of `phax.json` on the maintainer's machine, not in CI. Settles the
+      scopes (`contracts`, `core`, `adapters`, `cli`) and where the command library sits.
+
+### Then — the foundations taken from phax
+
+- [ ] **`command-contracts`** — `docs/briefs/command-contracts.md` (2026-12-02), spec or direct. phax's command
+      library copied into a folder of its own with its conformance suite: contracts, JSON on stdout, stdin
+      documents, exit codes, `holdline.usage.kdl` and the reference generated.
+- [ ] **`formats-and-stamps`** — `docs/briefs/formats-and-stamps.md` (2026-12-02), spec or direct. Every file
+      holdline writes names its format and release in `$schema`; older shapes read forever; the formats and their
+      parse functions exposed as `holdline/schemas`. Needs `command-contracts` for the answers' format.
+
+### Then — the adapters, one at a time
+
+- [ ] **`oxlint-baseline`** — `docs/briefs/oxlint-baseline.md` (2026-12-02), spec or direct. phax's lint baseline
+      ported, reading Oxlint's report on stdin; `check`, `prune`, `init`; the file-count guard. Open: how to know
+      the files Oxlint linted without reading its configuration.
+- [ ] **`knip-baseline`** — `docs/briefs/knip-baseline.md` (2026-12-02), spec or direct. phax's dead-code baseline
+      ported, one report on stdin or several with `--report`. Open: Knip's own JSON reporter or one of ours.
+- [ ] **holdline holds itself** — once `oxlint-baseline` and `knip-baseline` have landed, holdline's own lint and
+      dead-code gates go through them, from source, until the first release.
+
+### Then — what phax does not have
+
+- [ ] **`shrink-against-base`** — `docs/briefs/shrink-against-base.md` (2026-12-02), spec or direct. `check` fails
+      when the baseline grew against the base branch: a new entry, a higher count, `debt` relabelled as an
+      exception. An agent may then prune in the same change. Open: which base, no base, renamed files.
+
+### Then — the first release
+
+- [ ] **`npm-release`** — `docs/briefs/npm-release.md` (2026-12-02), spec or direct. `holdline` on npm, compiled
+      ESM, `bin` and `holdline/schemas`, published from CI with provenance; the formats stamped at 0.1.0. Open: the
+      Node floor.
+- [ ] **phax uses holdline** — phax's `scripts/lint-baseline.ts` and `scripts/knip-baseline.ts` replaced by the
+      published package; phax's baselines read as they are or upgraded once. After the first release.
+
+### Waiting on the maintainer
+
+- [ ] **Spec or direct**, brief by brief, once the briefs are read.
+
+### Later
+
+- [ ] **The type predicates and assertion functions** — the Oxlint plugin phax's brief `type-escapes` calls for,
+      once it exists, added to holdline's own lint.
+- [ ] **The schemas in a package of their own** — when a reader wants `holdline/schemas` without `oxc-parser`.
+- [ ] **Other adapters** — ESLint, Clippy, each when someone needs it; for a tool outside npm, its distribution
+      decided then.
