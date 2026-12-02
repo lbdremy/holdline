@@ -67,8 +67,14 @@ maintainer decides, it reads "spec or direct". The rules of the queue:
 
 ### Later
 
-- [ ] **The type predicates and assertion functions** — the Oxlint plugin phax's brief `type-escapes` calls for,
-      once it exists, added to holdline's own lint.
+- [ ] **Strictest configurations, written by holdline** — to brief (the maintainer, 2026-12-02). Commands that write
+      the strictest `tsconfig.json`, Oxlint configuration and the other tools' configurations, so that the baseline
+      laid on top holds every finding and is not strong only because the rules are few. The Oxlint configuration
+      includes holdline's own JS plugin, for what no Oxlint rule refuses: a type predicate (`x is T`), an assertion
+      function (`asserts x is T`), an ambient value (`declare const`), an array that can be written, a function that
+      throws. It is the plugin phax's brief `type-escapes` calls for, which phax may then take from holdline. To
+      settle: what "strictest" is for each tool and how it follows the tool's releases; whether `init` merges into an
+      existing configuration; whether `check` also fails when a configuration is looser than the base branch's.
 - [ ] **The schemas in a package of their own** — when a reader wants `holdline/schemas` without `oxc-parser`.
 - [ ] **Other adapters** — ESLint, Clippy, each when someone needs it; for a tool outside npm, its distribution
       decided then.
