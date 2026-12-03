@@ -1,0 +1,51 @@
+# AGENTS.md
+
+Guidance for AI agents working in this repo. Keep this file lean: the briefs under `docs/briefs/` say what holdline
+is and how each part is meant to work; `ROADMAP.md` holds the open queue.
+
+## What holdline is
+
+A command line, published on npm, that holds a linter's or a dead-code finder's accepted findings in a committed file,
+each with its reason, and fails when the code goes past it. It reads the tool's JSON report on stdin and never runs
+the tool. The file only shrinks: checked against the git base, an agent may remove an entry and never add one.
+Oxlint and Knip first.
+
+## Commands
+
+This repo uses **pnpm** (the `packageManager` field of `package.json`) and the tools `mise.toml` pins. Don't use
+`npm`/`yarn` or commit a `package-lock.json`. Use the package scripts, not raw tool invocations.
+
+- `pnpm check:full`: every check below, in order. Run it before considering work done.
+- `pnpm typecheck`: TypeScript 7 at its strictest, over the code, the tests and the tools' configuration
+  (`tsconfig.test.json`).
+- `pnpm test`: vitest.
+- `pnpm lint`: **Oxlint** (not ESLint), type-aware, every category but `nursery`, as errors.
+- `pnpm format` / `format:check`: **oxfmt** (not Prettier).
+- `pnpm knip`: dead code and unused dependencies, in default and `--production --strict` mode.
+- `pnpm audit:security`: dependencies, secrets, code and release surface (`scripts/security/`).
+
+## The guardrails are the maintainer's
+
+Every check starts at its strictest and holdline carries no debt: no finding is accepted.
+
+- A failing check is fixed in the code. The files that hold the checks are protected paths of `phax.json` (the
+  tools' configurations, the tsconfigs, `vitest.config.ts`, `tests/guardrails.test.ts`, `mise.*`, the security
+  scripts, `.github/`); loosening one is the maintainer's decision, never a phase's.
+- No comment that silences a checker: no `oxlint-disable`, no `@ts-expect-error` or `@ts-ignore`. Once holdline
+  holds itself, its own baselines list the accepted exceptions, and they start empty.
+- No way out of the type checker: no `as`, no `!`, no `any`. Decode what comes from outside instead.
+
+## Architecture
+
+Settled by the `boundaries` brief, which lands before any code.
+
+## Conventions
+
+- TypeScript 7 (native compiler), ESM only, relative imports with their `.js` extension.
+- File names in camelCase.
+
+## Git
+
+- When the user asks to commit doc-only changes (files under `docs/`) or pure text files (e.g. `AGENTS.md`,
+  `ROADMAP.md`) while on `main`, commit directly on `main`; do not create a branch first. The branch-first rule still
+  applies to code and configuration changes.

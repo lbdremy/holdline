@@ -1,0 +1,50 @@
+{
+  "$schema": "./phax.schema.json",
+  "version": 1,
+  "name": "holdline",
+  "protectedPaths": [
+    ".oxlintrc.json",
+    ".oxfmtrc.json",
+    "knip.json",
+    "*-baseline.json",
+    "tsconfig.json",
+    "tsconfig.build.json",
+    "tsconfig.test.json",
+    "vitest.config.ts",
+    "tests/guardrails.test.ts",
+    "mise.toml",
+    "mise.lock",
+    ".gitleaks.toml",
+    "scripts/security/**",
+    "steme.package.json",
+    "steme.standard.json",
+    ".github/**"
+  ],
+  "publish": {
+    "auto": true,
+    "remote": "origin",
+    "provider": "github",
+    "pushBranch": true,
+    "createPullRequest": true,
+    "baseBranch": "main"
+  },
+  "commands": {
+    "setup": ["pnpm install"],
+    "cleanup": ["rm -rf node_modules"]
+  },
+  "gateProfiles": {
+    "standard": [
+      { "command": "pnpm format", "surface": "local", "firing": "every-phase" },
+      { "command": "pnpm typecheck", "surface": "local", "firing": "every-phase" },
+      { "command": "pnpm lint", "surface": "local", "firing": "every-phase" },
+      { "command": "pnpm format:check", "surface": "local", "firing": "every-phase" },
+      {
+        "command": "pnpm test",
+        "surface": "local",
+        "firing": "every-phase",
+        "partial": { "files": "pnpm test <files>", "diff": "pnpm test --changed" }
+      },
+      { "command": "pnpm knip", "surface": "structural", "firing": "every-phase" }
+    ]
+  }
+}

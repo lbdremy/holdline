@@ -1,0 +1,10 @@
+{
+  // Knip starts from what holdline runs: the tests for now. The command line and the
+  // `holdline/schemas` door join as entries suffixed `!`, and src/ as a project suffixed `!`, so
+  // that `knip --production` reads them, when their code lands. Knip runs in both modes; until
+  // holdline holds itself, any finding fails.
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": ["tests/**/*.test.ts"],
+  "project": ["tests/**/*.ts"],
+  "treatConfigHintsAsErrors": true
+}

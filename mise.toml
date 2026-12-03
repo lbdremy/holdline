@@ -1,0 +1,12 @@
+# The tools holdline is built, tested and checked with, pinned for every
+# machine and every CI job; mise.lock holds each one's checksum per platform.
+# pnpm is not here: package.json's packageManager pins it. Node 26 is the
+# version holdline is developed on; the Node a user of the package needs is
+# settled with the first release.
+min_version = "2026.11.1"
+
+[tools]
+node = "26.13.1"
+usage = "7.4.1"
+gitleaks = "8.30.1"
+osv-scanner = "2.4.0"
