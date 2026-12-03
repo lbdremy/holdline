@@ -34,7 +34,7 @@
     "@types/node": "^26.6.6",
     "fast-check": "^4.10.2",
     "knip": "^6.45.1",
-    "oxfmt": "^0.78.0",
+    "oxfmt": "^0.80.0",
     "oxlint": "^1.93.0",
     "oxlint-tsgolint": "^7.0.2007",
     "tsx": "^4.23.15",
