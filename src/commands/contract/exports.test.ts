@@ -68,6 +68,9 @@ const gainValues = [
   "isEnvFree",
   "stdinFlagHelp",
 ];
+/** The refusal annotations and the refusal path notation, from the library's refusal walk. */
+const refusalValues = ["refusalLabel", "refusalMessage", "refusalOverride", "refusalPath"];
+
 const gainTypes = [
   "Completer",
   "ErrorText",
@@ -102,15 +105,15 @@ function reExported(source: string): string[] {
 }
 
 describe("the root entry", () => {
-  test("exposes exactly the library's values and the gains' at run time", () => {
+  test("exposes exactly the library's values, the gains' and the refusal annotations' at run time", () => {
     expect(Object.keys(entry).toSorted()).toStrictEqual(
-      [...libraryValues, ...gainValues].toSorted(),
+      [...libraryValues, ...gainValues, ...refusalValues].toSorted(),
     );
   });
 
-  test("only re-exports, and the names it re-exports are the library's and the gains'", () => {
+  test("only re-exports, and the names it re-exports are the library's, the gains' and the refusal annotations'", () => {
     expect(reExported(read(INDEX)).toSorted()).toStrictEqual(
-      [...libraryValues, ...gainValues, ...libraryTypes, ...gainTypes].toSorted(),
+      [...libraryValues, ...gainValues, ...refusalValues, ...libraryTypes, ...gainTypes].toSorted(),
     );
   });
 });

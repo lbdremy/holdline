@@ -1,4 +1,4 @@
-import type { Refusal } from "./model.js";
+import type { Refusal, RefusalPath } from "./model.js";
 
 /**
  * A refusal's message, without its path: `is missing`; `is unexpected,
@@ -21,6 +21,20 @@ export function refusalMessage(refusal: Refusal): string {
  * the adapter never does today: the library's words, never Effect's own text.
  */
 export const UNDESCRIBED_REFUSAL = "does not match its schema";
+
+/**
+ * A refusal's path. `bracketed` reads as the JSON path a document author would
+ * type (`acceptanceCriteria[2].refs[0]`); `dotted` joins every segment with
+ * `.` (`a.0.b`). Both give `""` for the root.
+ */
+export function refusalPath(path: RefusalPath, notation: "bracketed" | "dotted"): string {
+  if (notation === "dotted") return path.map(String).join(".");
+  return path
+    .map((segment, i) =>
+      typeof segment === "number" ? `[${segment}]` : `${i === 0 ? "" : "."}${String(segment)}`,
+    )
+    .join("");
+}
 
 /**
  * The refused value as a refusal line prints it: the text Effect 3 printed for

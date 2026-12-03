@@ -24,14 +24,39 @@ export function firstRefusal(error: Schema.SchemaError): Refusal | undefined {
 }
 
 /**
- * The annotations the walk reads. Under `REFUSAL_MESSAGE`, the refusal text computed from the
- * refused value, rendered instead of `Expected <label>, actual <value>`: on a check, for that
- * check's failures; on a node without checks, for a value of the wrong type. Under
- * `REFUSAL_OVERRIDE`, the text of every value refusal of the annotated node, as one refusal
- * that names the node. Under `REFUSAL_LABEL`, the name a refusal gives a pattern check in place
- * of its regular expression, as Effect 3 labelled an identifier-like leaf. A static text needs
- * none of this: Effect's own `message` annotation carries it.
+ * The program's own refusal text, computed from the refused value: the line rendered
+ * instead of `Expected <label>, actual <value>`. On a check (`isPattern(re,
+ * refusalMessage(…))`), for that check's failures; on a node without checks
+ * (`Schema.Boolean.annotate(refusalMessage(…))`), for a value of the wrong type.
+ * A static text needs none of this: Effect's own `message` annotation carries it.
  */
+export function refusalMessage(message: (actual: unknown) => string): {
+  readonly [REFUSAL_MESSAGE]: (actual: unknown) => string;
+} {
+  return { [REFUSAL_MESSAGE]: message };
+}
+
+/**
+ * The program's own refusal text for every value refusal of the annotated node (a
+ * wrong type, a literal it misses, a check it fails), computed from the
+ * refused value: one refusal that names the node, with this text.
+ */
+export function refusalOverride(message: (actual: unknown) => string): {
+  readonly [REFUSAL_OVERRIDE]: (actual: unknown) => string;
+} {
+  return { [REFUSAL_OVERRIDE]: message };
+}
+
+/**
+ * The name a refusal gives a pattern check (`isPattern(re,
+ * refusalLabel("PhaseId"))`) in place of its regular expression: `Expected
+ * PhaseId, actual "phase-1"`, as Effect 3 labelled an identifier-like leaf. Not
+ * Effect's `identifier`, which would name the leaf in the JSON Schema's `$defs`.
+ */
+export function refusalLabel(label: string): { readonly [REFUSAL_LABEL]: string } {
+  return { [REFUSAL_LABEL]: label };
+}
+
 const REFUSAL_MESSAGE = "refusalMessage";
 const REFUSAL_OVERRIDE = "refusalOverride";
 const REFUSAL_LABEL = "refusalLabel";
