@@ -43,6 +43,14 @@ describe("readStampUrl", () => {
     ["a stamp of two parts", "https://unpkg.com/holdline@0.1/json/oxlint-baseline.schema.json"],
     ["a stamp with a v", "https://unpkg.com/holdline@v0.1.0/json/oxlint-baseline.schema.json"],
     [
+      "a leading zero in the minor part",
+      "https://unpkg.com/holdline@0.01.0/json/oxlint-baseline.schema.json",
+    ],
+    [
+      "a leading zero in the major part",
+      "https://unpkg.com/holdline@00.1.0/json/oxlint-baseline.schema.json",
+    ],
+    [
       "another host",
       "https://cdn.jsdelivr.net/npm/holdline@0.1.0/json/oxlint-baseline.schema.json",
     ],
@@ -77,6 +85,10 @@ describe("isStamp and isFormatName", () => {
     ["0.1.0-rc.1", false],
     ["v0.1.0", false],
     ["0.1.0 ", false],
+    ["0.01.0", false],
+    ["00.1.0", false],
+    ["0.1.00", false],
+    ["0.10.0", true],
   ])("isStamp(%j) is %s", (text, expected) => {
     expect(isStamp(text)).toBe(expected);
   });

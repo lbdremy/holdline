@@ -85,8 +85,14 @@ describe("defineFormats refuses a defect in the definitions it is given", () => 
     expect(late({ stamp: "0.3.0", frozen: ["0.1.0", "0.1.0"] })).toThrow(/0\.1\.0 is given twice/u);
   });
 
-  test("refuses a current stamp that is not X.Y.Z", () => {
-    expect(late({ stamp: "0.1.0-rc.1", frozen: [] })).toThrow(/"0\.1\.0-rc\.1" is not X\.Y\.Z/u);
+  test.each(["0.1.0-rc.1", "0.01.0"])("refuses a current stamp %j that is not X.Y.Z", (stamp) => {
+    expect(late({ stamp, frozen: [] })).toThrow(`"${stamp}" is not X.Y.Z`);
+  });
+
+  test("refuses a frozen stamp with a leading zero", () => {
+    expect(late({ stamp: "0.3.0", frozen: ["0.01.0"] })).toThrow(
+      /"0\.01\.0" is not a stamp below its current stamp 0\.3\.0/u,
+    );
   });
 
   test("refuses two formats of one name", () => {

@@ -132,6 +132,12 @@ describe("parseDocument", () => {
     expect(failure.message).toContain(url);
   });
 
+  test("fails unknown-format on a stamp with a leading zero, never reading it as the current one", () => {
+    const url = "https://unpkg.com/holdline@0.03.0/json/fixture-renamed.schema.json";
+    const failure = failureOf(fixtures.parseDocument(text({ $schema: url, ...renamedValue })));
+    expect(failure).toMatchObject({ kind: "unknown-format", found: url });
+  });
+
   test.each([
     ["a URL of another site", "https://json.schemastore.org/package.json", '"https://json'],
     ["a number", 3, "3"],

@@ -1,11 +1,12 @@
 // The stamp of a written file: the `$schema` URL that names its format and the holdline release at
 // which that format took its shape (spec §5.2). unpkg serves the URL from the published package, so
-// an editor opens the file with its JSON Schema. A stamp is X.Y.Z, with no pre-release suffix.
+// an editor opens the file with its JSON Schema. A stamp is X.Y.Z, with no pre-release suffix, and,
+// as in semver, no part has a leading zero: one text per stamp, so 0.03.0 is no stamp, not 0.3.0.
 
 const STAMP_URL =
-  /^https:\/\/unpkg\.com\/holdline@(?<stamp>\d+\.\d+\.\d+)\/json\/(?<format>[a-z][a-z0-9-]*)\.schema\.json$/u;
+  /^https:\/\/unpkg\.com\/holdline@(?<stamp>(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\/json\/(?<format>[a-z][a-z0-9-]*)\.schema\.json$/u;
 
-const STAMP = /^\d+\.\d+\.\d+$/u;
+const STAMP = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
 
 /** A format's name: lower case, a letter first, words joined by `-`. */
 const FORMAT_NAME = /^[a-z][a-z0-9-]*$/u;
@@ -29,7 +30,7 @@ export function readStampUrl(text: string): StampReading | null {
   return format === undefined || stamp === undefined ? null : { format, stamp };
 }
 
-/** Whether `text` is a stamp: X.Y.Z, each part decimal digits. */
+/** Whether `text` is a stamp: X.Y.Z, each part decimal digits with no leading zero. */
 export function isStamp(text: string): boolean {
   return STAMP.test(text);
 }
