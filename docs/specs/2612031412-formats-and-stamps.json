@@ -474,7 +474,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-formats-now",
       "question": "Does this spec land the five formats with placeholder bodies, or only the mechanism, each adapter adding its formats to the door?",
@@ -491,7 +492,27 @@
         }
       ],
       "recommendation": "mechanism-only",
-      "rationale": "The brief leaves each format's fields to its adapter, and a format is changed in place until the first release anyway: a placeholder adds nothing a fixture does not test, and its shape would be rewritten by the next spec. The adapter that adds the first real format reruns every criterion here on it."
+      "rationale": "The brief leaves each format's fields to its adapter, and a format is changed in place until the first release anyway: a placeholder adds nothing a fixture does not test, and its shape would be rewritten by the next spec. The adapter that adds the first real format reruns every criterion here on it.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "mechanism-only",
+        "abandoned": [
+          "envelopes-now"
+        ],
+        "why": "The brief leaves each format's fields to its adapter, and a format is changed in place until the first release anyway: a placeholder adds nothing a fixture does not test, and its shape would be rewritten by the next spec. The adapter that adds the first real format reruns every criterion here on it.",
+        "advocate": "Registering the five envelopes now would prove the door, the stamps, the JSON Schemas and the lock end to end on the real format names before any adapter depends on them.",
+        "principles": [
+          "S1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-03T14:19:35.963Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-file-names",
@@ -509,7 +530,28 @@
         }
       ],
       "recommendation": "root-by-format",
-      "rationale": "A baseline is a file a reviewer must see in a diff; a dotted folder hides it, and the name that equals the format is the one a reader matches to its `$schema` without a lookup. Two files per repository is the expected count."
+      "rationale": "A baseline is a file a reviewer must see in a diff; a dotted folder hides it, and the name that equals the format is the one a reader matches to its `$schema` without a lookup. Two files per repository is the expected count.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "root-by-format",
+        "abandoned": [
+          "folder"
+        ],
+        "why": "A baseline is a file a reviewer must see in a diff; a dotted folder hides it, and the name that equals the format is the one a reader matches to its `$schema` without a lookup. Two files per repository is the expected count.",
+        "advocate": "One `.holdline/` folder keeps the root clean, gives every future adapter a home, and offers a single path to protect or to give code owners.",
+        "principles": [
+          "S1",
+          "S10"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-03T14:19:35.963Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-comment",
@@ -532,7 +574,29 @@
         }
       ],
       "recommendation": "write-ignore",
-      "rationale": "The comment speaks to whoever opens the file, the agent first; refusing a reworded comment fails a gate on text that changes no verdict. `prune` rewrites it anyway."
+      "rationale": "The comment speaks to whoever opens the file, the agent first; refusing a reworded comment fails a gate on text that changes no verdict. `prune` rewrites it anyway.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "write-ignore",
+        "abandoned": [
+          "write-check",
+          "none"
+        ],
+        "why": "The comment speaks to whoever opens the file, the agent first; refusing a reworded comment fails a gate on text that changes no verdict. `prune` rewrites it anyway.",
+        "advocate": "Checking the text on read guarantees an agent cannot rewrite the rule that tells it not to add entries.",
+        "principles": [
+          "S1",
+          "C1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-03T14:19:35.963Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-first-stamp",
@@ -550,7 +614,28 @@
         }
       ],
       "recommendation": "v0-1-0",
-      "rationale": "The stamp names the release where the shape's schema is published; it must exist on unpkg. Stability is promised by 'read forever', not by the major number."
+      "rationale": "The stamp names the release where the shape's schema is published; it must exist on unpkg. Stability is promised by 'read forever', not by the major number.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "v0-1-0",
+        "abandoned": [
+          "v1-0-0"
+        ],
+        "why": "The stamp names the release where the shape's schema is published; it must exist on unpkg. Stability is promised by 'read forever', not by the major number.",
+        "advocate": "A 1.0.0 stamp would tell every reader of a committed baseline that its format is a contract that will keep being read.",
+        "principles": [
+          "S1",
+          "C1"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-03T14:19:35.963Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-upgrade-now",
@@ -568,10 +653,30 @@
         }
       ],
       "recommendation": "now",
-      "rationale": "The first change will come in a pull request about something else, and that is where a frozen shape gets copied wrong; with the upgrade and its tests already in place, the change is a frozen module and a function."
+      "rationale": "The first change will come in a pull request about something else, and that is where a frozen shape gets copied wrong; with the upgrade and its tests already in place, the change is a frozen module and a function.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "now",
+        "abandoned": [
+          "at-first-change"
+        ],
+        "why": "The first change will come in a pull request about something else, and that is where a frozen shape gets copied wrong; with the upgrade and its tests already in place, the change is a frozen module and a function.",
+        "advocate": "Waiting avoids carrying unused code, and lets the upgrade be designed against a real change instead of a fixture's guess.",
+        "principles": [
+          "S1",
+          "C3"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-03T14:19:35.963Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "The stamp URL grammar and the six failure kinds are normative.",

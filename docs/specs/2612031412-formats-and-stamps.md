@@ -329,6 +329,10 @@ Given a fresh Node process, when it imports `holdline/schemas`, then the import 
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-formats-now — Does this spec land the five formats with placeholder bodies, or only the mechanism, each adapter adding its formats to the door?
 
 - mechanism-only — The mechanism, the door, the lock and the JSON Schema check now, exercised on fixture formats; each adapter's spec adds its formats — abandons: an end-to-end proof on a real format until `oxlint-baseline` lands
@@ -336,12 +340,18 @@ Given a fresh Node process, when it imports `holdline/schemas`, then the import 
 
 Recommendation: mechanism-only — The brief leaves each format's fields to its adapter, and a format is changed in place until the first release anyway: a placeholder adds nothing a fixture does not test, and its shape would be rewritten by the next spec. The adapter that adds the first real format reruns every criterion here on it.
 
+Decision: mechanism-only — by operator (Rémy Loubradou), 2026-12-03
+Why: The brief leaves each format's fields to its adapter, and a format is changed in place until the first release anyway: a placeholder adds nothing a fixture does not test, and its shape would be rewritten by the next spec. The adapter that adds the first real format reruns every criterion here on it. Advocate: Registering the five envelopes now would prove the door, the stamps, the JSON Schemas and the lock end to end on the real format names before any adapter depends on them. Principles: S1. Reversibility: cheap. Revised: none.
+
 ### q-file-names — What are the baselines' file names in the user's repository?
 
 - root-by-format — `oxlint-baseline.json` and `knip-baseline.json` at the root, named after their format — abandons: one place for holdline's files: two more files at a repository's root, and a third per future adapter
 - folder — `.holdline/oxlint.json` and `.holdline/knip.json` — abandons: the file naming its own format, and the names phax's users already know (`lint-baseline.json`, `knip-baseline.json`)
 
 Recommendation: root-by-format — A baseline is a file a reviewer must see in a diff; a dotted folder hides it, and the name that equals the format is the one a reader matches to its `$schema` without a lookup. Two files per repository is the expected count.
+
+Decision: root-by-format — by operator (Rémy Loubradou), 2026-12-03
+Why: A baseline is a file a reviewer must see in a diff; a dotted folder hides it, and the name that equals the format is the one a reader matches to its `$schema` without a lookup. Two files per repository is the expected count. Advocate: One `.holdline/` folder keeps the root clean, gives every future adapter a home, and offers a single path to protect or to give code owners. Principles: S1, S10. Reversibility: costly. Revised: none.
 
 ### q-comment — Does each baseline carry a `$comment`, as phax's files do?
 
@@ -351,12 +361,18 @@ Recommendation: root-by-format — A baseline is a file a reviewer must see in a
 
 Recommendation: write-ignore — The comment speaks to whoever opens the file, the agent first; refusing a reworded comment fails a gate on text that changes no verdict. `prune` rewrites it anyway.
 
+Decision: write-ignore — by operator (Rémy Loubradou), 2026-12-03
+Why: The comment speaks to whoever opens the file, the agent first; refusing a reworded comment fails a gate on text that changes no verdict. `prune` rewrites it anyway. Advocate: Checking the text on read guarantees an agent cannot rewrite the rule that tells it not to add entries. Principles: S1, C1. Reversibility: cheap. Revised: none.
+
 ### q-first-stamp — Which stamp do the formats carry until the first release, and at it?
 
 - v0-1-0 — 0.1.0, the first version `npm-release` proposes — abandons: a semver signal that the formats are stable: a reader may read 0.x as 'may break'
 - v1-0-0 — 1.0.0 — abandons: the match with the package's first version: the first published release would stamp a version it is not
 
 Recommendation: v0-1-0 — The stamp names the release where the shape's schema is published; it must exist on unpkg. Stability is promised by 'read forever', not by the major number.
+
+Decision: v0-1-0 — by operator (Rémy Loubradou), 2026-12-03
+Why: The stamp names the release where the shape's schema is published; it must exist on unpkg. Stability is promised by 'read forever', not by the major number. Advocate: A 1.0.0 stamp would tell every reader of a committed baseline that its format is a contract that will keep being read. Principles: S1, C1. Reversibility: costly. Revised: none.
 
 ### q-upgrade-now — Is the upgrade of a frozen shape built now, or with the first format change after the first release?
 
@@ -365,9 +381,8 @@ Recommendation: v0-1-0 — The stamp names the release where the shape's schema 
 
 Recommendation: now — The first change will come in a pull request about something else, and that is where a frozen shape gets copied wrong; with the upgrade and its tests already in place, the change is a frozen module and a function.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: now — by operator (Rémy Loubradou), 2026-12-03
+Why: The first change will come in a pull request about something else, and that is where a frozen shape gets copied wrong; with the upgrade and its tests already in place, the change is a frozen module and a function. Advocate: Waiting avoids carrying unused code, and lets the upgrade be designed against a real change instead of a fixture's guess. Principles: S1, C3. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -404,3 +419,11 @@ Example: import { parseDocument } from "holdline/schemas";
 
 const read = parseDocument(await readFile("oxlint-baseline.json", "utf8"));
 if (!read.ok && read.failure.kind === "newer-release") console.error(read.failure.message);
+
+## 12. Decision log
+
+- 2026-12-03 q-formats-now decided mechanism-only — operator (Rémy Loubradou)
+- 2026-12-03 q-file-names decided root-by-format — operator (Rémy Loubradou)
+- 2026-12-03 q-comment decided write-ignore — operator (Rémy Loubradou)
+- 2026-12-03 q-first-stamp decided v0-1-0 — operator (Rémy Loubradou)
+- 2026-12-03 q-upgrade-now decided now — operator (Rémy Loubradou)
