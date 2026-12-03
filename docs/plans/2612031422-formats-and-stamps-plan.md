@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612031412-formats-and-stamps.md
 completes-spec: true
+approved:
+  date: 2026-12-03
+  baseline: c244f51
 ---
 # Formats and stamps
 
