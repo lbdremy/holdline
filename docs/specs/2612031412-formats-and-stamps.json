@@ -1,0 +1,603 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-document/0.32.0.json",
+  "kind": "spec",
+  "title": "Stamped formats, read forever, and the holdline/schemas library",
+  "ground": [
+    {
+      "path": "docs/briefs/formats-and-stamps.md",
+      "note": "The brief: every file holdline writes names its format and the release of its shape in `$schema` (an unpkg URL); formats changed in place until the first release, then frozen and digest-locked; older shapes upgraded on read, newer ones refused; `holdline/schemas` loads `effect` and nothing of the command line; the tools' reports have a schema but no stamp. Leaves open the file names, a `$comment`, and the first release's number."
+    },
+    {
+      "path": "docs/briefs/baseline-an-agent-cannot-grow.md",
+      "note": "The product brief: one package, two doors (the `holdline` bin and the `holdline/schemas` library); the stamped formats taken from phax."
+    },
+    {
+      "path": "docs/briefs/oxlint-baseline.md",
+      "note": "The first adapter: its baseline fields, its commands `check`, `prune`, `init` and its exit codes 0, 1, 2 are settled there, not here."
+    },
+    {
+      "path": "docs/briefs/knip-baseline.md",
+      "note": "The second adapter: same commands and exit codes, the same entry shape for the parts both baselines share."
+    },
+    {
+      "path": "docs/briefs/npm-release.md",
+      "note": "Publishing: `exports` with `./schemas` and `./json/*`, the JSON Schemas shipped under `json/` that the stamps point to, the first version 0.1.0 still open there."
+    },
+    {
+      "path": "docs/briefs/boundaries.md",
+      "note": "The `contracts` scope holds the schemas and the `holdline/schemas` door and may import only `effect`."
+    },
+    {
+      "path": "steme.package.json",
+      "note": "The scopes as configured: `contracts` is `src/contracts/**`, empty today."
+    },
+    {
+      "path": "ROADMAP.md",
+      "note": "`formats-and-stamps` comes after `command-contracts` and before the two adapters; the formats are stamped at 0.1.0 by `npm-release`; reading phax's own baselines is a later item."
+    },
+    {
+      "path": "package.json",
+      "note": "Version 0.0.0, private, `files: [\"dist\"]`, no `exports` yet; `effect` is already a runtime dependency."
+    },
+    {
+      "path": "knip.json",
+      "note": "Says the `holdline/schemas` door joins Knip's entries when its code lands."
+    },
+    {
+      "path": "src/commands/contract/command.ts",
+      "note": "The command library's `Document`: an answer's bytes written as they are, with its format named by its `$schema` URL."
+    },
+    {
+      "path": "src/commands/contract/conformance/cases.ts",
+      "note": "The command library already writes an answer's `$schema` as its first key."
+    }
+  ],
+  "context": "holdline has its guardrails, its boundaries and its command line (the copy of phax's command library, landed by `command-contracts`), and no adapter yet. `package.json` is at 0.0.0, private, with no `exports`; the `contracts` scope that the boundaries reserve for the schemas and the `holdline/schemas` door is empty.\n\nholdline will write two kinds of file in its users' repositories and on stdout: each tool's baseline (`oxlint-baseline`, `knip-baseline`), committed and kept for years, and the answer of `check`, `prune` and `init` (`check-answer`). It reads two formats it does not own: Oxlint's and Knip's JSON reports (`oxlint-report`, `knip-report`). The fields of each format are settled by the adapters' specs.\n\nphax solved the same problem for its own files in its schemas package (`@lbdremy/phax-schemas`, at phax `a5bbcf4`): each file carries a `$schema` that names its format and the release of its shape; a parse function per format returns a failure as a value; `parseDocument` names a file's format from its `$schema`; an older shape is upgraded in memory, a fact it did not carry marked unknown; each format's old shapes are frozen and their digests locked in `history.lock.json`; one JSON Schema per format is published under `json/`. phax's sources were not readable in this session; this spec relies on the brief's description of them.\n\nThe brief settles the stamp URL: `https://unpkg.com/holdline@<X.Y.Z>/json/<format>.schema.json`, served by unpkg from the published package, so no site of holdline's has to serve it.",
+  "problem": "A baseline outlives the release that wrote it. Without a stamp, a later holdline cannot tell which shape it is reading: the day a format changes, every baseline written before is either misread (a field read under a new meaning) or refused (a user's CI breaks on a holdline upgrade with nothing to do but rewrite the file by hand). The reverse happens too: a teammate on an older holdline reads a baseline written by a newer one, and without a stamp it fails on a field it does not know, or worse, passes while ignoring it.\n\nOther tools want to read a baseline too (a dashboard of the debt left, a review that shows which exceptions a change touched). Today they would have to copy holdline's shapes, or run the command line to get at them, and would break silently when a shape changes.\n\nThe tools' reports have the opposite problem: holdline does not own them, cannot stamp them, and a tool release that moves a field must not be read as 'no findings'.",
+  "productGoal": {
+    "statement": "Every file holdline writes says which format it is and at which release that format took its shape; every holdline release reads every shape an earlier release wrote, and refuses, asking for an upgrade, a shape a later release wrote. Other tools read the same files through `holdline/schemas`, with holdline's own parse functions and verdicts, without loading the command line. The tools' reports are read against a schema of their own that names the field that moved when a tool changes its report.",
+    "guidingRule": "A file holdline wrote is never misread and never stranded: it is read as its stamp says, upgraded, or refused with the release to upgrade to."
+  },
+  "terminology": [
+    {
+      "term": "Format",
+      "definition": "A named JSON document holdline reads or writes: `oxlint-baseline`, `knip-baseline`, `check-answer` (written, stamped), `oxlint-report`, `knip-report` (read, never written, unstamped)."
+    },
+    {
+      "term": "Written format",
+      "definition": "A format holdline writes: a baseline or a command's answer. Always stamped."
+    },
+    {
+      "term": "Read format",
+      "definition": "A tool's report holdline reads and never writes. Never stamped; its schema names the tool versions it accepts."
+    },
+    {
+      "term": "Stamp",
+      "definition": "The X.Y.Z release of holdline at which a written format took a given shape. A format keeps its stamp across releases that do not change it, so a file written by holdline 0.4.0 may carry stamp 0.1.0."
+    },
+    {
+      "term": "Stamp URL",
+      "definition": "The `$schema` value of a written file: `https://unpkg.com/holdline@<stamp>/json/<format>.schema.json`."
+    },
+    {
+      "term": "Current shape",
+      "definition": "The shape of a format that this release writes, under the format's current stamp."
+    },
+    {
+      "term": "Frozen shape",
+      "definition": "An older shape of a format, kept under its stamp so that files carrying it are still read, never edited after it is frozen."
+    },
+    {
+      "term": "Upgrade",
+      "definition": "Reading a file of a frozen shape into the current shape, in memory, without rewriting the file."
+    },
+    {
+      "term": "Unknown fact",
+      "definition": "In an upgraded document, a value the current shape has and the frozen shape did not carry: marked as unknown, never filled with a default."
+    },
+    {
+      "term": "History lock",
+      "definition": "The committed record of the digest of every shape at a released stamp; a shape that differs from its locked digest fails the checks."
+    },
+    {
+      "term": "Newer stamp",
+      "definition": "A stamp greater, by X.Y.Z precedence, than the current stamp this release knows for the format."
+    },
+    {
+      "term": "Door",
+      "definition": "The `holdline/schemas` import: the formats, their parse functions and their verdicts, loading `effect` and nothing of the command line."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "stamp-written",
+      "title": "Every written file is stamped",
+      "pattern": "ubiquitous",
+      "statement": "The system shall write every file and every answer of a written format with `$schema` as its first key, set to the stamp URL of the format's current shape."
+    },
+    {
+      "id": "stamp-url",
+      "title": "The stamp URL",
+      "pattern": "ubiquitous",
+      "statement": "The system shall form each stamp URL as `https://unpkg.com/holdline@<X.Y.Z>/json/<format>.schema.json`, where `<X.Y.Z>` is the format's stamp and `<format>` the format's name."
+    },
+    {
+      "id": "first-stamp",
+      "title": "One stamp until the first release",
+      "pattern": "state",
+      "statement": "WHILE holdline has not had its first release THE system SHALL stamp every written format at 0.1.0, and a change to a format's shape SHALL keep that stamp."
+    },
+    {
+      "id": "comment",
+      "title": "A comment in each baseline",
+      "pattern": "optional",
+      "statement": "WHERE the written format is a baseline THE system SHALL write a `$comment` as the second key, saying what the file is and that only `prune` may change its entries, and SHALL accept any `$comment` text when reading it."
+    },
+    {
+      "id": "parse-document",
+      "title": "A file's format named from its stamp",
+      "pattern": "event",
+      "statement": "WHEN `parseDocument` is given the text of a written file THE system SHALL return the file's format, the stamp it was read from, and its value in the current shape."
+    },
+    {
+      "id": "failure-value",
+      "title": "A failure is a value",
+      "pattern": "ubiquitous",
+      "statement": "The door's parse functions shall return every failure as a value naming its kind and a message, and shall never throw on any input text."
+    },
+    {
+      "id": "not-json",
+      "title": "Text that is not JSON",
+      "pattern": "unwanted",
+      "statement": "IF the text given to a parse function is not JSON THEN the system SHALL fail with kind `not-json`."
+    },
+    {
+      "id": "unstamped",
+      "title": "A written format without a recognised stamp",
+      "pattern": "unwanted",
+      "statement": "IF a document read as a written format carries no `$schema`, or a `$schema` that is not the stamp URL of a holdline format, THEN the system SHALL fail with kind `unstamped` or `unknown-format` respectively, naming the `$schema` it found."
+    },
+    {
+      "id": "newer-release",
+      "title": "A file from a newer release",
+      "pattern": "unwanted",
+      "statement": "IF a document carries a newer stamp of its format THEN the system SHALL fail with kind `newer-release`, naming the format, the document's stamp and the current stamp this release reads, and asking to upgrade holdline."
+    },
+    {
+      "id": "upgrade",
+      "title": "An older shape upgraded on read",
+      "pattern": "event",
+      "statement": "WHEN a document carries the stamp of a frozen shape of its format THE system SHALL return it upgraded to the current shape, naming the frozen stamp it was read from."
+    },
+    {
+      "id": "unknown-fact",
+      "title": "A fact the older shape did not carry",
+      "pattern": "event",
+      "statement": "WHEN an upgrade reaches a value the frozen shape did not carry THE system SHALL mark it as unknown in the result instead of filling it with a default."
+    },
+    {
+      "id": "unknown-stamp",
+      "title": "An older stamp holdline never wrote",
+      "pattern": "unwanted",
+      "statement": "IF a document carries a stamp not newer than its format's current stamp that is neither the current stamp nor the stamp of a frozen shape THEN the system SHALL fail with kind `unknown-stamp`."
+    },
+    {
+      "id": "invalid",
+      "title": "A document that does not match its shape",
+      "pattern": "unwanted",
+      "statement": "IF a document does not match the shape its format and stamp name THEN the system SHALL fail with kind `invalid`, naming the path of the first field that does not match and what that field must be."
+    },
+    {
+      "id": "reports-unstamped",
+      "title": "Reports read without a stamp",
+      "pattern": "ubiquitous",
+      "statement": "The system shall parse a read format without requiring or reading a `$schema`, against the one shape holdline accepts for that tool's report."
+    },
+    {
+      "id": "json-schemas",
+      "title": "One JSON Schema per format",
+      "pattern": "ubiquitous",
+      "statement": "The system shall keep one JSON Schema per format under `json/<format>.schema.json`, derived from the format's current shape, whose `$id` is the format's stamp URL for a written format and whose `description` names the tool versions accepted for a read format."
+    },
+    {
+      "id": "json-fresh",
+      "title": "The JSON Schemas held fresh",
+      "pattern": "unwanted",
+      "statement": "IF a JSON Schema under `json/` differs from the one derived from its format's current shape THEN the checks SHALL fail naming the format."
+    },
+    {
+      "id": "history-lock",
+      "title": "Released shapes locked",
+      "pattern": "unwanted",
+      "statement": "IF a shape whose stamp is recorded in the history lock differs from its locked digest, or a frozen shape is missing from the lock, THEN the checks SHALL fail naming the format and the stamp."
+    },
+    {
+      "id": "door",
+      "title": "The library door",
+      "pattern": "ubiquitous",
+      "statement": "The system shall expose the formats, their parse functions, `parseDocument` and their result types as `holdline/schemas`, whose import loads `effect` and no module of the command line, the command library or the adapters."
+    }
+  ],
+  "surface": [
+    {
+      "surface": "file: the stamp of a written file",
+      "summary": "Every baseline and every answer holdline writes starts with a `$schema` that names its format and the holdline release of its shape, and opens in an editor with its schema.",
+      "binding": "normative",
+      "before": null,
+      "after": "{\n  \"$schema\": \"https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json\",\n  …\n}\n\n{\n  \"$schema\": \"https://unpkg.com/holdline@0.1.0/json/check-answer.schema.json\",\n  …\n}"
+    },
+    {
+      "surface": "file: oxlint-baseline.json",
+      "summary": "A baseline committed in the repository says, at its top, what it is, which format and release wrote its shape, and who may change it.",
+      "binding": "indicative",
+      "before": null,
+      "after": "{\n  \"$schema\": \"https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json\",\n  \"$comment\": \"Written by holdline: the Oxlint findings and disable directives this repository accepts, each with its reason. Fix the code and run `holdline oxlint prune` to remove an entry; never add one by hand.\",\n  …\n}"
+    },
+    {
+      "surface": "cli: holdline oxlint check --json",
+      "summary": "The answer of `check`, `prune` and `init` on stdout carries the stamp of the `check-answer` format, so a script knows which shape it parses.",
+      "binding": "indicative",
+      "before": null,
+      "after": "$ oxlint --type-aware -f json . | holdline oxlint check --json\n{\n  \"$schema\": \"https://unpkg.com/holdline@0.1.0/json/check-answer.schema.json\",\n  …\n}"
+    },
+    {
+      "surface": "package: holdline/schemas",
+      "summary": "A dashboard or a review tool reads a baseline with holdline's own parse function and verdicts, upgraded to the current shape, without loading the command line.",
+      "binding": "indicative",
+      "before": null,
+      "after": "import { parseDocument } from \"holdline/schemas\";\n\nconst read = parseDocument(await readFile(\"oxlint-baseline.json\", \"utf8\"));\n\n// read as it is, or upgraded\n{ ok: true, format: \"oxlint-baseline\", stamp: \"0.1.0\", upgradedFrom: null, value: { … } }\n\n// a failure, as a value; kind is one of\n// not-json | unstamped | unknown-format | unknown-stamp | newer-release | invalid\n{ ok: false, failure: {\n    kind: \"newer-release\", format: \"oxlint-baseline\", stamp: \"0.5.0\",\n    message: \"oxlint-baseline.json is stamped 0.5.0; this holdline reads oxlint-baseline up to 0.3.0. Upgrade holdline.\" } }"
+    },
+    {
+      "surface": "package: holdline/schemas failure kinds",
+      "summary": "A reader branches on six named failure kinds, the same in every release.",
+      "binding": "normative",
+      "before": null,
+      "after": "not-json\nunstamped\nunknown-format\nunknown-stamp\nnewer-release\ninvalid"
+    },
+    {
+      "surface": "file: json/<format>.schema.json",
+      "summary": "An editor or a validator fetches each format's JSON Schema from the URL its stamp names, and a report's schema says which tool versions it accepts.",
+      "binding": "indicative",
+      "before": null,
+      "after": "$ curl -s https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json | jq '{\"$id\", title}'\n{\n  \"$id\": \"https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json\",\n  \"title\": \"holdline oxlint-baseline\"\n}\n\n$ jq .description json/oxlint-report.schema.json\n\"Oxlint's JSON report (`-f json`), as Oxlint 1.93 to 1.96 write it. Read, never written; carries no stamp.\""
+    },
+    {
+      "surface": "config: package.json",
+      "summary": "A dependent package can import `holdline/schemas` and reach the JSON Schemas shipped under `json/`.",
+      "binding": "indicative",
+      "before": "\"bin\": { \"holdline\": \"./dist/cli/main.js\" },\n\"files\": [\"dist\"],",
+      "after": "\"bin\": { \"holdline\": \"./dist/cli/main.js\" },\n\"exports\": {\n  \"./schemas\": \"./dist/contracts/index.js\",\n  \"./json/*\": \"./json/*\"\n},\n\"files\": [\"dist\", \"json\"],"
+    },
+    {
+      "surface": "internal: history.lock.json",
+      "summary": "The maintainer sees, for each format, the digest of every released shape, and a phase that edits a released shape fails the checks.",
+      "binding": "indicative",
+      "before": null,
+      "after": "{\n  \"formats\": {\n    \"oxlint-baseline\": { \"0.1.0\": \"sha256-…\" },\n    \"knip-baseline\": { \"0.1.0\": \"sha256-…\" },\n    \"check-answer\": { \"0.1.0\": \"sha256-…\" }\n  }\n}"
+    }
+  ],
+  "nonGoals": [
+    "The fields of each format (the baselines' entries, the answer's counts, the reports' fields): each adapter's spec settles them and adds its formats to the door.",
+    "The commands' exit code and message when a baseline fails to parse: each adapter's spec maps the failure kinds to its exit codes.",
+    "Publishing, the compiled build and the release that records the first stamps in the history lock: `npm-release`.",
+    "Reading phax's unstamped baselines: the 'phax uses holdline' item, after the first release.",
+    "A command that rewrites a file of an older shape to the current one (phax's `schema upgrade`): `prune` and `init` write the current shape; no other command writes a baseline.",
+    "Stamping the tools' reports, or detecting the tool version from a report.",
+    "Pre-release stamps (`0.1.0-rc.1`): a stamp is X.Y.Z only.",
+    "A site serving the schemas, or a package of its own for `holdline/schemas` (ROADMAP, Later).",
+    "Validating a `$comment`'s text on read."
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "ac-stamp-first",
+      "name": "A written file starts with its stamp",
+      "given": "a written format of holdline",
+      "when": "holdline writes a document of that format",
+      "then": "the document's first key is `$schema` and its value is `https://unpkg.com/holdline@0.1.0/json/<format>.schema.json` with `<format>` the format's name",
+      "refs": [
+        "stamp-written",
+        "stamp-url",
+        "first-stamp"
+      ]
+    },
+    {
+      "id": "ac-stamp-url-grammar",
+      "name": "Every written format's stamp follows the grammar",
+      "given": "every written format the door exposes",
+      "when": "its stamp URL is read",
+      "then": "it matches `^https://unpkg\\.com/holdline@\\d+\\.\\d+\\.\\d+/json/<format>\\.schema\\.json$` with its own name, and, before the first release, its stamp is 0.1.0",
+      "refs": [
+        "stamp-url",
+        "first-stamp"
+      ]
+    },
+    {
+      "id": "ac-comment",
+      "name": "A baseline carries its comment, and any comment is read",
+      "given": "a baseline format",
+      "when": "holdline writes a baseline, then the door parses a copy whose `$comment` was edited by hand",
+      "then": "the written file's second key is `$comment`, and the edited copy parses with the same value as the original",
+      "refs": [
+        "comment"
+      ]
+    },
+    {
+      "id": "ac-parse-current",
+      "name": "A current file names its format and stamp",
+      "given": "a file written in a format's current shape",
+      "when": "`parseDocument` reads its text",
+      "then": "it returns `ok: true`, the format's name, the current stamp, `upgradedFrom: null`, and a value equal to what was written",
+      "refs": [
+        "parse-document"
+      ]
+    },
+    {
+      "id": "ac-never-throws",
+      "name": "No input makes a parse function throw",
+      "given": "arbitrary text, including empty text, binary garbage and deeply nested JSON (a property test)",
+      "when": "`parseDocument` and each format's parse function read it",
+      "then": "each returns a value, never throws, and every failure names one of `not-json`, `unstamped`, `unknown-format`, `unknown-stamp`, `newer-release`, `invalid` and a non-empty message",
+      "refs": [
+        "failure-value"
+      ]
+    },
+    {
+      "id": "ac-not-json",
+      "name": "Text that is not JSON",
+      "given": "the text `{oops`",
+      "when": "`parseDocument` reads it",
+      "then": "it fails with kind `not-json`",
+      "refs": [
+        "not-json"
+      ]
+    },
+    {
+      "id": "ac-unstamped",
+      "name": "No stamp, or a stamp of no holdline format",
+      "given": "a JSON object without `$schema`, and one whose `$schema` is `https://unpkg.com/holdline@0.1.0/json/eslint-baseline.schema.json`",
+      "when": "`parseDocument` reads each",
+      "then": "the first fails with kind `unstamped` and the second with kind `unknown-format`, its message naming that URL",
+      "refs": [
+        "unstamped"
+      ]
+    },
+    {
+      "id": "ac-newer",
+      "name": "A file from a newer release asks for an upgrade",
+      "given": "a format whose current stamp is 0.3.0 and a document stamped 0.5.0 for it",
+      "when": "`parseDocument` reads it",
+      "then": "it fails with kind `newer-release`, and its message names the format, 0.5.0, 0.3.0 and says to upgrade holdline",
+      "refs": [
+        "newer-release"
+      ]
+    },
+    {
+      "id": "ac-upgrade",
+      "name": "An older shape is upgraded",
+      "given": "a format whose current stamp is 0.3.0 with a frozen shape at 0.1.0, and a document stamped 0.1.0",
+      "when": "`parseDocument` reads it",
+      "then": "it returns `ok: true`, the current stamp 0.3.0, `upgradedFrom: \"0.1.0\"`, and a value that decodes as the current shape",
+      "refs": [
+        "upgrade"
+      ]
+    },
+    {
+      "id": "ac-unknown-fact",
+      "name": "A missing fact is unknown, not defaulted",
+      "given": "a frozen shape that lacks a value the current shape has",
+      "when": "a document of the frozen shape is upgraded",
+      "then": "that value is marked unknown in the result, distinguishable from every value the current shape could carry",
+      "refs": [
+        "unknown-fact"
+      ]
+    },
+    {
+      "id": "ac-unknown-stamp",
+      "name": "An older stamp holdline never wrote",
+      "given": "a format whose current stamp is 0.3.0 with a frozen shape at 0.1.0, and a document stamped 0.2.0",
+      "when": "`parseDocument` reads it",
+      "then": "it fails with kind `unknown-stamp`",
+      "refs": [
+        "unknown-stamp"
+      ]
+    },
+    {
+      "id": "ac-invalid-path",
+      "name": "A wrong field is named by its path",
+      "given": "a document correctly stamped whose second entry has a number where its shape requires a string",
+      "when": "`parseDocument` reads it",
+      "then": "it fails with kind `invalid`, and its message names that field's path and the expected type",
+      "refs": [
+        "invalid"
+      ]
+    },
+    {
+      "id": "ac-report-unstamped",
+      "name": "A report is read without a stamp, and a moved field is named",
+      "given": "a read format, a report without `$schema` that matches its shape, and a copy of it with one field renamed",
+      "when": "the read format's parse function reads each",
+      "then": "the first parses with `ok: true`, and the second fails with kind `invalid`, naming the path of the field that is missing",
+      "refs": [
+        "reports-unstamped",
+        "invalid"
+      ]
+    },
+    {
+      "id": "ac-json-schema",
+      "name": "Each format has its JSON Schema",
+      "given": "every format the door exposes",
+      "when": "`json/<format>.schema.json` is read",
+      "then": "it exists, equals the schema derived from the format's current shape, its `$id` is the stamp URL for a written format, and its `description` names the accepted tool versions for a read format",
+      "refs": [
+        "json-schemas"
+      ]
+    },
+    {
+      "id": "ac-json-stale",
+      "name": "A stale JSON Schema fails the checks",
+      "given": "a format's shape changed and its file under `json/` left as it was",
+      "when": "`pnpm test` runs",
+      "then": "it fails, naming the format",
+      "refs": [
+        "json-fresh"
+      ]
+    },
+    {
+      "id": "ac-lock",
+      "name": "A released shape cannot be edited",
+      "given": "a shape whose stamp is recorded in the history lock, and a frozen shape absent from it",
+      "when": "the locked shape is edited and `pnpm test` runs",
+      "then": "it fails naming the format and the stamp; and with the edit reverted, it still fails naming the frozen shape missing from the lock",
+      "refs": [
+        "history-lock"
+      ]
+    },
+    {
+      "id": "ac-lock-empty",
+      "name": "Before the first release, shapes change in place",
+      "given": "the history lock records no stamp",
+      "when": "a format's current shape changes while keeping stamp 0.1.0 and its JSON Schema is regenerated",
+      "then": "`pnpm test` passes",
+      "refs": [
+        "first-stamp",
+        "history-lock"
+      ]
+    },
+    {
+      "id": "ac-door",
+      "name": "The door loads nothing of the command line",
+      "given": "a fresh Node process",
+      "when": "it imports `holdline/schemas`",
+      "then": "the import succeeds, exposes `parseDocument`, and the modules it loaded include none from the command line, the command library or the adapters, and no package but `effect`",
+      "refs": [
+        "door"
+      ]
+    }
+  ],
+  "openQuestions": [
+    {
+      "id": "q-formats-now",
+      "question": "Does this spec land the five formats with placeholder bodies, or only the mechanism, each adapter adding its formats to the door?",
+      "options": [
+        {
+          "id": "mechanism-only",
+          "label": "The mechanism, the door, the lock and the JSON Schema check now, exercised on fixture formats; each adapter's spec adds its formats",
+          "abandons": "an end-to-end proof on a real format until `oxlint-baseline` lands"
+        },
+        {
+          "id": "envelopes-now",
+          "label": "The five formats registered now with only their envelope (`$schema`, `$comment`), the adapters filling in their fields",
+          "abandons": "honest formats: five shapes shipped as placeholders, each reshaped by its adapter in the same change as its logic"
+        }
+      ],
+      "recommendation": "mechanism-only",
+      "rationale": "The brief leaves each format's fields to its adapter, and a format is changed in place until the first release anyway: a placeholder adds nothing a fixture does not test, and its shape would be rewritten by the next spec. The adapter that adds the first real format reruns every criterion here on it."
+    },
+    {
+      "id": "q-file-names",
+      "question": "What are the baselines' file names in the user's repository?",
+      "options": [
+        {
+          "id": "root-by-format",
+          "label": "`oxlint-baseline.json` and `knip-baseline.json` at the root, named after their format",
+          "abandons": "one place for holdline's files: two more files at a repository's root, and a third per future adapter"
+        },
+        {
+          "id": "folder",
+          "label": "`.holdline/oxlint.json` and `.holdline/knip.json`",
+          "abandons": "the file naming its own format, and the names phax's users already know (`lint-baseline.json`, `knip-baseline.json`)"
+        }
+      ],
+      "recommendation": "root-by-format",
+      "rationale": "A baseline is a file a reviewer must see in a diff; a dotted folder hides it, and the name that equals the format is the one a reader matches to its `$schema` without a lookup. Two files per repository is the expected count."
+    },
+    {
+      "id": "q-comment",
+      "question": "Does each baseline carry a `$comment`, as phax's files do?",
+      "options": [
+        {
+          "id": "write-ignore",
+          "label": "Written by holdline as the second key, any text accepted on read",
+          "abandons": "a guarantee that the comment says what holdline wrote: a hand edit stands until the next `prune`"
+        },
+        {
+          "id": "write-check",
+          "label": "Written by holdline, and a different text refused on read",
+          "abandons": "a user's harmless edit: a reworded comment fails the check like a bad entry"
+        },
+        {
+          "id": "none",
+          "label": "No `$comment`",
+          "abandons": "the one line that tells an agent or a reviewer, in the file, that entries are never added by hand"
+        }
+      ],
+      "recommendation": "write-ignore",
+      "rationale": "The comment speaks to whoever opens the file, the agent first; refusing a reworded comment fails a gate on text that changes no verdict. `prune` rewrites it anyway."
+    },
+    {
+      "id": "q-first-stamp",
+      "question": "Which stamp do the formats carry until the first release, and at it?",
+      "options": [
+        {
+          "id": "v0-1-0",
+          "label": "0.1.0, the first version `npm-release` proposes",
+          "abandons": "a semver signal that the formats are stable: a reader may read 0.x as 'may break'"
+        },
+        {
+          "id": "v1-0-0",
+          "label": "1.0.0",
+          "abandons": "the match with the package's first version: the first published release would stamp a version it is not"
+        }
+      ],
+      "recommendation": "v0-1-0",
+      "rationale": "The stamp names the release where the shape's schema is published; it must exist on unpkg. Stability is promised by 'read forever', not by the major number."
+    },
+    {
+      "id": "q-upgrade-now",
+      "question": "Is the upgrade of a frozen shape built now, or with the first format change after the first release?",
+      "options": [
+        {
+          "id": "now",
+          "label": "Now, tested on fixture formats with a frozen shape",
+          "abandons": "code no real format uses until a format first changes after 0.1.0"
+        },
+        {
+          "id": "at-first-change",
+          "label": "At the first change after release; only the lock and the newer-release refusal now",
+          "abandons": "the promise in place before it is needed: the first change, made in an adapter's pull request, also builds the machine that reads its old shape"
+        }
+      ],
+      "recommendation": "now",
+      "rationale": "The first change will come in a pull request about something else, and that is where a frozen shape gets copied wrong; with the upgrade and its tests already in place, the change is a frozen module and a function."
+    }
+  ],
+  "arbitratedQuestions": [],
+  "planningNote": {
+    "settled": [
+      "The stamp URL grammar and the six failure kinds are normative.",
+      "Written formats: `oxlint-baseline`, `knip-baseline`, `check-answer`; read formats: `oxlint-report`, `knip-report`. Their fields are the adapters'.",
+      "A format's stamp is the release at which it took its shape, not the release that wrote the file; 'newer' is relative to the format's current stamp, never to `package.json`'s version (0.0.0 today).",
+      "Before the first release the history lock records no stamp, so in-place changes pass; `npm-release` records the 0.1.0 shapes.",
+      "The command library already writes an answer's `$schema` first; the `check-answer` stamp goes through it."
+    ],
+    "open": [
+      "How the tests declare fixture formats (current shape, frozen shape, upgrade) and reach `parseDocument` with them, while the door exposes only holdline's formats.",
+      "How `holdline/schemas` resolves before the compiled build exists (self-reference from source for the tests), in line with `npm-release`'s `exports`.",
+      "The digest of a shape: of its frozen module's source, as phax, or of its derived JSON Schema.",
+      "How `ac-door` observes the loaded modules."
+    ],
+    "constraints": [
+      "The code goes in the `contracts` scope, importing only `effect`; the boundaries are the maintainer's.",
+      "No `as`, `!` or `any`: everything read is decoded with Effect Schema.",
+      "`json/` and `history.lock.json` are new files; whether they join `phax.json`'s protected paths is the maintainer's decision, to ask, never to make in a phase.",
+      "Knip in both modes must accept the door as an entry (`knip.json` names it when its code lands); a fixture format lives in the tests' scope, not in production code.",
+      "Taken from phax's schemas package and adapted, not rewritten, where phax's code fits holdline's guardrails."
+    ]
+  },
+  "docsPage": {
+    "kind": "page",
+    "page": "docs/formats.md",
+    "reader": "The author of a tool that reads holdline's files (a dashboard of the debt left, a review bot), and a user who wants to know what a baseline's `$schema` promises across upgrades.",
+    "example": "import { parseDocument } from \"holdline/schemas\";\n\nconst read = parseDocument(await readFile(\"oxlint-baseline.json\", \"utf8\"));\nif (!read.ok && read.failure.kind === \"newer-release\") console.error(read.failure.message);"
+  }
+}
