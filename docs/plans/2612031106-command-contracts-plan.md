@@ -1,10 +1,7 @@
 ---
-status: Approved
+status: Draft
 source-spec: docs/specs/2612031059-command-contracts.md
 completes-spec: true
-approved:
-  date: 2026-12-03
-  baseline: bf0b671
 ---
 # Command contracts
 
