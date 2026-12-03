@@ -1,34 +1,36 @@
 import { Effect } from "effect";
 import * as Schema from "effect/Schema";
-import { describe, expect, it, vi } from "vitest";
-import { defineCommand, reject, strip } from "../../../../src/cli/commandLibrary/contract/index.js";
-import { call } from "./support/memoryIo.js";
-import { makeTodos, programOf } from "./support/todos.js";
+import { describe, expect, test, vi } from "vitest";
+import { defineCommand, reject, strip } from "../contract/index.js";
+import { call } from "./testing/memoryIo.js";
+import { makeTodos, programOf } from "./testing/todos.js";
+
+/** Each argument vector, with the call it makes as one line, for the test's title. */
+const calls = (argvs: ReadonlyArray<ReadonlyArray<string>>) =>
+  argvs.map((argv) => ({ argv, line: argv.join(" ") }));
 
 describe("Commander's help and the version", () => {
-  for (const flag of ["--help", "-h"]) {
-    it(`lists the commands with their summaries on ${flag}`, async () => {
-      const todos = makeTodos();
-      const result = await call(todos.program, { argv: [flag] });
-      const text = result.out.join("");
-      expect(result.code).toBe(0);
-      expect(result.err).toEqual([]);
-      expect(text).toContain("rename-todo");
-      expect(text).toContain("rename a todo");
-      expect(text).toContain("list-todos");
-      expect(text).toContain("list the todos");
-      expect(todos.runs()).toBe(0);
-    });
-  }
+  test.each(["--help", "-h"])("lists the commands with their summaries on %s", async (flag) => {
+    const todos = makeTodos();
+    const result = await call(todos.program, { argv: [flag] });
+    const text = result.out.join("");
+    expect(result.code).toBe(0);
+    expect(result.err).toStrictEqual([]);
+    expect(text).toContain("rename-todo");
+    expect(text).toContain("rename a todo");
+    expect(text).toContain("list-todos");
+    expect(text).toContain("list the todos");
+    expect(todos.runs()).toBe(0);
+  });
 
-  it("names a command's argument and options on its help", async () => {
+  test("names a command's argument and options on its help", async () => {
     const todos = makeTodos();
     const result = await call(todos.program, {
       argv: ["rename-todo", "--help"],
     });
     const text = result.out.join("");
     expect(result.code).toBe(0);
-    expect(result.err).toEqual([]);
+    expect(result.err).toStrictEqual([]);
     expect(text).toContain("<arg0>");
     expect(text).toContain("--to <to>");
     expect(text).toContain("--dry-run");
@@ -36,20 +38,20 @@ describe("Commander's help and the version", () => {
     expect(todos.runs()).toBe(0);
   });
 
-  it("writes the program's version on --version", async () => {
+  test("writes the program's version on --version", async () => {
     const todos = makeTodos();
     const result = await call(todos.program, { argv: ["--version"] });
     expect(result.code).toBe(0);
     expect(result.out.join("").trim()).toBe("1.0.0");
-    expect(result.err).toEqual([]);
+    expect(result.err).toStrictEqual([]);
     expect(todos.runs()).toBe(0);
   });
 
-  it("answers the empty call with help on err and the refused code", async () => {
+  test("answers the empty call with help on err and the refused code", async () => {
     const todos = makeTodos();
     const result = await call(todos.program, { argv: [] });
     expect(result.code).toBe(2);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     expect(result.err.join("")).toContain("rename-todo");
   });
 });
@@ -57,7 +59,7 @@ describe("Commander's help and the version", () => {
 /** The tests' todos, with a command whose flags strip: every policy a word can meet. */
 function withTagTodo() {
   const todos = makeTodos();
-  const tagRun = vi.fn((_input: unknown) => Effect.succeed("tagged"));
+  const tagRun = vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("tagged"));
   const tagTodo = defineCommand({
     name: "tag-todo",
     summary: "tag a todo",
@@ -71,11 +73,10 @@ function withTagTodo() {
     render: (text) => text,
   });
   const [renameTodo, listTodos] = todos.program.commands;
-  const program = programOf([
-    renameTodo as (typeof todos.program.commands)[number],
-    listTodos as (typeof todos.program.commands)[number],
-    tagTodo,
-  ]);
+  if (renameTodo === undefined || listTodos === undefined) {
+    throw new Error("todos declares rename-todo and list-todos");
+  }
+  const program = programOf([renameTodo, listTodos, tagTodo]);
   return {
     program,
     runs: () => todos.runs() + tagRun.mock.calls.length,
@@ -95,18 +96,16 @@ describe("the version, answered only as the whole call `--version`", () => {
     ["rename-todo", "t1", "--to", "one", "-V"],
     ["tag-todo", "t1", "--to", "one", "--version"],
   ];
-  for (const argv of refused) {
-    it(`refuses \`${argv.join(" ")}\`, running nothing`, async () => {
-      const { program, runs } = withTagTodo();
-      const result = await call(program, { argv, env });
-      expect(result.code).toBe(2);
-      expect(result.out).toEqual([]);
-      expect(result.err.join("")).not.toBe("");
-      expect(runs()).toBe(0);
-    });
-  }
+  test.each(calls(refused))("refuses `$line`, running nothing", async ({ argv }) => {
+    const { program, runs } = withTagTodo();
+    const result = await call(program, { argv, env });
+    expect(result.code).toBe(2);
+    expect(result.out).toStrictEqual([]);
+    expect(result.err.join("")).not.toBe("");
+    expect(runs()).toBe(0);
+  });
 
-  it("drops -V under flags strip, as any undeclared option", async () => {
+  test("drops -V under flags strip, as any undeclared option", async () => {
     const { program, runs } = withTagTodo();
     const result = await call(program, {
       argv: ["tag-todo", "t1", "-V", "--to", "one"],
@@ -123,16 +122,14 @@ describe("help, answered where §5.31 answers it", () => {
     ["rename-todo", "-h"],
     ["tag-todo", "t1", "--help"],
   ];
-  for (const argv of answered) {
-    it(`answers \`${argv.join(" ")}\` with the command's help`, async () => {
-      const { program, runs } = withTagTodo();
-      const result = await call(program, { argv, env });
-      expect(result.code).toBe(0);
-      expect(result.err).toEqual([]);
-      expect(result.out.join("")).toContain(argv[0]);
-      expect(runs()).toBe(0);
-    });
-  }
+  test.each(calls(answered))("answers `$line` with the command's help", async ({ argv }) => {
+    const { program, runs } = withTagTodo();
+    const result = await call(program, { argv, env });
+    expect(result.code).toBe(0);
+    expect(result.err).toStrictEqual([]);
+    expect(result.out.join("")).toContain(argv[0]);
+    expect(runs()).toBe(0);
+  });
 
   const refused: ReadonlyArray<ReadonlyArray<string>> = [
     ["help"],
@@ -140,18 +137,16 @@ describe("help, answered where §5.31 answers it", () => {
     ["--help", "rename-todo"],
     ["-h", "extra"],
   ];
-  for (const argv of refused) {
-    it(`refuses \`${argv.join(" ")}\`, running nothing`, async () => {
-      const { program, runs } = withTagTodo();
-      const result = await call(program, { argv, env });
-      expect(result.code).toBe(2);
-      expect(result.out).toEqual([]);
-      expect(result.err.join("")).not.toBe("");
-      expect(runs()).toBe(0);
-    });
-  }
+  test.each(calls(refused))("refuses `$line`, running nothing", async ({ argv }) => {
+    const { program, runs } = withTagTodo();
+    const result = await call(program, { argv, env });
+    expect(result.code).toBe(2);
+    expect(result.out).toStrictEqual([]);
+    expect(result.err.join("")).not.toBe("");
+    expect(runs()).toBe(0);
+  });
 
-  it("names help as an unknown command", async () => {
+  test("names help as an unknown command", async () => {
     const { program } = withTagTodo();
     const result = await call(program, { argv: ["help"] });
     expect(result.err.join("")).toContain("unknown command 'help'");

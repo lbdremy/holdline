@@ -1,11 +1,11 @@
 import { Effect } from "effect";
-import { describe, expect, it } from "vitest";
-import { runner } from "../../../src/cli/commandLibrary/commander/index.js";
-import { conformance } from "../../../src/cli/commandLibrary/contract/conformance/index.js";
+import { describe, expect, test } from "vitest";
+import { runner } from "../../commander/index.js";
+import { conformance } from "./index.js";
 
 // The ids that hold without a runner: what they check is the contract's own (`usageSpec`), so
-// they hold against the stub too. tests/unit/commandLibrary/contract/conformanceContractOnly.test.ts
-// checks them, and that they are exactly the ids the stub holds.
+// they hold against the stub too. conformanceContractOnly.test.ts, beside the contract, checks
+// them, and that they are exactly the ids the stub holds.
 const CONTRACT_ONLY: ReadonlySet<string> = new Set([
   "usage.complete-nodes",
   "usage.json-schema-listing",
@@ -15,12 +15,11 @@ const CONTRACT_ONLY: ReadonlySet<string> = new Set([
 // The suite is asynchronous since `written.record` hashes with WebCrypto.
 const report = await Effect.runPromise(conformance(runner));
 
+const runnerCases = report.cases.filter((entry) => !CONTRACT_ONLY.has(entry.id));
+
 describe("Commander's runner holds every conformance case", () => {
-  for (const entry of report.cases) {
-    if (CONTRACT_ONLY.has(entry.id)) continue;
-    // Acceptance test: the stub runner dies on every call until phase-02 ports the runner.
-    it(entry.id, () => {
-      expect(entry.held, entry.why).toBe(true);
-    });
-  }
+  // A case that does not hold says why: its `why` is part of what the test compares.
+  test.each(runnerCases)("$id", (entry) => {
+    expect({ held: entry.held, why: entry.why }).toStrictEqual({ held: true, why: undefined });
+  });
 });

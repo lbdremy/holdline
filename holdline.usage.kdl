@@ -1,0 +1,13 @@
+// Generated from the command definitions of holdline — do not edit by hand.
+// Regenerate with: pnpm gen:usage-spec
+
+name holdline
+bin holdline
+version "0.0.0"
+license "Apache-2.0"
+min_usage_version "1.0.0"
+about "Holds a linter's accepted findings in a file that only shrinks."
+after_long_help "Exit codes:\n  64  refused: an unknown command, an undeclared argument or option, an input that does not decode\n  70  defect: what no command declared, a bug"
+flag --usage global=#true help="Print the holdline.usage.kdl CLI spec and exit"
+flag "--usage-format <format>" global=#true help="Format for --usage output: kdl (default, no external dependency) or json (requires the usage CLI)" default="kdl"
+flag --json-schema global=#true help="Print the program's contracts as JSON Schema, or a command's after its name, and run nothing"

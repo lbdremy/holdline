@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import * as Schema from "effect/Schema";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   defineCommand,
   defineGroup,
@@ -8,11 +8,13 @@ import {
   fullName,
   reject,
   strip,
-} from "../../../../src/cli/commandLibrary/contract/index.js";
+  type Command,
+} from "./index.js";
 
 const Flags = Schema.Struct({ to: Schema.String });
 
-const command = {
+// A command as the library holds one: its run, which a definition never calls, answers nothing.
+const command: Command = {
   name: "rename",
   summary: "Rename",
   input: {},
@@ -32,13 +34,11 @@ describe("definitions are the values they are given", () => {
     vi.restoreAllMocks();
   });
 
-  it("defineCommand answers its argument", () => {
-    // oxlint-disable-next-line typescript/no-explicit-any
-    const d: any = command;
-    expect(defineCommand(d)).toBe(d);
+  test("defineCommand answers its argument", () => {
+    expect(defineCommand(command)).toBe(command);
   });
 
-  it("defineProgram answers its argument", () => {
+  test("defineProgram answers its argument", () => {
     const p = {
       name: "tool",
       version: "1.0.0",
@@ -48,22 +48,25 @@ describe("definitions are the values they are given", () => {
     expect(defineProgram(p)).toBe(p);
   });
 
-  it("reject and strip pair the contract with its policy", () => {
+  test("reject and strip pair the contract with its policy", () => {
     const rejected = reject(Flags);
-    expect(rejected).toEqual({ contract: Flags, undeclared: "reject" });
+    expect(rejected).toStrictEqual({ contract: Flags, undeclared: "reject" });
     expect(rejected.contract).toBe(Flags);
     const stripped = strip(Flags);
-    expect(stripped).toEqual({ contract: Flags, undeclared: "strip" });
+    expect(stripped).toStrictEqual({ contract: Flags, undeclared: "strip" });
     expect(stripped.contract).toBe(Flags);
   });
 
-  it("records no output and no timer, and throws nothing", () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  test("records no output and no timer, and throws nothing", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {
+      /* empty */
+    });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {
+      /* empty */
+    });
     const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     expect(() => {
-      // oxlint-disable-next-line typescript/no-explicit-any
-      defineCommand(command as any);
+      defineCommand(command);
       defineProgram({
         name: "tool",
         version: "1.0.0",
@@ -96,7 +99,7 @@ describe("the gains' declarations", () => {
     run: () => Effect.void,
   });
 
-  it("a nested group's commands carry their chain of groups, outermost last", () => {
+  test("a nested group's commands carry their chain of groups, outermost last", () => {
     const program = defineProgram({
       name: "tool",
       version: "1.0.0",
@@ -110,12 +113,12 @@ describe("the gains' declarations", () => {
         }),
       ],
     });
-    expect(program.commands.map(fullName)).toEqual([
+    expect(program.commands.map(fullName)).toStrictEqual([
       ["top"],
       ["outer", "top"],
       ["outer", "inner", "leaf"],
     ]);
-    expect(program.commands[2]?.group).toEqual({
+    expect(program.commands[2]?.group).toStrictEqual({
       name: "inner",
       summary: "Inner",
       parent: { name: "outer", summary: "Outer" },
@@ -123,31 +126,34 @@ describe("the gains' declarations", () => {
     expect(program.commands[0]?.group).toBeUndefined();
   });
 
-  it("a stdin source keeps a text document and a required flag value only when declared", () => {
+  test("a stdin source keeps a text document and a required flag value only when declared", () => {
     const Doc = Schema.String;
-    expect(reject(Doc, { text: true })).toEqual({
+    expect(reject(Doc, { text: true })).toStrictEqual({
       contract: Doc,
       undeclared: "reject",
       text: true,
     });
-    expect(reject(Doc, { flag: "verdicts", required: true, valueRequired: true })).toEqual({
+    expect(reject(Doc, { flag: "verdicts", required: true, valueRequired: true })).toStrictEqual({
       contract: Doc,
       undeclared: "reject",
       flag: "verdicts",
       required: true,
       valueRequired: true,
     });
-    expect(strip(Doc, { flag: "brief" })).toEqual({
+    expect(strip(Doc, { flag: "brief" })).toStrictEqual({
       contract: Doc,
       undeclared: "strip",
       flag: "brief",
       required: false,
     });
     // A value is required of a flag only: without a flag there is none to require it of.
-    expect(reject(Doc, { valueRequired: true })).toEqual({ contract: Doc, undeclared: "reject" });
+    expect(reject(Doc, { valueRequired: true })).toStrictEqual({
+      contract: Doc,
+      undeclared: "reject",
+    });
   });
 
-  it("a program keeps its usage flag and its options as given", () => {
+  test("a program keeps its usage flag and its options as given", () => {
     const options = reject(Schema.Struct({ verbose: Schema.optionalKey(Schema.Boolean) }));
     const program = defineProgram({
       name: "tool",
@@ -157,7 +163,11 @@ describe("the gains' declarations", () => {
       usage: { flag: "usage", format: "usage-format", jsonSchema: "program" },
       options,
     });
-    expect(program.usage).toEqual({ flag: "usage", format: "usage-format", jsonSchema: "program" });
+    expect(program.usage).toStrictEqual({
+      flag: "usage",
+      format: "usage-format",
+      jsonSchema: "program",
+    });
     expect(program.options).toBe(options);
   });
 });

@@ -1,12 +1,8 @@
 // The runner tests' process, in memory (vendor tests/support/memory-io.ts, ported to Effect 3):
 // each write to `out` and `err` kept apart, in order, and the reads of stdin and of files counted.
 import { Effect } from "effect";
-import { runner } from "../../../../../src/cli/commandLibrary/commander/index.js";
-import type {
-  ExitCode,
-  Io,
-  Program,
-} from "../../../../../src/cli/commandLibrary/contract/index.js";
+import { runner } from "../index.js";
+import type { ExitCode, Io, Program } from "../../contract/index.js";
 
 export interface MemoryIoOptions {
   readonly argv: ReadonlyArray<string>;
@@ -98,11 +94,18 @@ export interface Call {
   readonly fileWrites: () => Readonly<Record<string, string>>;
 }
 
+/** A program's run, as one that needs no service: the calls of a test never reach the services
+ *  its program asks for, so none is provided. */
+export function withoutServices<R>(run: Effect.Effect<ExitCode, never, R>): Effect.Effect<ExitCode>;
+export function withoutServices(run: Effect.Effect<ExitCode, never, unknown>): unknown {
+  return run;
+}
+
 /** Runs a program against an in-memory `Io`. A program may ask for services (the samples' `Todos`)
  *  that the calls of a test never reach, so none is provided. */
 export async function call<R>(program: Program<R>, options: MemoryIoOptions): Promise<Call> {
   const memory = memoryIo(options);
-  const run = runner.run(program, memory.io) as Effect.Effect<ExitCode>;
+  const run = withoutServices(runner.run(program, memory.io));
   const code = await Effect.runPromise(run);
   return {
     code,

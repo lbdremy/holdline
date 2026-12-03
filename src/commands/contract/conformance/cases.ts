@@ -30,8 +30,9 @@ import {
 import { DIALECT } from "../messages.js";
 import { AliasAnnotationId, CompleterAnnotationId, OptionalValueAnnotationId } from "../shapes.js";
 import { usageSpec } from "../usage.js";
-import { utf8Bytes, Written, written } from "../written.js";
+import { Written, written } from "../written.js";
 import { memoryIo } from "./memoryIo.js";
+import { utf8Bytes } from "./utf8.js";
 
 type Verdict = { readonly held: true } | { readonly held: false; readonly why: string };
 
@@ -368,29 +369,30 @@ function defectKinds(): ReadonlyArray<DefectKind> {
   return [
     {
       label: "unmapped-tag",
-      // `Unlisted` is not in `exits`: the types forbid it, so this is a defect only a bug makes.
-      command: defineCommand({
+      // `Unlisted` is not in `exits`: `defineCommand`'s types forbid it, so this is a defect only
+      // a bug makes. A plain `Command`, which `defineCommand` answers unchanged, says it.
+      command: {
         name: "unmapped",
         summary: "fails with a tag nothing maps",
         input: {},
         output: strip(Str),
         exits: { NotFound: MAPPED },
-        run: () =>
-          Effect.fail(new Unlisted({ id: "x" })) as unknown as Effect.Effect<string, NotFound>,
-        render: (text) => text,
-      }),
+        run: () => Effect.fail(new Unlisted({ id: "x" })),
+        render: (text: string) => text,
+      },
     },
     {
       label: "untagged",
-      command: defineCommand({
+      // A plain value is no tag `defineCommand`'s types take: a plain `Command` says it.
+      command: {
         name: "untagged",
         summary: "fails with a plain value",
         input: {},
         output: strip(Str),
         exits: {},
-        run: () => Effect.fail("boom") as unknown as Effect.Effect<string>,
-        render: (text) => text,
-      }),
+        run: () => Effect.fail("boom"),
+        render: (text: string) => text,
+      },
     },
     {
       label: "die",
@@ -473,7 +475,7 @@ const required = () =>
   });
 
 /** What the first case of the written-file fixture holds
- *  (`tests/unit/commandLibrary/contract/fixtures/written-record.json`, which a test checks this
+ *  (`contract/fixtures/written-record.json`, which a test checks this
  *  against, and the library's Rust twin reads): the bytes, and their record. */
 export const WRITTEN_FIXTURE = {
   path: "out/a.json",
@@ -611,7 +613,8 @@ function printed(
   return call(runner, commands, argv).pipe(
     Effect.map((called) => {
       try {
-        return { called, parsed: JSON.parse(called.out) as unknown };
+        const parsed: unknown = JSON.parse(called.out);
+        return { called, parsed };
       } catch {
         return { called, parsed: undefined };
       }
@@ -1952,7 +1955,7 @@ const gainCases: ReadonlyArray<Case> = [
   },
 ];
 
-// ---------------------------------------------------------------- the gains of phax's inspection commands
+// ---------------------------------------------------------------- the gains of inspection commands
 
 /** Gain (a group's long help and examples): the `debt` group, documented. */
 function documentedDebt() {
@@ -2003,15 +2006,16 @@ function inputOfEntry(parsed: unknown): {
   readonly required: unknown;
 } {
   const input: unknown = Reflect.get(Object(parsed), "input");
+  const properties: Readonly<Record<string, unknown>> = Object(
+    Reflect.get(Object(input), "properties"),
+  );
   return {
-    properties: Object(Reflect.get(Object(input), "properties")) as Readonly<
-      Record<string, unknown>
-    >,
+    properties,
     required: Reflect.get(Object(input), "required"),
   };
 }
 
-// Gains carried for upstream that phax's inspection commands need (command-contracts plan 2).
+// Gains carried for upstream that a program's inspection commands need.
 // They stand before the library's own gains, whose ids end the table.
 const inspectionGainCases: ReadonlyArray<Case> = [
   {
@@ -2224,7 +2228,7 @@ const inspectionGainCases: ReadonlyArray<Case> = [
   },
 ];
 
-// ---------------------------------------------------------------- the gains of phax's lifecycle commands
+// ---------------------------------------------------------------- the gains of lifecycle commands
 
 /** Gain (a short alias): `prune`, whose `--yes` is also `-y`. */
 const Yes = Schema.optionalKey(Schema.Boolean).annotateKey({
@@ -2318,8 +2322,8 @@ function retiring() {
   return { groups: [artifact, outer], status, leaf };
 }
 
-// Gains carried for upstream that phax's lifecycle and authoring commands need (command-contracts
-// plan 3). They stand before the inspection commands' gains.
+// Gains carried for upstream that a program's lifecycle and authoring commands need. They stand
+// before the inspection commands' gains.
 const lifecycleGainCases: ReadonlyArray<Case> = [
   {
     // Gain: a short alias. An option's field declares one letter; the option decodes alike from
@@ -2633,7 +2637,7 @@ const lifecycleGainCases: ReadonlyArray<Case> = [
   },
 ];
 
-// ---------------------------------------------------------------- the gains of phax's run and session commands
+// ---------------------------------------------------------------- the gains of run and session commands
 
 /** Gain (an option with an optional value): `run`, whose `--hold` is bare or takes a selection. */
 const Hold = Schema.optionalKey(Schema.Union([Schema.Literal(true), Schema.String])).annotateKey({
@@ -2687,8 +2691,8 @@ const entering = (code: ExitCode) =>
     handsOver: (value) => value.exit,
   });
 
-// Gains carried for upstream that phax's run and session commands need (command-contracts
-// plan 4). They stand before the lifecycle commands' gains.
+// Gains carried for upstream that a program's run and session commands need. They stand before
+// the lifecycle commands' gains.
 const runSessionGainCases: ReadonlyArray<Case> = [
   {
     // Gain: an option with an optional value. Bare, it decodes to true; spaced or attached, to its
@@ -3203,8 +3207,7 @@ const programGainCases: ReadonlyArray<Case> = [
 
 // ---------------------------------------------------------------- the gains of the environment
 
-// Gains carried for upstream that phax's environment at the boundary needs (env-at-the-boundary
-// plan, phase-01): the program's variables, decoded once from the runner's `Io` and refused at the
+// Gains carried for upstream that a program's environment at the boundary needs: the program's variables, decoded once from the runner's `Io` and refused at the
 // edge, the program's preflight between the command's sources and its check, the free commands,
 // the catalogue's `env`, the help's environment lines, the usage spec's `config` prop and command
 // variables, and flags backed by a variable. Only the memory `Io`'s env is read, never the
@@ -3531,7 +3534,8 @@ function valuing(cleared: Cleared | null) {
 /** What a call wrote on stdout, parsed; `undefined` when it is no JSON. */
 function parsedOut(called: Called): unknown {
   try {
-    return JSON.parse(called.out) as unknown;
+    const parsed: unknown = JSON.parse(called.out);
+    return parsed;
   } catch {
     return undefined;
   }
@@ -4606,11 +4610,7 @@ export const cases: ReadonlyArray<Case> = [
         return verdict(
           ended(called, 0),
           is("runs", 1, recorded.seen.length),
-          is(
-            "document run received",
-            undefined,
-            (received as { readonly stdin?: unknown } | undefined)?.stdin,
-          ),
+          is("document run received", undefined, Reflect.get(Object(received), "stdin")),
           is("stdin evaluations", 0, called.reads),
           is("files read", [], called.files),
         );

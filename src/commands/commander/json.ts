@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
-import { firstRefusal } from "../../../schemas/refusal/adapter.js";
-import { refusalMessage } from "../../../schemas/refusal/render.js";
+import { firstRefusal } from "../refusal/adapter.js";
+import { refusalMessage } from "../refusal/render.js";
 import { messages, Written, type ExitCode, type RefusalSource } from "../contract/index.js";
 import type { Outcome } from "./outcome.js";
 import { END_OF_OPTIONS, isOption } from "./undeclared.js";

@@ -1,16 +1,9 @@
 import { Effect } from "effect";
-import { describe, expect, it } from "vitest";
-import { runner as commander } from "../../../../src/cli/commandLibrary/commander/index.js";
-import { conformance } from "../../../../src/cli/commandLibrary/contract/conformance/index.js";
-import { reject } from "../../../../src/cli/commandLibrary/contract/index.js";
-import type {
-  Command,
-  ExitCode,
-  Inputs,
-  Io,
-  Program,
-  Runner,
-} from "../../../../src/cli/commandLibrary/contract/index.js";
+import { describe, expect, test } from "vitest";
+import { runner as commander } from "./index.js";
+import { conformance } from "../contract/conformance/index.js";
+import { reject } from "../contract/index.js";
+import type { Command, ExitCode, Inputs, Io, Program, Runner } from "../contract/index.js";
 
 const kebab = (name: string): string =>
   name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -146,14 +139,18 @@ const faulty: ReadonlyArray<readonly [string, Runner, ReadonlyArray<string>]> = 
 ];
 
 describe("the suite catches a runner that does not apply the definition", () => {
-  for (const [fault, runner, ids] of faulty) {
-    it(`${fault}: fails ${ids.join(" and ")} alone`, async () => {
-      const report = await Effect.runPromise(conformance(runner));
-      const failed = report.cases.filter((entry) => !entry.held);
-      expect(failed.map((entry) => entry.id)).toEqual(ids);
-      for (const entry of failed) expect(entry.why?.length).toBeGreaterThan(0);
-      expect(report.failed).toBe(ids.length);
-      expect(report.held).toBe(report.cases.length - ids.length);
-    });
-  }
+  const rows = faulty.map(([fault, runner, ids]) => ({
+    fault,
+    runner,
+    ids,
+    failing: ids.join(" and "),
+  }));
+  test.each(rows)("$fault: fails $failing alone", async ({ runner, ids }) => {
+    const report = await Effect.runPromise(conformance(runner));
+    const failed = report.cases.filter((entry) => !entry.held);
+    expect(failed.map((entry) => entry.id)).toStrictEqual(ids);
+    for (const entry of failed) expect(entry.why?.length).toBeGreaterThan(0);
+    expect(report.failed).toBe(ids.length);
+    expect(report.held).toBe(report.cases.length - ids.length);
+  });
 });

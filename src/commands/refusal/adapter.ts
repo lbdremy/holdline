@@ -24,47 +24,25 @@ export function firstRefusal(error: Schema.SchemaError): Refusal | undefined {
 }
 
 /**
- * phax's own refusal text, computed from the refused value: the line rendered
- * instead of `Expected <label>, actual <value>`. On a check (`isPattern(re,
- * refusalMessage(…))`), for that check's failures; on a node without checks
- * (`Schema.Boolean.annotate(refusalMessage(…))`), for a value of the wrong type.
- * A static text needs none of this: Effect's own `message` annotation carries it.
+ * The annotations the walk reads. Under `REFUSAL_MESSAGE`, the refusal text computed from the
+ * refused value, rendered instead of `Expected <label>, actual <value>`: on a check, for that
+ * check's failures; on a node without checks, for a value of the wrong type. Under
+ * `REFUSAL_OVERRIDE`, the text of every value refusal of the annotated node, as one refusal
+ * that names the node. Under `REFUSAL_LABEL`, the name a refusal gives a pattern check in place
+ * of its regular expression, as Effect 3 labelled an identifier-like leaf. A static text needs
+ * none of this: Effect's own `message` annotation carries it.
  */
-export function refusalMessage(message: (actual: unknown) => string): {
-  readonly [REFUSAL_MESSAGE]: (actual: unknown) => string;
-} {
-  return { [REFUSAL_MESSAGE]: message };
-}
-
-/**
- * phax's own refusal text for every value refusal of the annotated node (a
- * wrong type, a literal it misses, a check it fails), computed from the
- * refused value: one refusal that names the node, with this text.
- */
-export function refusalOverride(message: (actual: unknown) => string): {
-  readonly [REFUSAL_OVERRIDE]: (actual: unknown) => string;
-} {
-  return { [REFUSAL_OVERRIDE]: message };
-}
-
-/**
- * The name a refusal gives a pattern check (`isExportedPattern(re,
- * refusalLabel("PhaseId"))`) in place of its regular expression: `Expected
- * PhaseId, actual "phase-1"`, as Effect 3 labelled an identifier-like leaf. Not
- * Effect's `identifier`, which would name the leaf in the JSON Schema's `$defs`.
- */
-export function refusalLabel(label: string): { readonly [REFUSAL_LABEL]: string } {
-  return { [REFUSAL_LABEL]: label };
-}
-
-const REFUSAL_MESSAGE = "phaxRefusalMessage";
-const REFUSAL_OVERRIDE = "phaxRefusalOverride";
-const REFUSAL_LABEL = "phaxRefusalLabel";
+const REFUSAL_MESSAGE = "refusalMessage";
+const REFUSAL_OVERRIDE = "refusalOverride";
+const REFUSAL_LABEL = "refusalLabel";
 
 type ValueKind = "invalid-type" | "invalid-value" | "filter";
 
 // The kind and label of the node a value refusal is about.
-type Described = { readonly kind: ValueKind; readonly expected: string };
+interface Described {
+  readonly kind: ValueKind;
+  readonly expected: string;
+}
 
 // ---------------------------------------------------------------------------
 // The tree walk. `owner` is the AST of the Composite that holds the current
@@ -166,9 +144,8 @@ function unexpectedRefusal(issue: SchemaIssue.UnexpectedKey, path: RefusalPath):
   if (SchemaAST.isObjects(owner) || SchemaAST.isArrays(owner)) {
     return { kind: "unexpected", path, expected: allowedKeysLabel(owner) };
   }
-  // Only phax builds an UnexpectedKey outside a struct or a tuple (the plan
-  // front matter's `completes-spec` beside `source-spec: null`), so its text
-  // is phax's own.
+  // Only the program builds an UnexpectedKey outside a struct or a tuple (a
+  // key that excludes another, beside it), so its text is the program's own.
   const text = owner.annotations?.["messageUnexpectedKey"];
   return typeof text === "string"
     ? { kind: "unexpected", path, expected: "never", message: text }
@@ -202,9 +179,9 @@ function filterRefusals(
 ): ReadonlyArray<Refusal> {
   // A check may fail at a path inside the value (`{ path, issue }`).
   let inner = issue.issue;
-  let at = path;
+  const at: PropertyKey[] = [...path];
   while (inner instanceof SchemaIssue.Pointer) {
-    at = [...at, ...inner.path];
+    at.push(...inner.path);
     inner = inner.issue;
   }
   if (!(inner instanceof SchemaIssue.InvalidValue)) return walk(inner, at, owner);
@@ -286,10 +263,11 @@ function unionRefusals(issue: SchemaIssue.AnyOf, path: RefusalPath): ReadonlyArr
   const setAside = triedMembers(tree, input).filter(
     (member) => SchemaAST.isObjects(member) && !tried.has(member),
   );
-  const members: ReadonlyArray<{
-    readonly ast: SchemaAST.AST | undefined;
-    readonly issue: SchemaIssue.Issue | undefined;
-  }> = [
+  // A member the union tried has its issue; one set aside has only its AST.
+  const members: ReadonlyArray<
+    | { readonly ast: SchemaAST.AST | undefined; readonly issue: SchemaIssue.Issue }
+    | { readonly ast: SchemaAST.AST; readonly issue: undefined }
+  > = [
     ...issue.issues.map((member) => ({ ast: astOf(member), issue: member })),
     ...setAside.map((ast) => ({ ast, issue: undefined })),
   ].toSorted((a, b) => unionIndex(issue.ast, a.ast) - unionIndex(issue.ast, b.ast));
@@ -305,21 +283,26 @@ function unionRefusals(issue: SchemaIssue.AnyOf, path: RefusalPath): ReadonlyArr
       new Map([[key, (value: unknown) => literals.some((l) => l.literal === value)]]),
     ]),
     ...members.map((member) =>
-      member.issue === undefined ? acceptsOf(member.ast!) : propertiesOf(member.issue),
+      member.issue === undefined ? acceptsOf(member.ast) : propertiesOf(member.issue),
     ),
   ];
   const refused = [
     ...tags.map((tag) => [tag]),
     ...members.map((member) =>
       member.issue === undefined
-        ? decodeSetAside(member.ast!, input, path)
+        ? decodeSetAside(member.ast, input, path)
         : walk(member.issue, path, undefined),
     ),
   ];
-  const isShallow = (refusals: ReadonlyArray<Refusal>): boolean =>
-    refusals.length === 1 &&
-    samePath(refusals[0]!.path, path) &&
-    (refusals[0]!.kind === "invalid-type" || refusals[0]!.kind === "invalid-value");
+  const isShallow = (refusals: ReadonlyArray<Refusal>): boolean => {
+    const [only] = refusals;
+    return (
+      refusals.length === 1 &&
+      only !== undefined &&
+      samePath(only.path, path) &&
+      (only.kind === "invalid-type" || only.kind === "invalid-value")
+    );
+  };
   // Every member refused at the union's own path: one refusal naming them all.
   if (refused.every(isShallow)) return [wholeUnionRefusal(issue.ast, path, input, refused)];
   // Members told apart by their keys (`outcome: "committed" | "failed"`, a key only one
@@ -330,7 +313,7 @@ function unionRefusals(issue: SchemaIssue.AnyOf, path: RefusalPath): ReadonlyArr
   // (`arbitrated: is missing`). When no member is left, every deeper member's refusals
   // stay, in the members' order.
   const deeper = refused.flatMap((refusals, i) =>
-    isShallow(refusals) ? [] : [{ properties: accepted[i]!, refusals }],
+    isShallow(refusals) ? [] : [{ properties: entryAt(accepted, i), refusals }],
   );
   const shapeMisses = deeper.map(({ refusals }) =>
     refusals.filter(
@@ -341,19 +324,22 @@ function unionRefusals(issue: SchemaIssue.AnyOf, path: RefusalPath): ReadonlyArr
     ),
   );
   const acceptsAt = (properties: Accepts, r: Refusal): boolean => {
-    const check = properties.get(r.path[path.length]!);
+    const key = r.path[path.length];
+    const check = key === undefined ? undefined : properties.get(key);
     if (check === undefined) return false;
     return r.kind === "unexpected" || (r.kind === "invalid-value" && check(r.actual));
   };
-  const notChosen = (self: number): boolean =>
-    shapeMisses[self]!.length > 0 &&
-    deeper.some(
-      (entry, other) =>
-        other !== self &&
-        entry.properties.some((properties) =>
-          shapeMisses[self]!.every((r) => acceptsAt(properties, r)),
-        ),
+  const notChosen = (self: number): boolean => {
+    const misses = entryAt(shapeMisses, self);
+    return (
+      misses.length > 0 &&
+      deeper.some(
+        (entry, other) =>
+          other !== self &&
+          entry.properties.some((properties) => misses.every((r) => acceptsAt(properties, r))),
+      )
     );
+  };
   const chosen = deeper.filter((_, i) => !notChosen(i));
   const kept = (chosen.length > 0 ? chosen : deeper).flatMap(({ refusals }) => refusals);
   // A nested union met the same tags at the same path: each tag refusal once.
@@ -597,6 +583,14 @@ function acceptsOf(ast: SchemaAST.AST): ReadonlyArray<Accepts> {
   ];
 }
 
+// The entry at `index` of one of two lists built side by side, one entry each: a missing one is a
+// defect of the walk.
+function entryAt<T>(entries: ReadonlyArray<T>, index: number): T {
+  const entry = entries[index];
+  if (entry === undefined) throw new Error(`refusal walk: no entry at ${index}`);
+  return entry;
+}
+
 function samePrefix(path: RefusalPath, prefix: RefusalPath): boolean {
   return prefix.every((segment, i) => segment === path[i]);
 }
@@ -612,7 +606,8 @@ function dedupe(labels: ReadonlyArray<string>): ReadonlyArray<string> {
 // A union's label: the literals alone (`"a" | "b"`), the single label left
 // after removing duplicates, or `one of …`.
 function unionText(parts: ReadonlyArray<string>, literal: boolean): string {
-  if (parts.length === 1) return parts[0]!;
+  const [only] = parts;
+  if (parts.length === 1 && only !== undefined) return only;
   const joined = parts.join(" | ");
   return literal ? joined : `one of ${joined}`;
 }
@@ -640,8 +635,7 @@ function labelOf(ast: SchemaAST.AST, withChecks = true): string {
   if (whole !== undefined) return whole;
   const checks = ast.checks;
   if (withChecks && checks !== undefined) {
-    for (let i = checks.length - 1; i >= 0; i--) {
-      const check = checks[i]!;
+    for (const check of checks.toReversed()) {
       const label = patternLabel(check) ?? checkLabel(check, ast) ?? checkIdentifier(check);
       if (label !== undefined) return label;
     }
@@ -706,7 +700,7 @@ function isLiteralAst(ast: SchemaAST.AST): boolean {
   );
 }
 
-// A keyword's name, in the words phax prints for it.
+// A keyword's name, in the words the library prints for it.
 const KEYWORDS: ReadonlyArray<readonly [(ast: SchemaAST.AST) => boolean, string]> = [
   [SchemaAST.isString, "string"],
   [SchemaAST.isNumber, "number"],
@@ -754,7 +748,7 @@ function checkIdentifier(check: SchemaAST.Check<never>): string | undefined {
 
 // A failed check's label: a pattern check's `refusalLabel` (`PhaseId`, not its
 // regular expression), a built-in check from its constraint data, then its
-// identifier, then `{ <checked node> | filter }` for one of phax's own.
+// identifier, then `{ <checked node> | filter }` for one of the program's own.
 function filterLabel(check: SchemaAST.Filter<never>, owner: SchemaAST.AST | undefined): string {
   return (
     patternLabel(check) ??
@@ -772,7 +766,7 @@ function patternLabel(check: SchemaAST.Check<never>): string | undefined {
   return typeof label === "string" ? label : undefined;
 }
 
-// A built-in check's label, in the words phax gives each constraint, read
+// A built-in check's label, in the words the library gives each constraint, read
 // from the check's representation (its id and payload) and the kind of the
 // node it checks, never from its description or Effect's `expected` text.
 // Undefined for a check that is not built in, or whose payload cannot be read.
@@ -791,7 +785,7 @@ function checkLabel(
       return source === undefined ? undefined : `a string matching the pattern ${source}`;
     }
     case "effect/schema/isMinLength":
-      // A minimum of one keeps the words phax printed on Effect 3 (operator, 2026-11-09).
+      // A minimum of one keeps the words the library printed on Effect 3.
       return withBound(payload["minLength"], (n) =>
         onArray
           ? `an array of at least ${n} item(s)`
@@ -871,7 +865,7 @@ function fields<A>(
 }
 
 // ---------------------------------------------------------------------------
-// Messages: a node's own static `message` annotation, and phax's own refusal
+// Messages: a node's own static `message` annotation, and the library's own refusal
 // texts (`refusalMessage` on a node or a check, `refusalOverride` on a node).
 // ---------------------------------------------------------------------------
 

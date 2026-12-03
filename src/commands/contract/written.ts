@@ -15,32 +15,12 @@ export const Written: Schema.Struct<{
 
 export type Written = typeof Written.Type;
 
-// The contract builds without the DOM or Node types: the two web globals it needs are named here.
-interface WebGlobals {
-  readonly crypto: {
-    readonly subtle: {
-      readonly digest: (algorithm: string, data: Uint8Array) => Promise<ArrayBuffer>;
-    };
-  };
-  readonly TextDecoder: new (
-    label: string,
-    options: { readonly fatal: boolean },
-  ) => { readonly decode: (bytes: Uint8Array) => string };
-  readonly TextEncoder: new () => {
-    readonly encode: (text: string) => Uint8Array;
-  };
-}
-
-const web = globalThis as unknown as WebGlobals;
-
-/** UTF-8 text as bytes. */
-export function utf8Bytes(text: string): Uint8Array {
-  return new web.TextEncoder().encode(text);
-}
+// The web globals the contract needs (WebCrypto, TextDecoder) are typed by the compiler's own
+// libraries.
 
 /** UTF-8 bytes as text; bytes that are not UTF-8 throw. */
-export function utf8Text(bytes: Uint8Array): string {
-  return new web.TextDecoder("utf-8", { fatal: true }).decode(bytes);
+function utf8Text(bytes: Uint8Array): string {
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
 const hex = (buffer: ArrayBuffer): string =>
@@ -62,7 +42,9 @@ function formatOf(bytes: Uint8Array): string | null {
 
 /** The record of a file written with these bytes at this path: `sha256:` and 64 lowercase hex digits. */
 export function written(path: string, bytes: Uint8Array): Effect.Effect<Written> {
-  return Effect.promise(() => web.crypto.subtle.digest("SHA-256", new Uint8Array(bytes))).pipe(
+  return Effect.promise(() =>
+    globalThis.crypto.subtle.digest("SHA-256", new Uint8Array(bytes)),
+  ).pipe(
     Effect.map((digest) => ({
       path,
       format: formatOf(bytes),

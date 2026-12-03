@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import * as Schema from "effect/Schema";
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   catalogue,
   commandContract,
@@ -8,9 +8,9 @@ import {
   reject,
   strip,
   Written,
-} from "../../../../src/cli/commandLibrary/contract/index.js";
-import { call } from "./support/memoryIo.js";
-import { makeTodos, programOf } from "./support/todos.js";
+} from "../contract/index.js";
+import { call } from "./testing/memoryIo.js";
+import { makeTodos, programOf } from "./testing/todos.js";
 
 const DIALECT = "https://json-schema.org/draft/2020-12/schema";
 
@@ -50,20 +50,21 @@ const parsed = async (
   argv: ReadonlyArray<string>,
 ): Promise<Parsed> => {
   const result = await call(program, { argv });
+  const value: unknown = JSON.parse(result.out.join(""));
   return {
     code: result.code,
-    value: JSON.parse(result.out.join("")) as unknown,
+    value,
     err: result.err.join(""),
   };
 };
 
 describe("the program's contracts", () => {
-  it("lists every command, the exit codes and the message lines, and writes nothing else", async () => {
+  test("lists every command, the exit codes and the message lines, and writes nothing else", async () => {
     const todos = makeTodos();
     const { code, value, err } = await parsed(todos.program, ["--json-schema"]);
     expect(code).toBe(0);
     expect(err).toBe("");
-    expect(Object.keys(Object(value))).toEqual([
+    expect(Object.keys(Object(value))).toStrictEqual([
       "program",
       "version",
       "exits",
@@ -82,16 +83,16 @@ describe("the program's contracts", () => {
     expect(todos.runs()).toBe(0);
   });
 
-  it("is equal to what catalogue() builds, in the layout stdout carries", async () => {
+  test("is equal to what catalogue() builds, in the layout stdout carries", async () => {
     const todos = makeTodos();
     const result = await call(todos.program, { argv: ["--json-schema"] });
-    expect(result.out).toEqual([`${JSON.stringify(catalogue(todos.program), null, 2)}\n`]);
+    expect(result.out).toStrictEqual([`${JSON.stringify(catalogue(todos.program), null, 2)}\n`]);
   });
 
-  it("publishes the shape of each message line, once", async () => {
+  test("publishes the shape of each message line, once", async () => {
     const { value } = await parsed(makeTodos().program, ["--json-schema"]);
     const messages: unknown = Reflect.get(Object(value), "messages");
-    expect(Object.keys(Object(messages))).toEqual([
+    expect(Object.keys(Object(messages))).toStrictEqual([
       "note",
       "written",
       "error",
@@ -101,65 +102,60 @@ describe("the program's contracts", () => {
     for (const schema of Object.values(Object(messages))) {
       expect(Reflect.get(Object(schema), "$schema")).toBe(DIALECT);
     }
-    expect(Reflect.get(Object(Reflect.get(Object(messages), "refused")), "required")).toEqual([
-      "kind",
-      "source",
-      "path",
-      "expected",
-      "text",
-      "exit",
-    ]);
+    expect(Reflect.get(Object(Reflect.get(Object(messages), "refused")), "required")).toStrictEqual(
+      ["kind", "source", "path", "expected", "text", "exit"],
+    );
   });
 
-  it("is refused for an unknown command, which runs and reads nothing", async () => {
+  test("is refused for an unknown command, which runs and reads nothing", async () => {
     const todos = makeTodos();
     const result = await call(todos.program, {
       argv: ["frobnicate", "--json-schema"],
     });
     expect(result.code).toBe(2);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
   });
 
-  it("is not the program's when it is not the only word", async () => {
+  test("is not the program's when it is not the only word", async () => {
     const result = await call(makeTodos().program, {
       argv: ["--json-schema", "list-todos"],
     });
     expect(result.code).toBe(2);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
   });
 });
 
 describe("a command's contracts", () => {
-  it("prints its entry alone, equal to its entry in the program's, and runs nothing", async () => {
+  test("prints its entry alone, equal to its entry in the program's, and runs nothing", async () => {
     const todos = makeTodos();
     const whole = await parsed(todos.program, ["--json-schema"]);
     const one = await parsed(todos.program, ["rename-todo", "--json-schema"]);
-    const entries = Reflect.get(Object(whole.value), "commands") as ReadonlyArray<unknown>;
+    const first: unknown = Reflect.get(Object(Reflect.get(Object(whole.value), "commands")), 0);
     expect(one.code).toBe(0);
     expect(one.err).toBe("");
-    expect(one.value).toEqual(entries[0]);
+    expect(one.value).toStrictEqual(first);
     expect(todos.runs()).toBe(0);
   });
 
-  it("answers --json-schema before anything is read or decoded", async () => {
+  test("answers --json-schema before anything is read or decoded", async () => {
     const result = await call(programOf([full]), {
       argv: ["full", "--json-schema", "--bogus", "--request=nowhere"],
     });
     expect(result.code).toBe(0);
     expect(result.stdinReads()).toBe(0);
-    expect(result.fileReads()).toEqual([]);
+    expect(result.fileReads()).toStrictEqual([]);
   });
 
-  it("describes positionals as arg<index> and options as written, in 2020-12", async () => {
+  test("describes positionals as arg<index> and options as written, in 2020-12", () => {
     const entry = commandContract(programOf([full]), "full");
-    expect(entry?.name).toEqual(["full"]);
+    expect(entry?.name).toStrictEqual(["full"]);
     expect(entry?.input).toMatchObject({
       $schema: DIALECT,
       type: "object",
       required: ["arg0", "limit"],
       additionalProperties: false,
     });
-    expect(Object.keys(Object(entry?.input["properties"]))).toEqual([
+    expect(Object.keys(Object(entry?.input["properties"]))).toStrictEqual([
       "arg0",
       "arg1",
       "dry-run",
@@ -169,14 +165,14 @@ describe("a command's contracts", () => {
     expect(Reflect.get(Object(Object(entry?.input["properties"])["limit"]), "type")).toBe("string");
   });
 
-  it("describes the stdin read: its flag as written, whether it is required, its schema", () => {
+  test("describes the stdin read: its flag as written, whether it is required, its schema", () => {
     const entry = commandContract(programOf([full]), "full");
     expect(entry?.stdin).toMatchObject({ flag: "--request", required: true });
     expect(entry?.stdin?.schema["$schema"]).toBe(DIALECT);
     expect(entry?.stdin?.schema).toHaveProperty("$defs.item");
   });
 
-  it("describes a read with no flag as required, and no read as null", () => {
+  test("describes a read with no flag as required, and no read as null", () => {
     const unbound = defineCommand({
       name: "unbound",
       summary: "unbound",
@@ -204,13 +200,13 @@ describe("a command's contracts", () => {
     });
   });
 
-  it("describes the output by its encoded side", () => {
+  test("describes the output by its encoded side", () => {
     const entry = commandContract(programOf([full]), "full");
     expect(entry?.output?.["$schema"]).toBe(DIALECT);
     expect(entry?.output).toHaveProperty("$defs.item.properties.count.type", "string");
   });
 
-  it("lists each error with its code and its fields, `{}` when none are declared", () => {
+  test("lists each error with its code and its fields, `{}` when none are declared", () => {
     const undeclared = defineCommand({
       name: "undeclared",
       summary: "undeclared",
@@ -227,12 +223,12 @@ describe("a command's contracts", () => {
       type: "object",
       required: ["id"],
     });
-    expect(commandContract(program, "undeclared")?.errors).toEqual([
+    expect(commandContract(program, "undeclared")?.errors).toStrictEqual([
       { tag: "Missing", exit: 4, fields: {} },
     ]);
   });
 
-  it("leaves out of an error's fields the written files its line lifts to its own key", () => {
+  test("leaves out of an error's fields the written files its line lifts to its own key", () => {
     const partial = defineCommand({
       name: "partial",
       summary: "partial",
@@ -247,14 +243,14 @@ describe("a command's contracts", () => {
       },
       run: () => Effect.succeed("x"),
     });
-    const [stopped] = commandContract(programOf([partial]), "partial")?.errors ?? [];
+    const stopped = commandContract(programOf([partial]), "partial")?.errors[0];
     expect(stopped?.fields).toMatchObject({ required: ["diagnostics"] });
-    expect(Object.keys(Object(Reflect.get(Object(stopped?.fields), "properties")))).toEqual([
+    expect(Object.keys(Object(Reflect.get(Object(stopped?.fields), "properties")))).toStrictEqual([
       "diagnostics",
     ]);
   });
 
-  it("opens an object whose command strips what it does not declare", () => {
+  test("opens an object whose command strips what it does not declare", () => {
     const stripping = defineCommand({
       name: "stripping",
       summary: "stripping",
@@ -269,7 +265,7 @@ describe("a command's contracts", () => {
     });
   });
 
-  it("is undefined for a command the program does not have", () => {
+  test("is undefined for a command the program does not have", () => {
     expect(commandContract(programOf([full]), "nope")).toBeUndefined();
   });
 });

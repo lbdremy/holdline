@@ -5,10 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { Effect } from "effect";
-import { describe, expect, it, vi } from "vitest";
-import { processIo, runner } from "../../../../src/cli/commandLibrary/commander/index.js";
-import { defineProgram } from "../../../../src/cli/commandLibrary/contract/index.js";
-import { listTodos, renameTodo } from "../support/renameTodo.js";
+import { describe, expect, test, vi } from "vitest";
+import { processIo, runner } from "./index.js";
+import { defineProgram } from "../contract/index.js";
+import { listTodos, renameTodo } from "../testing/renameTodo.js";
+import { withoutServices } from "./testing/memoryIo.js";
 
 const program = defineProgram({
   name: "todos",
@@ -25,14 +26,29 @@ interface FakeOptions {
   readonly stdinIsTTY?: boolean;
 }
 
+/** The members of the process `processIo` reads, which the fake carries. */
+interface FakeProcess {
+  readonly argv: string[];
+  readonly env: Record<string, string | undefined>;
+  readonly stdout: { readonly isTTY: boolean; readonly columns: number | undefined };
+  readonly stderr: object;
+  readonly stdin: Readable;
+}
+
+/** The fake, as the process `processIo` is handed: every member it reads is the fake's. */
+function asProcess(fake: FakeProcess): NodeJS.Process;
+function asProcess(fake: FakeProcess): unknown {
+  return fake;
+}
+
 function fakeProcess(options: FakeOptions = {}) {
   const reads = { count: 0 };
   const stdout = {
     isTTY: options.isTTY ?? false,
     columns: options.columns,
-    write: vi.fn(),
+    write: vi.fn<(text: string) => boolean>(),
   };
-  const stderr = { write: vi.fn() };
+  const stderr = { write: vi.fn<(text: string) => boolean>() };
   const stdin = Object.assign(
     Readable.from(
       (function* () {
@@ -43,34 +59,34 @@ function fakeProcess(options: FakeOptions = {}) {
     ),
     options.stdinIsTTY === undefined ? {} : { isTTY: options.stdinIsTTY },
   );
-  const process = {
+  const process = asProcess({
     argv: ["node", "todos.js", ...(options.argv ?? ["rename-todo", "t1"])],
     env: options.env ?? { PATH: "/bin" },
     stdout,
     stderr,
     stdin,
-  } as unknown as NodeJS.Process;
+  });
   return { process, stdout, stderr, reads };
 }
 
 describe("processIo", () => {
-  it("answers the arguments after the script and the whole environment", () => {
+  test("answers the arguments after the script and the whole environment", () => {
     const io = processIo(fakeProcess().process);
-    expect(io.argv).toEqual(["rename-todo", "t1"]);
-    expect(io.env).toEqual({ PATH: "/bin" });
+    expect(io.argv).toStrictEqual(["rename-todo", "t1"]);
+    expect(io.env).toStrictEqual({ PATH: "/bin" });
   });
 
-  it("reads nothing from stdin for a command that declares none", async () => {
+  test("reads nothing from stdin for a command that declares none", async () => {
     const fake = fakeProcess({ argv: ["--version"] });
     const code = await Effect.runPromise(
-      runner.run(program, processIo(fake.process)) as Effect.Effect<number>,
+      withoutServices(runner.run(program, processIo(fake.process))),
     );
     expect(code).toBe(0);
     expect(fake.reads.count).toBe(0);
     expect(fake.stdout.write).toHaveBeenCalled();
   });
 
-  it("reads stdin once across two evaluations, and answers the same text", async () => {
+  test("reads stdin once across two evaluations, and answers the same text", async () => {
     const fake = fakeProcess();
     const io = processIo(fake.process);
     expect(fake.reads.count).toBe(0);
@@ -81,7 +97,7 @@ describe("processIo", () => {
     expect(fake.reads.count).toBe(1);
   });
 
-  it("writes out to stdout and err to stderr", async () => {
+  test("writes out to stdout and err to stderr", async () => {
     const fake = fakeProcess();
     const io = processIo(fake.process);
     await Effect.runPromise(io.out("a"));
@@ -90,27 +106,27 @@ describe("processIo", () => {
     expect(fake.stderr.write).toHaveBeenCalledExactlyOnceWith("b");
   });
 
-  it("reports 80 columns and no colour without a terminal", () => {
+  test("reports 80 columns and no colour without a terminal", () => {
     const io = processIo(fakeProcess({ columns: 120 }).process);
-    expect(io.terminal).toEqual({ columns: 80, color: false });
+    expect(io.terminal).toStrictEqual({ columns: 80, color: false });
   });
 
-  it("takes the width and the colour from a terminal", () => {
+  test("takes the width and the colour from a terminal", () => {
     const io = processIo(fakeProcess({ isTTY: true, columns: 120 }).process);
-    expect(io.terminal).toEqual({ columns: 120, color: true });
+    expect(io.terminal).toStrictEqual({ columns: 120, color: true });
   });
 
-  it("falls back to 80 columns on a terminal that reports no width", () => {
+  test("falls back to 80 columns on a terminal that reports no width", () => {
     const io = processIo(fakeProcess({ isTTY: true }).process);
-    expect(io.terminal).toEqual({ columns: 80, color: true });
+    expect(io.terminal).toStrictEqual({ columns: 80, color: true });
   });
 
-  it("turns colour off when NO_COLOR is set", () => {
+  test("turns colour off when NO_COLOR is set", () => {
     const io = processIo(fakeProcess({ isTTY: true, env: { NO_COLOR: "" } }).process);
     expect(io.terminal.color).toBe(false);
   });
 
-  it("reports whether stdin is a terminal, and reads none to say so", () => {
+  test("reports whether stdin is a terminal, and reads none to say so", () => {
     expect(processIo(fakeProcess().process).stdinIsTerminal).toBe(false);
     const fake = fakeProcess({ stdinIsTTY: true });
     expect(processIo(fake.process).stdinIsTerminal).toBe(true);
@@ -128,7 +144,7 @@ async function inTemporaryFolder(body: (folder: string) => Promise<void>): Promi
 }
 
 describe("processIo's files", () => {
-  it("reads a file's bytes", async () => {
+  test("reads a file's bytes", async () => {
     await inTemporaryFolder(async (folder) => {
       const path = join(folder, "in.json");
       await writeFile(path, '{"a":1}');
@@ -138,7 +154,7 @@ describe("processIo's files", () => {
     });
   });
 
-  it("fails with why a file cannot be read", async () => {
+  test("fails with why a file cannot be read", async () => {
     await inTemporaryFolder(async (folder) => {
       const io = processIo(fakeProcess().process);
       const why = await Effect.runPromise(Effect.flip(io.readFile(join(folder, "missing.json"))));
@@ -146,7 +162,7 @@ describe("processIo's files", () => {
     });
   });
 
-  it("writes a file, creating the folders above it", async () => {
+  test("writes a file, creating the folders above it", async () => {
     await inTemporaryFolder(async (folder) => {
       const path = join(folder, "out", "deep", "a.md");
       const io = processIo(fakeProcess().process);
@@ -155,7 +171,7 @@ describe("processIo's files", () => {
     });
   });
 
-  it("fails with why a file cannot be written", async () => {
+  test("fails with why a file cannot be written", async () => {
     await inTemporaryFolder(async (folder) => {
       const io = processIo(fakeProcess().process);
       const why = await Effect.runPromise(Effect.flip(io.writeFile(folder, new Uint8Array())));

@@ -1,7 +1,7 @@
 import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
-import { describe, expect, it, vi } from "vitest";
-import { runner } from "../../../../src/cli/commandLibrary/commander/index.js";
+import { describe, expect, test, vi } from "vitest";
+import { runner } from "./index.js";
 import {
   defineCommand,
   document,
@@ -9,10 +9,10 @@ import {
   reject,
   strip,
   type ExitCode,
-} from "../../../../src/cli/commandLibrary/contract/index.js";
-import { TodoNotFound } from "../support/renameTodo.js";
-import { call, memoryIo } from "./support/memoryIo.js";
-import { makeTodos, programOf } from "./support/todos.js";
+} from "../contract/index.js";
+import { TodoNotFound } from "../testing/renameTodo.js";
+import { call, memoryIo } from "./testing/memoryIo.js";
+import { makeTodos, programOf, type RenameRun } from "./testing/todos.js";
 
 const env = { TODOS_DB: "db" };
 const rename = ["rename-todo", "t1", "--to", "one"];
@@ -25,9 +25,16 @@ const lines = (err: ReadonlyArray<string>): ReadonlyArray<unknown> =>
     .filter((each) => each !== "")
     .map((each): unknown => JSON.parse(each));
 
+/** A run of `rename-todo` answering `effect`, whose value or error its types forbid: what only a bug
+ *  makes. */
+function runPastTypes(effect: Effect.Effect<unknown, unknown>): RenameRun;
+function runPastTypes(effect: Effect.Effect<unknown, unknown>): unknown {
+  return () => effect;
+}
+
 describe("--json", () => {
-  it("writes the encoded output, two-space indented, and never renders", async () => {
-    const render = vi.fn((todo: { id: string; name: string }) => todo.id);
+  test("writes the encoded output, two-space indented, and never renders", async () => {
+    const render = vi.fn<(todo: { id: string; name: string }) => string>((todo) => todo.id);
     const todos = makeTodos({ render });
     const result = await call(todos.program, {
       argv: [...rename, "--json"],
@@ -35,11 +42,11 @@ describe("--json", () => {
     });
     expect(result.code).toBe(0);
     expect(result.out.join("")).toBe(`${JSON.stringify({ id: "t1", name: "one" }, null, 2)}\n`);
-    expect(result.err).toEqual([]);
+    expect(result.err).toStrictEqual([]);
     expect(render).not.toHaveBeenCalled();
   });
 
-  it("is read anywhere after the command's name, and not after `--`", async () => {
+  test("is read anywhere after the command's name, and not after `--`", async () => {
     const before = await call(makeTodos().program, {
       argv: ["rename-todo", "--json", "t1", "--to", "one"],
       env,
@@ -53,23 +60,21 @@ describe("--json", () => {
       env,
     });
     expect(after.code).toBe(2);
-    expect(after.out).toEqual([]);
+    expect(after.out).toStrictEqual([]);
     expect(after.err.join("")).toContain("too many arguments: --json");
   });
 
-  it("leaves help and the version as text", async () => {
-    for (const argv of [
-      ["rename-todo", "--help", "--json"],
-      ["list-todos", "--json", "-h"],
-    ]) {
-      const result = await call(makeTodos().program, { argv, env });
-      expect(result.code, argv.join(" ")).toBe(0);
-      expect(result.out.join("")).toContain("Usage:");
-      expect(result.err).toEqual([]);
-    }
+  test.each([
+    { argv: ["rename-todo", "--help", "--json"] },
+    { argv: ["list-todos", "--json", "-h"] },
+  ])("leaves help and the version as text: $argv", async ({ argv }) => {
+    const result = await call(makeTodos().program, { argv, env });
+    expect(result.code).toBe(0);
+    expect(result.out.join("")).toContain("Usage:");
+    expect(result.err).toStrictEqual([]);
   });
 
-  it("lists --json and --json-schema on a command's help", async () => {
+  test("lists --json and --json-schema on a command's help", async () => {
     const result = await call(makeTodos().program, {
       argv: ["rename-todo", "--help"],
     });
@@ -78,7 +83,7 @@ describe("--json", () => {
     expect(text).toContain("--json-schema");
   });
 
-  it("writes a declared error as exactly one line with its code", async () => {
+  test("writes a declared error as exactly one line with its code", async () => {
     const todos = makeTodos({
       run: () => Effect.fail(new TodoNotFound({ id: "t1" })),
     });
@@ -87,35 +92,35 @@ describe("--json", () => {
       env,
     });
     expect(result.code).toBe(3);
-    expect(result.out).toEqual([]);
-    expect(result.err).toEqual([
+    expect(result.out).toStrictEqual([]);
+    expect(result.err).toStrictEqual([
       '{"kind":"error","error":"TodoNotFound","exit":3,"fields":{"id":"t1"},"written":[]}\n',
     ]);
   });
 
-  it("writes an error no exit maps as a defect line", async () => {
+  test("writes an error no exit maps as a defect line", async () => {
     const todos = makeTodos({
-      run: () => Effect.fail(new NotFound({ id: "t1" })) as never,
+      run: runPastTypes(Effect.fail(new NotFound({ id: "t1" }))),
     });
     const result = await call(todos.program, {
       argv: [...rename, "--json"],
       env,
     });
     expect(result.code).toBe(70);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     const [only, ...rest] = lines(result.err);
-    expect(rest).toEqual([]);
+    expect(rest).toStrictEqual([]);
     expect(only).toMatchObject({ kind: "defect", exit: 70 });
   });
 
-  it("writes an unknown command as a refused line naming the word", async () => {
+  test("writes an unknown command as a refused line naming the word", async () => {
     const result = await call(makeTodos().program, {
       argv: ["frobnicate", "--json"],
       env,
     });
     expect(result.code).toBe(2);
-    expect(result.out).toEqual([]);
-    expect(lines(result.err)).toEqual([
+    expect(result.out).toStrictEqual([]);
+    expect(lines(result.err)).toStrictEqual([
       {
         kind: "refused",
         source: "command",
@@ -130,7 +135,6 @@ describe("--json", () => {
   const refusals: ReadonlyArray<{
     readonly why: string;
     readonly argv: ReadonlyArray<string>;
-    readonly env?: Readonly<Record<string, string>>;
     readonly source: string;
     readonly path: ReadonlyArray<string>;
   }> = [
@@ -165,32 +169,30 @@ describe("--json", () => {
       path: ["--to"],
     },
   ];
-  for (const refusal of refusals) {
-    it(`writes ${refusal.why} as one refused line`, async () => {
-      const result = await call(makeTodos().program, {
-        argv: [...refusal.argv, "--json"],
-        env: refusal.env ?? env,
-      });
-      expect(result.code).toBe(2);
-      expect(result.out).toEqual([]);
-      const found = lines(result.err);
-      expect(found).toHaveLength(1);
-      expect(found[0]).toMatchObject({
-        kind: "refused",
-        source: refusal.source,
-        path: refusal.path,
-        exit: 2,
-      });
-      // The text is the one the call is refused with without --json.
-      const plain = await call(makeTodos().program, {
-        argv: refusal.argv,
-        env: refusal.env ?? env,
-      });
-      expect(Reflect.get(Object(found[0]), "text")).toBe(plain.err.join("").replace(/\n$/, ""));
+  test.each(refusals)("writes $why as one refused line", async (refusal) => {
+    const result = await call(makeTodos().program, {
+      argv: [...refusal.argv, "--json"],
+      env,
     });
-  }
+    expect(result.code).toBe(2);
+    expect(result.out).toStrictEqual([]);
+    const found = lines(result.err);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      kind: "refused",
+      source: refusal.source,
+      path: refusal.path,
+      exit: 2,
+    });
+    // The text is the one the call is refused with without --json.
+    const plain = await call(makeTodos().program, {
+      argv: refusal.argv,
+      env,
+    });
+    expect(Reflect.get(Object(found[0]), "text")).toBe(plain.err.join("").replace(/\n$/, ""));
+  });
 
-  it("names an environment variable that does not decode by its name", async () => {
+  test("names an environment variable that does not decode by its name", async () => {
     const result = await call(makeTodos().program, {
       argv: [...rename, "--json"],
       env: {},
@@ -201,7 +203,7 @@ describe("--json", () => {
     ]);
   });
 
-  it("names a nested stdin key by its path, an array position as a number", async () => {
+  test("names a nested stdin key by its path, an array position as a number", async () => {
     const Doc = Schema.Struct({
       todos: Schema.Array(Schema.Struct({ id: Schema.String })),
     });
@@ -223,7 +225,7 @@ describe("--json", () => {
     ]);
   });
 
-  it("writes the flag's own refusals as refused lines of stdin", async () => {
+  test("writes the flag's own refusals as refused lines of stdin", async () => {
     const command = defineCommand({
       name: "audit",
       summary: "audit",
@@ -255,7 +257,7 @@ describe("--json", () => {
     expect(terminal.stdinReads()).toBe(0);
   });
 
-  it("writes a defect as one line with today's text", async () => {
+  test("writes a defect as one line with today's text", async () => {
     const dies = defineCommand({
       name: "dies",
       summary: "dies",
@@ -266,8 +268,8 @@ describe("--json", () => {
     const text = await call(programOf([dies]), { argv: ["dies"] });
     const json = await call(programOf([dies]), { argv: ["dies", "--json"] });
     expect(json.code).toBe(70);
-    expect(json.out).toEqual([]);
-    expect(lines(json.err)).toEqual([
+    expect(json.out).toStrictEqual([]);
+    expect(lines(json.err)).toStrictEqual([
       {
         kind: "defect",
         text: text.err.join("").replace(/\n$/, ""),
@@ -276,16 +278,16 @@ describe("--json", () => {
     ]);
   });
 
-  it("writes a defect for an output that does not encode, with nothing on stdout", async () => {
+  test("writes a defect for an output that does not encode, with nothing on stdout", async () => {
     const todos = makeTodos({
-      run: () => Effect.succeed({ id: 1 } as never),
+      run: runPastTypes(Effect.succeed({ id: 1 })),
     });
     const result = await call(todos.program, {
       argv: [...rename, "--json"],
       env,
     });
     expect(result.code).toBe(70);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     expect(lines(result.err)).toMatchObject([{ kind: "defect", exit: 70 }]);
   });
 });
@@ -301,37 +303,47 @@ class NotFound extends Data.TaggedError("NotFound")<{
 }> {}
 
 /** A command whose run fails with `error`, mapped to 5. */
-const failing = (error: Broken | Writes, tag: "Broken" | "Writes") =>
+const failingBroken = (error: Broken) =>
   defineCommand({
     name: "fails",
     summary: "fails",
     input: {},
-    exits: { [tag]: 5 } as { readonly Broken: 5 } & { readonly Writes: 5 },
-    run: () => Effect.fail(error as never),
+    exits: { Broken: 5 },
+    run: () => Effect.fail(error),
+  });
+
+/** A command whose run fails with `error`, mapped to 5. */
+const failingWrites = (error: Writes) =>
+  defineCommand({
+    name: "fails",
+    summary: "fails",
+    input: {},
+    exits: { Writes: 5 },
+    run: () => Effect.fail(error),
   });
 
 describe("a declared error's fields under --json", () => {
-  it("is a defect when a field JSON cannot encode (a bigint)", async () => {
-    const result = await call(programOf([failing(new Broken({ count: 1n }), "Broken")]), {
+  test("is a defect when a field JSON cannot encode (a bigint)", async () => {
+    const result = await call(programOf([failingBroken(new Broken({ count: 1n }))]), {
       argv: ["fails", "--json"],
     });
     expect(result.code).toBe(70);
     const [only, ...rest] = lines(result.err);
-    expect(rest).toEqual([]);
+    expect(rest).toStrictEqual([]);
     expect(only).toMatchObject({ kind: "defect", exit: 70 });
     expect(Reflect.get(Object(only), "text")).toContain("Broken");
   });
 
-  it("is a defect when `written` is not an array of written-file records", async () => {
-    const result = await call(programOf([failing(new Writes({ written: "no" }), "Writes")]), {
+  test("is a defect when `written` is not an array of written-file records", async () => {
+    const result = await call(programOf([failingWrites(new Writes({ written: "no" }))]), {
       argv: ["fails", "--json"],
     });
     expect(result.code).toBe(70);
     expect(lines(result.err)).toMatchObject([{ kind: "defect", exit: 70 }]);
   });
 
-  it("keeps the text form as it was", async () => {
-    const result = await call(programOf([failing(new Writes({ written: "no" }), "Writes")]), {
+  test("keeps the text form as it was", async () => {
+    const result = await call(programOf([failingWrites(new Writes({ written: "no" }))]), {
       argv: ["fails"],
     });
     expect(result.code).toBe(5);
@@ -359,20 +371,20 @@ function emitting(options: { readonly writes: boolean }) {
 }
 
 describe("a document and --out", () => {
-  it("writes the document's bytes as they are, and the notes after", async () => {
+  test("writes the document's bytes as they are, and the notes after", async () => {
     const text = await call(programOf([emitting({ writes: false })]), {
       argv: ["emit"],
     });
-    expect(text.out).toEqual([BYTES]);
-    expect(text.err).toEqual(["done\n"]);
+    expect(text.out).toStrictEqual([BYTES]);
+    expect(text.err).toStrictEqual(["done\n"]);
     const json = await call(programOf([emitting({ writes: false })]), {
       argv: ["emit", "--json"],
     });
-    expect(json.out).toEqual([BYTES]);
-    expect(lines(json.err)).toEqual([{ kind: "note", text: "done" }]);
+    expect(json.out).toStrictEqual([BYTES]);
+    expect(lines(json.err)).toStrictEqual([{ kind: "note", text: "done" }]);
   });
 
-  it("takes --out only from a command that writes a document", async () => {
+  test("takes --out only from a command that writes a document", async () => {
     const result = await call(programOf([emitting({ writes: false })]), {
       argv: ["emit", "--out", "a.json"],
     });
@@ -380,44 +392,45 @@ describe("a document and --out", () => {
     expect(result.err.join("")).toContain("unknown option '--out'");
   });
 
-  it("writes the file and answers its record, which names the document's format", async () => {
+  test("writes the file and answers its record, which names the document's format", async () => {
     const result = await call(programOf([emitting({ writes: true })]), {
       argv: ["emit", "--out=a.json", "--json"],
     });
     expect(result.code).toBe(0);
-    expect(result.fileWrites()).toEqual({ "a.json": BYTES });
+    expect(result.fileWrites()).toStrictEqual({ "a.json": BYTES });
     const record: unknown = JSON.parse(result.out.join(""));
     expect(record).toMatchObject({ path: "a.json", format: FORMAT });
     expect(Reflect.get(Object(record), "digest")).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(lines(result.err)).toEqual([{ kind: "note", text: "done" }]);
+    expect(lines(result.err)).toStrictEqual([{ kind: "note", text: "done" }]);
   });
 
-  it("lists --out on the help of a command that writes a document", async () => {
+  test("lists --out on the help of a command that writes a document", async () => {
     const result = await call(programOf([emitting({ writes: true })]), {
       argv: ["emit", "--help"],
     });
     expect(result.out.join("")).toContain("--out <path>");
   });
 
-  it("refuses --out given no path", async () => {
-    for (const argv of [
-      ["emit", "--out"],
-      ["emit", "--out", "--json"],
-      ["emit", "--out="],
-    ]) {
-      const result = await call(programOf([emitting({ writes: true })]), {
-        argv,
-      });
-      expect(result.code, argv.join(" ")).toBe(2);
-      expect(result.fileWrites()).toEqual({});
-    }
+  test.each([
+    { argv: ["emit", "--out"] },
+    { argv: ["emit", "--out", "--json"] },
+    { argv: ["emit", "--out="] },
+  ])("refuses --out given no path: $argv", async ({ argv }) => {
+    const result = await call(programOf([emitting({ writes: true })]), {
+      argv,
+    });
+    expect(result.code).toBe(2);
+    expect(result.fileWrites()).toStrictEqual({});
+  });
+
+  test("refuses --out given no path, as one refused line under --json", async () => {
     const json = await call(programOf([emitting({ writes: true })]), {
       argv: ["emit", "--out", "--json"],
     });
     expect(lines(json.err)).toMatchObject([{ kind: "refused", source: "flags", path: ["--out"] }]);
   });
 
-  it("refuses a path it cannot write, as one refused line", async () => {
+  test("refuses a path it cannot write, as one refused line", async () => {
     const memory = memoryIo({
       argv: ["emit", "--out", "/nope/a.json", "--json"],
     });
@@ -425,11 +438,10 @@ describe("a document and --out", () => {
       ...memory.io,
       writeFile: () => Effect.fail("no such directory"),
     };
-    const code = await Effect.runPromise(
-      runner.run(programOf([emitting({ writes: true })]), io) as Effect.Effect<ExitCode>,
-    );
+    const run: Effect.Effect<ExitCode> = runner.run(programOf([emitting({ writes: true })]), io);
+    const code = await Effect.runPromise(run);
     expect(code).toBe(2);
-    expect(memory.out).toEqual([]);
+    expect(memory.out).toStrictEqual([]);
     expect(lines(memory.err)).toMatchObject([
       {
         kind: "refused",
@@ -443,7 +455,7 @@ describe("a document and --out", () => {
 });
 
 describe("the names the runner owns", () => {
-  it("stops the program, as a defect line under --json", async () => {
+  test("stops the program, as a defect line under --json", async () => {
     const clash = defineCommand({
       name: "loud",
       summary: "declares --json",
@@ -454,10 +466,10 @@ describe("the names the runner owns", () => {
     });
     const text = await call(programOf([clash]), { argv: ["loud"] });
     expect(text.code).toBe(70);
-    expect(text.err).toEqual(["error: loud declares --json, which the runner reserves\n"]);
+    expect(text.err).toStrictEqual(["error: loud declares --json, which the runner reserves\n"]);
     const json = await call(programOf([clash]), { argv: ["loud", "--json"] });
     expect(json.code).toBe(70);
-    expect(lines(json.err)).toEqual([
+    expect(lines(json.err)).toStrictEqual([
       {
         kind: "defect",
         text: "error: loud declares --json, which the runner reserves",
@@ -466,7 +478,7 @@ describe("the names the runner owns", () => {
     ]);
   });
 
-  it("counts a stdin flag of a reserved name", async () => {
+  test("counts a stdin flag of a reserved name", async () => {
     const clash = defineCommand({
       name: "loud",
       summary: "binds --json-schema",
@@ -506,28 +518,28 @@ describe("--json and the gains", () => {
       verdicts: { 1: (value) => value.done > 1 },
     });
 
-  it("writes each progress line as a note line, before the output and its verdict", async () => {
+  test("writes each progress line as a note line, before the output and its verdict", async () => {
     const memory = memoryIo({ argv: ["steps", "--json"] });
     const code = await Effect.runPromise(runner.run(programOf([stepping(false)]), memory.io));
     expect(code).toBe(1);
-    expect(memory.err).toEqual([
+    expect(memory.err).toStrictEqual([
       `{"kind":"note","text":"step one"}\n`,
       `{"kind":"note","text":"step two"}\n{"kind":"note","text":"still two"}\n`,
     ]);
-    expect(memory.out).toEqual([`${JSON.stringify({ done: 2 }, null, 2)}\n`]);
+    expect(memory.out).toStrictEqual([`${JSON.stringify({ done: 2 }, null, 2)}\n`]);
   });
 
-  it("writes progress as plain lines without --json", async () => {
+  test("writes progress as plain lines without --json", async () => {
     const result = await call(programOf([stepping(false)]), { argv: ["steps"] });
     expect(result.code).toBe(1);
-    expect(result.err).toEqual(["step one\n", "step two\nstill two\n"]);
+    expect(result.err).toStrictEqual(["step one\n", "step two\nstill two\n"]);
   });
 
-  it("writes a declared error as its error line alone, never its text", async () => {
+  test("writes a declared error as its error line alone, never its text", async () => {
     const json = await call(programOf([stepping(true)]), { argv: ["steps", "--json"] });
     expect(json.code).toBe(6);
-    expect(json.out).toEqual([]);
-    expect(lines(json.err)).toEqual([
+    expect(json.out).toStrictEqual([]);
+    expect(lines(json.err)).toStrictEqual([
       { kind: "note", text: "step one" },
       { kind: "note", text: "step two" },
       { kind: "note", text: "still two" },

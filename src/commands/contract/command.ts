@@ -444,7 +444,7 @@ export interface Program<R, P = any> {
    *  them as global flags. */
   readonly options?: Source<StructContract>;
   /** Gain carried for upstream (a refusal's hint): a line written after a refusal's text without
-   *  `--json`, as `Run \`phax --help\` for usage.`; never part of a `refused` line. */
+   *  `--json`, as `Run \`<program> --help\` for usage.`; never part of a `refused` line. */
   readonly refusalHint?: string;
   /** Gain carried for upstream (the program's variables): the variables of the environment every
    *  command but a free one reads, decoded once from the runner's `Io` (its defined values only)

@@ -4,7 +4,7 @@
 // `help [command]`, the usage header and plain groups.
 import { Effect } from "effect";
 import * as Schema from "effect/Schema";
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   defineCommand,
   defineGroup,
@@ -14,8 +14,8 @@ import {
   usageSpec,
   type GuardedCall,
   type GuardRefusal,
-} from "../../../../src/cli/commandLibrary/contract/index.js";
-import { call } from "./support/memoryIo.js";
+} from "../contract/index.js";
+import { call } from "./testing/memoryIo.js";
 
 const ShortName = Schema.String.annotate({ identifier: "short-name" });
 const Switch = Schema.optionalKey(Schema.Boolean);
@@ -48,7 +48,7 @@ function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined) {
     render: (text) => text,
   });
   const program = defineProgram({
-    name: "phax",
+    name: "prog",
     version: "1.2.3",
     summary: "Drive things through gates",
     license: "Apache-2.0",
@@ -71,7 +71,7 @@ function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined) {
         verbose: Switch.annotate({ description: "Print progress" }),
       }),
     ),
-    refusalHint: "Run `phax --help` for usage.",
+    refusalHint: "Run `prog --help` for usage.",
     commands: [
       run,
       defineGroup({ name: "records", summary: "Manage the records", commands: [init] }),
@@ -80,7 +80,7 @@ function makeProgram(guard?: (call: GuardedCall) => GuardRefusal | undefined) {
   return { program, ran };
 }
 
-const SENTENCE = "✗ phax run is not available inside a phase worktree";
+const SENTENCE = "✗ prog run is not available inside a phase worktree";
 
 function guardingRun() {
   const asked: GuardedCall[] = [];
@@ -92,31 +92,31 @@ function guardingRun() {
 }
 
 describe("the program's guard", () => {
-  it("refuses the located command with its text and its own exit, before anything is decoded", async () => {
+  test("refuses the located command with its text and its own exit, before anything is decoded", async () => {
     const { program, ran, asked } = guardingRun();
     const result = await call(program, {
       argv: ["run", "x", "--dry-run", "--undeclared", "--", "--after"],
     });
     expect(result.code).toBe(1);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     expect(result.err.join("")).toBe(`${SENTENCE}\n`);
-    expect(asked).toEqual([
+    expect(asked).toStrictEqual([
       { words: ["run"], options: { dryRun: true, undeclared: true }, env: {} },
     ]);
-    expect(ran).toEqual([]);
+    expect(ran).toStrictEqual([]);
   });
 
-  it("refuses under --json with one refused line and the guard's exit", async () => {
+  test("refuses under --json with one refused line and the guard's exit", async () => {
     const { program, ran } = guardingRun();
     const result = await call(program, { argv: ["--verbose", "run", "x", "--json"] });
     expect(result.code).toBe(1);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     const lines = result.err
       .join("")
       .split("\n")
       .filter((each) => each !== "")
       .map((each): unknown => JSON.parse(each));
-    expect(lines).toEqual([
+    expect(lines).toStrictEqual([
       {
         kind: "refused",
         source: "command",
@@ -126,10 +126,10 @@ describe("the program's guard", () => {
         exit: 1,
       },
     ]);
-    expect(ran).toEqual([]);
+    expect(ran).toStrictEqual([]);
   });
 
-  it("names its own expected phrase in the refused line", async () => {
+  test("names its own expected phrase in the refused line", async () => {
     const { program } = makeProgram(() => ({
       text: SENTENCE,
       exit: 1,
@@ -142,28 +142,28 @@ describe("the program's guard", () => {
     });
   });
 
-  it.each([[["run", "--help"]], [["run", "-h"]], [["run", "--json-schema"]], [["help", "run"]]])(
+  test.each([[["run", "--help"]], [["run", "-h"]], [["run", "--json-schema"]], [["help", "run"]]])(
     "is never asked for %j",
     async (argv) => {
       const { program, asked } = guardingRun();
       const result = await call(program, { argv });
       expect(result.code).toBe(0);
       expect(result.out.join("")).not.toBe("");
-      expect(asked).toEqual([]);
+      expect(asked).toStrictEqual([]);
     },
   );
 
-  it("lets a call it allows run", async () => {
+  test("lets a call it allows run", async () => {
     const { program, asked } = guardingRun();
     const result = await call(program, { argv: ["records", "init"] });
     expect(result.code).toBe(0);
     expect(result.out.join("")).toBe("created\n");
-    expect(asked).toEqual([{ words: ["records", "init"], options: {}, env: {} }]);
+    expect(asked).toStrictEqual([{ words: ["records", "init"], options: {}, env: {} }]);
   });
 });
 
 // The test program's root help, as Commander writes it, at 200 columns so that nothing wraps.
-const ROOT_HELP = `Usage: phax [options] [command]
+const ROOT_HELP = `Usage: prog [options] [command]
 
 Drive things through gates
 
@@ -182,17 +182,17 @@ Commands:
 `;
 
 describe("root help", () => {
-  it.each([[["--help"]], [["-h"]], [["help"]]])(
+  test.each([[["--help"]], [["-h"]], [["help"]]])(
     "%j writes the summary, -V, the format's default and help [command]",
     async (argv) => {
       const result = await call(makeProgram().program, { argv, columns: 200 });
       expect(result.code).toBe(0);
-      expect(result.err).toEqual([]);
+      expect(result.err).toStrictEqual([]);
       expect(result.out.join("")).toBe(ROOT_HELP);
     },
   );
 
-  it.each([[["-V"]], [["--version"]]])("%j prints the version", async (argv) => {
+  test.each([[["-V"]], [["--version"]]])("%j prints the version", async (argv) => {
     const result = await call(makeProgram().program, { argv });
     expect(result.code).toBe(0);
     expect(result.out.join("")).toBe("1.2.3\n");
@@ -200,7 +200,7 @@ describe("root help", () => {
 });
 
 describe("the root's help command", () => {
-  it.each([
+  test.each([
     [
       ["help", "run"],
       ["run", "--help"],
@@ -226,19 +226,19 @@ describe("the root's help command", () => {
     const byFlag = await call(makeProgram().program, { argv: flagged });
     expect(byWord.code).toBe(0);
     expect(byWord.out.join("")).not.toBe("");
-    expect(byWord.out).toEqual(byFlag.out);
-    expect(byWord.err).toEqual([]);
+    expect(byWord.out).toStrictEqual(byFlag.out);
+    expect(byWord.err).toStrictEqual([]);
   });
 
-  it("lists itself in a group's help", async () => {
+  test("lists itself in a group's help", async () => {
     const result = await call(makeProgram().program, { argv: ["records", "--help"] });
     expect(result.out.join("")).toContain("help [command]");
   });
 
-  it("refuses a word that names no command", async () => {
+  test("refuses a word that names no command", async () => {
     const result = await call(makeProgram().program, { argv: ["help", "nope"] });
     expect(result.code).toBe(64);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     expect(result.err.join("")).toContain("unknown command 'nope'");
   });
 });
@@ -246,10 +246,10 @@ describe("the root's help command", () => {
 describe("the usage header and plain groups", () => {
   const spec = usageSpec(makeProgram().program);
 
-  it("writes license, min_usage_version and about after the version", () => {
-    expect(spec.split("\n").slice(0, 6)).toEqual([
-      "name phax",
-      "bin phax",
+  test("writes license, min_usage_version and about after the version", () => {
+    expect(spec.split("\n").slice(0, 6)).toStrictEqual([
+      "name prog",
+      "bin prog",
       'version "1.2.3"',
       'license "Apache-2.0"',
       'min_usage_version "1.0.0"',
@@ -257,22 +257,22 @@ describe("the usage header and plain groups", () => {
     ]);
   });
 
-  it("writes the usage flags with their own help and default", () => {
+  test("writes the usage flags with their own help and default", () => {
     expect(spec).toContain('flag --usage help="Print the usage spec and exit"\n');
     expect(spec).toContain(
       'flag "--usage-format <format>" help="Format for --usage output" default="kdl"\n',
     );
   });
 
-  it("writes a plain group without subcommand_required, and still refuses it alone", async () => {
+  test("writes a plain group without subcommand_required, and still refuses it alone", async () => {
     expect(spec).toContain('cmd records help="Manage the records" {\n');
     expect(spec).not.toContain("subcommand_required");
     const result = await call(makeProgram().program, { argv: ["records"] });
     expect(result.code).toBe(64);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
   });
 
-  it("answers the same spec on --usage", async () => {
+  test("answers the same spec on --usage", async () => {
     const result = await call(makeProgram().program, { argv: ["--usage"] });
     expect(result.code).toBe(0);
     expect(result.out.join("")).toBe(spec);

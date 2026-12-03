@@ -1,6 +1,6 @@
 import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
   defineCommand,
   defineGroup,
@@ -9,8 +9,8 @@ import {
   strip,
   type Command,
   type Group,
-} from "../../../../src/cli/commandLibrary/contract/index.js";
-import { call } from "./support/memoryIo.js";
+} from "../contract/index.js";
+import { call } from "./testing/memoryIo.js";
 
 class NoDebt extends Data.TaggedError("NoDebt")<{ readonly id: string }> {}
 
@@ -18,8 +18,8 @@ const NO_DEBT = 4;
 
 /** A group `debt` of `accept` and `list`, each with its own input and codes. */
 function debtGroup() {
-  const acceptRun = vi.fn();
-  const listRun = vi.fn();
+  const acceptRun = vi.fn<(input: unknown) => void>();
+  const listRun = vi.fn<() => void>();
   const accept = defineCommand({
     name: "accept",
     summary: "Accept a failing condition as debt",
@@ -58,7 +58,7 @@ function debtGroup() {
   return { group, accept, list, acceptRun, listRun };
 }
 
-const programOf = (...entries: ReadonlyArray<Command<never> | Group<never>>) =>
+const programOf = (...entries: ReadonlyArray<Command | Group>) =>
   defineProgram({
     name: "steme",
     version: "1.0.0",
@@ -73,8 +73,23 @@ const lines = (text: ReadonlyArray<string>): ReadonlyArray<unknown> =>
     .filter((each) => each !== "")
     .map((each): unknown => JSON.parse(each));
 
+/** A catalogue's entries as printed, and each entry's name. */
+function catalogueOf(out: ReadonlyArray<string>): {
+  readonly commands: ReadonlyArray<unknown>;
+  readonly names: ReadonlyArray<ReadonlyArray<string>>;
+} {
+  const parsed: unknown = JSON.parse(out.join(""));
+  const commands = Schema.decodeUnknownSync(Schema.Array(Schema.Unknown))(
+    Reflect.get(Object(parsed), "commands"),
+  );
+  const named = Schema.decodeUnknownSync(
+    Schema.Array(Schema.Struct({ name: Schema.Array(Schema.String) })),
+  )(commands);
+  return { commands, names: named.map((each) => each.name) };
+}
+
 describe("a command group", () => {
-  it("runs each command with its own input and answers its own codes", async () => {
+  test("runs each command with its own input and answers its own codes", async () => {
     const debt = debtGroup();
     const program = programOf(debt.group);
     const accepted = await call(program, {
@@ -91,7 +106,7 @@ describe("a command group", () => {
       argv: ["debt", "accept", "9", "--why", "late"],
     });
     expect(missing.code).toBe(NO_DEBT);
-    expect(missing.out).toEqual([]);
+    expect(missing.out).toStrictEqual([]);
 
     const listed = await call(program, { argv: ["debt", "list"] });
     expect(listed.code).toBe(0);
@@ -99,22 +114,22 @@ describe("a command group", () => {
     expect(debt.listRun).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses a call a command of the group does not declare", async () => {
+  test("refuses a call a command of the group does not declare", async () => {
     const debt = debtGroup();
     const result = await call(programOf(debt.group), {
       argv: ["debt", "list", "--why", "late"],
     });
     expect(result.code).toBe(3);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     expect(result.err.join("")).toContain("--why");
     expect(debt.listRun).not.toHaveBeenCalled();
   });
 
-  it("refuses the group alone, with its help on stderr", async () => {
+  test("refuses the group alone, with its help on stderr", async () => {
     const debt = debtGroup();
     const result = await call(programOf(debt.group), { argv: ["debt"] });
     expect(result.code).toBe(3);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     const text = result.err.join("");
     expect(text).toContain("accept");
     expect(text).toContain("Accept a failing condition as debt");
@@ -123,22 +138,22 @@ describe("a command group", () => {
     expect(debt.listRun).not.toHaveBeenCalled();
   });
 
-  it("has no help command, and answers --help with its commands", async () => {
+  test("has no help command, and answers --help with its commands", async () => {
     const debt = debtGroup();
     const program = programOf(debt.group);
     const asked = await call(program, { argv: ["debt", "help"] });
     expect(asked.code).toBe(3);
-    expect(asked.out).toEqual([]);
+    expect(asked.out).toStrictEqual([]);
     expect(asked.err.join("")).toContain("unknown command 'help'");
 
     const help = await call(program, { argv: ["debt", "--help"] });
     expect(help.code).toBe(0);
-    expect(help.err).toEqual([]);
+    expect(help.err).toStrictEqual([]);
     expect(help.out.join("")).toContain("accept");
     expect(help.out.join("")).toContain("list");
   });
 
-  it("is listed in the program's help with its summary, and its commands are not", async () => {
+  test("is listed in the program's help with its summary, and its commands are not", async () => {
     const debt = debtGroup();
     const result = await call(programOf(debt.group), { argv: ["--help"] });
     expect(result.code).toBe(0);
@@ -148,12 +163,12 @@ describe("a command group", () => {
     expect(text).not.toContain("Accept a failing condition as debt");
   });
 
-  it("refuses an unknown command of the group, naming the words it knows", async () => {
+  test("refuses an unknown command of the group, naming the words it knows", async () => {
     const result = await call(programOf(debtGroup().group), {
       argv: ["debt", "forgive", "--json"],
     });
     expect(result.code).toBe(3);
-    expect(lines(result.err)).toEqual([
+    expect(lines(result.err)).toStrictEqual([
       {
         kind: "refused",
         source: "command",
@@ -165,7 +180,7 @@ describe("a command group", () => {
     ]);
   });
 
-  it("answers --json and --json-schema as a command alone does", async () => {
+  test("answers --json and --json-schema as a command alone does", async () => {
     const program = programOf(debtGroup().group);
     const json = await call(program, {
       argv: ["debt", "accept", "1", "--why", "late", "--json"],
@@ -175,7 +190,7 @@ describe("a command group", () => {
       argv: ["debt", "accept", "9", "--why", "late", "--json"],
     });
     expect(failed.code).toBe(NO_DEBT);
-    expect(lines(failed.err)).toEqual([
+    expect(lines(failed.err)).toStrictEqual([
       {
         kind: "error",
         error: "NoDebt",
@@ -186,10 +201,8 @@ describe("a command group", () => {
     ]);
 
     const whole = await call(program, { argv: ["--json-schema"] });
-    const catalogue = JSON.parse(whole.out.join("")) as {
-      commands: Array<{ name: string[]; input: unknown }>;
-    };
-    expect(catalogue.commands.map((each) => each.name)).toEqual([
+    const catalogue = catalogueOf(whole.out);
+    expect(catalogue.names).toStrictEqual([
       ["debt", "accept"],
       ["debt", "list"],
     ]);
@@ -197,10 +210,10 @@ describe("a command group", () => {
       argv: ["debt", "accept", "--json-schema"],
     });
     expect(one.code).toBe(0);
-    expect(JSON.parse(one.out.join(""))).toEqual(catalogue.commands[0]);
+    expect(JSON.parse(one.out.join(""))).toStrictEqual(catalogue.commands[0]);
   });
 
-  it("stops the program when a command of a group maps a tag to the defect code, naming it", async () => {
+  test("stops the program when a command of a group maps a tag to the defect code, naming it", async () => {
     const clash = defineCommand({
       name: "clash",
       summary: "maps a tag to the defect code",
@@ -215,12 +228,12 @@ describe("a command group", () => {
     );
     const result = await call(program, { argv: ["debt", "list"] });
     expect(result.code).toBe(70);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     expect(result.err.join("")).toContain("clashing clash");
     expect(ok.listRun).not.toHaveBeenCalled();
   });
 
-  it("stops the program when a command of a group declares an option the runner owns", async () => {
+  test("stops the program when a command of a group declares an option the runner owns", async () => {
     const loud = defineCommand({
       name: "loud",
       summary: "declares --json",
@@ -237,13 +250,13 @@ describe("a command group", () => {
     );
     const result = await call(program, { argv: ["debt", "list"] });
     expect(result.code).toBe(70);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     expect(result.err.join("")).toContain("loudly loud");
     expect(result.err.join("")).toContain("--json");
     expect(ok.listRun).not.toHaveBeenCalled();
   });
 
-  it("keeps the commands of a program without a group as they were given", () => {
+  test("keeps the commands of a program without a group as they were given", () => {
     const debt = debtGroup();
     const plain = defineProgram({
       name: "steme",
@@ -251,9 +264,13 @@ describe("a command group", () => {
       exits: { refused: 3, defect: 70 },
       commands: [debt.list],
     });
-    expect(plain.commands).toEqual([debt.list]);
+    expect(plain.commands).toStrictEqual([debt.list]);
     const grouped = programOf(debt.list, debt.group);
-    expect(grouped.commands.map((each) => each.group?.name)).toEqual([undefined, "debt", "debt"]);
+    expect(grouped.commands.map((each) => each.group?.name)).toStrictEqual([
+      undefined,
+      "debt",
+      "debt",
+    ]);
   });
 });
 
@@ -262,7 +279,7 @@ describe("a group nested in a group", () => {
   /** `plans` holds `lint` and the group `debt`, which holds its two commands. */
   function nested() {
     const debt = debtGroup();
-    const lintRun = vi.fn();
+    const lintRun = vi.fn<() => void>();
     const lint = defineCommand({
       name: "lint",
       summary: "Lint the plans",
@@ -283,7 +300,7 @@ describe("a group nested in a group", () => {
     return { group, debt, lintRun };
   }
 
-  it("runs a command under its chain of groups, with its own input and codes", async () => {
+  test("runs a command under its chain of groups, with its own input and codes", async () => {
     const tree = nested();
     const program = programOf(tree.group);
     const accepted = await call(program, {
@@ -296,36 +313,36 @@ describe("a group nested in a group", () => {
       argv: ["plans", "debt", "accept", "9", "--why", "late", "--json"],
     });
     expect(missing.code).toBe(NO_DEBT);
-    expect(lines(missing.err)).toEqual([
+    expect(lines(missing.err)).toStrictEqual([
       { kind: "error", error: "NoDebt", exit: NO_DEBT, fields: { id: "9" }, written: [] },
     ]);
     const linted = await call(program, { argv: ["plans", "lint"] });
     expect(linted.out.join("")).toBe("clean\n");
   });
 
-  it("names each command by every word of its full name", async () => {
+  test("names each command by every word of its full name", async () => {
     const program = programOf(nested().group);
     const whole = await call(program, { argv: ["--json-schema"] });
-    const catalogue = JSON.parse(whole.out.join("")) as { commands: Array<{ name: string[] }> };
-    expect(catalogue.commands.map((each) => each.name)).toEqual([
+    const catalogue = catalogueOf(whole.out);
+    expect(catalogue.names).toStrictEqual([
       ["plans", "lint"],
       ["plans", "debt", "accept"],
       ["plans", "debt", "list"],
     ]);
     const one = await call(program, { argv: ["plans", "debt", "list", "--json-schema"] });
-    expect(JSON.parse(one.out.join(""))).toEqual(catalogue.commands[2]);
-    expect(program.commands.map((each) => each.group?.parent?.name)).toEqual([
+    expect(JSON.parse(one.out.join(""))).toStrictEqual(catalogue.commands[2]);
+    expect(program.commands.map((each) => each.group?.parent?.name)).toStrictEqual([
       undefined,
       "plans",
       "plans",
     ]);
   });
 
-  it("refuses the inner group alone, with its help on stderr", async () => {
+  test("refuses the inner group alone, with its help on stderr", async () => {
     const tree = nested();
     const result = await call(programOf(tree.group), { argv: ["plans", "debt"] });
     expect(result.code).toBe(3);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     const text = result.err.join("");
     expect(text).toContain("accept");
     expect(text).toContain("Accept a failing condition as debt");
@@ -333,30 +350,30 @@ describe("a group nested in a group", () => {
     expect(tree.lintRun).not.toHaveBeenCalled();
   });
 
-  it("refuses the outer group alone, listing the inner group by its summary", async () => {
+  test("refuses the outer group alone, listing the inner group by its summary", async () => {
     const result = await call(programOf(nested().group), { argv: ["plans"] });
     expect(result.code).toBe(3);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     const text = result.err.join("");
     expect(text).toContain("lint");
     expect(text).toContain("debt");
     expect(text).toContain("Accept debt, or list it");
   });
 
-  it("answers the inner group's --help on stdout", async () => {
+  test("answers the inner group's --help on stdout", async () => {
     const help = await call(programOf(nested().group), { argv: ["plans", "debt", "--help"] });
     expect(help.code).toBe(0);
-    expect(help.err).toEqual([]);
+    expect(help.err).toStrictEqual([]);
     expect(help.out.join("")).toContain("accept");
     expect(help.out.join("")).toContain("list");
   });
 
-  it("refuses an unknown word inside the inner group, naming the words it knows", async () => {
+  test("refuses an unknown word inside the inner group, naming the words it knows", async () => {
     const result = await call(programOf(nested().group), {
       argv: ["plans", "debt", "forgive", "--json"],
     });
     expect(result.code).toBe(3);
-    expect(lines(result.err)).toEqual([
+    expect(lines(result.err)).toStrictEqual([
       {
         kind: "refused",
         source: "command",
@@ -401,29 +418,29 @@ describe("a group with a long help and examples", () => {
     "Accept a failing condition as debt",
   ];
 
-  it("says its summary, long help, examples, then its commands on --help", async () => {
+  test("says its summary, long help, examples, then its commands on --help", async () => {
     const help = await call(programOf(documented()), { argv: ["debt", "--help"] });
     expect(help.code).toBe(0);
-    expect(help.err).toEqual([]);
+    expect(help.err).toStrictEqual([]);
     expect(inOrder(help.out.join(""), ORDER)).toBe(true);
   });
 
-  it("writes the same help on stderr when called alone, and is refused", async () => {
+  test("writes the same help on stderr when called alone, and is refused", async () => {
     const alone = await call(programOf(documented()), { argv: ["debt"] });
     expect(alone.code).toBe(3);
-    expect(alone.out).toEqual([]);
+    expect(alone.out).toStrictEqual([]);
     expect(inOrder(alone.err.join(""), ORDER)).toBe(true);
   });
 
-  it("is listed in the program's help by its summary alone", async () => {
+  test("is listed in the program's help by its summary alone", async () => {
     const help = await call(programOf(documented()), { argv: ["--help"] });
     expect(help.out.join("")).toContain("Accept debt, or list it");
     expect(help.out.join("")).not.toContain("Debt is a failing condition");
   });
 
-  it("hands its long help and examples to each command's grouping", () => {
+  test("hands its long help and examples to each command's grouping", () => {
     const program = programOf(documented());
-    expect(program.commands.map((command) => command.group?.examples)).toEqual([
+    expect(program.commands.map((command) => command.group?.examples)).toStrictEqual([
       ["steme debt accept 1 --why flaky", "steme debt list"],
       ["steme debt accept 1 --why flaky", "steme debt list"],
     ]);
