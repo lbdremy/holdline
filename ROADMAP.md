@@ -43,12 +43,17 @@ maintainer, 2026-12-03). The rules of the queue:
 
 ### Then — the foundations taken from phax
 
-- [ ] **`command-contracts`** — `docs/briefs/command-contracts.md` (2026-12-02), spec. phax's command
+- [x] **`command-contracts`** — `docs/briefs/command-contracts.md` (2026-12-02), spec. phax's command
       library copied into a folder of its own with its conformance suite: contracts, JSON on stdout, stdin
       documents, exit codes, `holdline.usage.kdl` and the reference generated.
-- [ ] **`formats-and-stamps`** — `docs/briefs/formats-and-stamps.md` (2026-12-02), spec. Every file
+      Landed 2026-12-03 (#5): phax's command library copied whole into `src/commands/`, held to phax's rules with
+      the type escapes closed and its `any`s named in `.oxlintrc.json`; `holdline` answers its version, help,
+      contracts and usage spec.
+- [x] **`formats-and-stamps`** — `docs/briefs/formats-and-stamps.md` (2026-12-02), spec. Every file
       holdline writes names its format and release in `$schema`; older shapes read forever; the formats and their
       parse functions exposed as `holdline/schemas`. Needs `command-contracts` for the answers' format.
+      Landed 2026-12-03 (#10): the stamped-formats mechanism behind `holdline/schemas`, proved on fixture
+      formats; the JSON Schemas and the history lock, protected by #12.
 
 ### Then — the adapters, one at a time
 
