@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612031412-formats-and-stamps.md
 completes-spec: true
 approved:
