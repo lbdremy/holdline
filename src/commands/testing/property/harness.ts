@@ -1,4 +1,4 @@
-// The property harness: the one door every property of this spec goes through. It reads the
+// The property harness: the one door every property of the library goes through. It reads the
 // three environment variables (PROPERTY_SEED, PROPERTY_PATH, PROPERTY_RUNS), checks a property
 // with fast-check under them, and on a failure answers the seed, the path, the shrunk
 // counter-example and a replay line.

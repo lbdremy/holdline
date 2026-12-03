@@ -1,4 +1,4 @@
-// In-phase checks of the CLI-argument property's inputs: the property program offers every path
+// Checks of the CLI-argument property's inputs: the property program offers every path
 // `PROGRAM_SHAPES` names, the vocabulary read from it is what its usage spec prints, and the
 // generators draw the program's own command paths.
 import { Effect, Exit } from "effect";

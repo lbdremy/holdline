@@ -115,7 +115,7 @@ describe("the version, answered only as the whole call `--version`", () => {
   });
 });
 
-describe("help, answered where §5.31 answers it", () => {
+describe("help, answered alone or after a command's name", () => {
   const answered: ReadonlyArray<ReadonlyArray<string>> = [
     ["list-todos", "--help"],
     ["list-todos", "-h"],

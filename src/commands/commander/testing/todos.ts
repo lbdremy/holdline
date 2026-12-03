@@ -1,4 +1,4 @@
-// The runner tests' `todos` program (vendor tests/support/todos.ts, ported to Effect 3): the
+// The runner tests' `todos` program (the library's own test program, ported to Effect 3): the
 // samples' contracts and exits, with a `run` and a `render` of the tests' own.
 import { Effect } from "effect";
 import { vi, type Mock } from "vitest";

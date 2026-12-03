@@ -1,5 +1,5 @@
-// The gains a whole program needs to run without a host parser (command-contracts plan 4,
-// phase-08), through `runner.run` over the memory Io, beyond their conformance cases: the
+// The gains a whole program needs to run without a host parser, through `runner.run` over the
+// memory Io, beyond their conformance cases: the
 // program's guard, root help with its summary, `-V` and the usage flags' default, the root's
 // `help [command]`, the usage header and plain groups.
 import { Effect } from "effect";

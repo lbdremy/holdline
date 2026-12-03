@@ -28,16 +28,16 @@ export interface Words {
   readonly valueMissing: string | undefined;
 }
 
-/** The help option, in its two forms (§5.31). */
+/** The help option, in its two forms: answered alone, or after a command's name. */
 export const HELP: ReadonlyArray<string> = ["--help", "-h"];
 
-/** The version option, which only this form names (§5.32). */
+/** The version option, which only this form names: answered alone. */
 export const VERSION = "--version";
 
 /** The word that ends the options (POSIX guideline 10). */
 export const END_OF_OPTIONS = "--";
 
-/** Before `--`, every word that starts with `-` is an option (§4): `-5` and `-` with the others.
+/** Before `--`, every word that starts with `-` is an option: `-5` and `-` with the others.
  *  Only a word that does not is a positional argument. */
 export const isOption = (word: string): boolean => word.startsWith("-");
 

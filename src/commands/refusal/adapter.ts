@@ -714,8 +714,7 @@ function lookThrough(ast: SchemaAST.AST): SchemaAST.AST {
 function isLiteralAst(ast: SchemaAST.AST): boolean {
   const core = lookThrough(ast);
   if (SchemaAST.isUnion(core)) return core.types.every(isLiteralAst);
-  // `undefined` reads as a literal beside the others (`"a" | "b" | undefined`), as `null` does
-  // (operator, 2026-11-09).
+  // `undefined` reads as a literal beside the others (`"a" | "b" | undefined`), as `null` does.
   return (
     SchemaAST.isLiteral(core) ||
     SchemaAST.isUniqueSymbol(core) ||
