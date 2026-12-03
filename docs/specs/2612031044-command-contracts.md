@@ -274,6 +274,10 @@ holds no stack trace. (refs §5.12)
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-lint — Which Oxlint rules the copy answers to
 
 - strictest — the copy brought to every rule of holdline — abandons: a copy an import replaces as it is; some 600 findings fixed by hand in 9,800 lines, a review of the swap the day phax publishes the library
@@ -282,12 +286,18 @@ holds no stack trace. (refs §5.12)
 
 Recommendation: phax-rules — the copy is meant to leave; holding it to the rules it was proved under keeps the swap a one-line change, and the one rule the guardrails settled as non-negotiable, no way out of the type checker, still holds everywhere.
 
+Decision: phax-rules — by operator (Rémy Loubradou), 2026-12-03
+Why: the copy is meant to leave; holding it to the rules it was proved under keeps the swap a one-line change, and the one rule the guardrails settled as non-negotiable, no way out of the type checker, still holds everywhere. Advocate: The strongest case for strictest: holdline starts every check at its strictest and carries no debt, and this code is what every command runs through, so an override over 9,800 lines is the very loosening the guardrails exist to prevent. Principles: S1, C1, C2. Reversibility: cheap. Revised: none.
+
 ### q-copy — What the copy leaves out of phax's library
 
 - copy-whole — the whole library and its conformance suite, the optional hooks included — abandons: a smaller copy; holdline carries the guard, the preflight and the notice it does not use, and Knip must take the library's door as an entry so their exports pass
 - copy-trimmed — the library without the hooks holdline does not use, the suite cut to match — abandons: a copy an import replaces as it is; trimming changes the library and its suite, and the day phax publishes it the swap is a behaviour change to review
 
 Recommendation: copy-whole — the copy exists to be replaced by an import; changed only in its names, the swap is one line and the conformance suite proves the copy as it is.
+
+Decision: copy-whole — by operator (Rémy Loubradou), 2026-12-03
+Why: the copy exists to be replaced by an import; changed only in its names, the swap is one line and the conformance suite proves the copy as it is. Advocate: The strongest case for copy-trimmed: unused guard, preflight and notice hooks are dead code in a tool that itself polices dead code, and trimming them avoids declaring the library's door as a Knip entry to let their exports pass. Principles: S1, C1, S4. Reversibility: cheap. Revised: none.
 
 ### q-json — --json on request or by default
 
@@ -296,6 +306,9 @@ Recommendation: copy-whole — the copy exists to be replaced by an import; chan
 
 Recommendation: on-request — the library holds this convention and its suite proves it; an agent that already drives phax passes `--json` the same way.
 
+Decision: on-request — by operator (Rémy Loubradou), 2026-12-03
+Why: the library holds this convention and its suite proves it; an agent that already drives phax passes `--json` the same way. Advocate: The strongest case for by-default: holdline is called by agents and CI more than by people, so the main caller should get the shortest call and never fail by forgetting a flag. Principles: S1, C1. Reversibility: costly. Revised: none.
+
 ### q-readme — When the README's generated command summary lands
 
 - with-release — with the README, which `npm-release` writes — abandons: the summary from the first command; until the release, the reference is the only generated documentation
@@ -303,9 +316,8 @@ Recommendation: on-request — the library holds this convention and its suite p
 
 Recommendation: with-release — there is no command to summarise before the adapters, and the README is `npm-release`'s.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: with-release — by operator (Rémy Loubradou), 2026-12-03
+Why: there is no command to summarise before the adapters, and the README is `npm-release`'s. Advocate: The strongest case for now: a generated summary held fresh by a test from the first command means it is never added late or written by hand, and readers of the repository get an entry point before the release. Principles: S1, S4. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -319,3 +331,10 @@ None.
   by the maintainer, with its reason, and holdline's own code in `cli` answers to every rule.
 - `tsx` comes back as a development dependency, for running from source.
 - Left open: how the tests run the program (from source, in process or as a child process).
+
+## 12. Decision log
+
+- 2026-12-03 q-lint decided phax-rules — operator (Rémy Loubradou)
+- 2026-12-03 q-copy decided copy-whole — operator (Rémy Loubradou)
+- 2026-12-03 q-json decided on-request — operator (Rémy Loubradou)
+- 2026-12-03 q-readme decided with-release — operator (Rémy Loubradou)
