@@ -62,6 +62,10 @@ maintainer, 2026-12-03). The rules of the queue:
       the files Oxlint linted without reading its configuration.
       It adds the first real format, so `json/` exists: add `package.json`'s `./json/*` export then (deferred from the
       `formats-and-stamps` review, C3), since Knip refuses an export path that matches no file.
+- [ ] **`strictest-tsconfig`** — `docs/briefs/strictest-tsconfig.md` (2026-12-03), spec. `tsc --showConfig` piped
+      to `holdline tsconfig check`: every option of the strictest set (phax's, steme's `tsconfig.strict`, the
+      `type-escapes` and `typescript-soundness-holes` briefs) on, or an exception in a baseline that only shrinks;
+      `init` writes the options. After `oxlint-baseline`, which brings the baseline's core.
 - [ ] **`knip-baseline`** — `docs/briefs/knip-baseline.md` (2026-12-02), spec. phax's dead-code baseline
       ported, one report on stdin or several with `--report`. Open: Knip's own JSON reporter or one of ours.
 - [ ] **holdline holds itself** — once `oxlint-baseline` and `knip-baseline` have landed, holdline's own lint and
@@ -97,14 +101,16 @@ maintainer, 2026-12-03). The rules of the queue:
       imported from phax, or retyped in holdline; until then they are named here, like the `any`s `.oxlintrc.json`
       names for `command.ts` and `define.ts`.
 
-- [ ] **Strictest configurations, written by holdline** — to brief (the maintainer, 2026-12-02). Commands that write
-      the strictest `tsconfig.json`, Oxlint configuration and the other tools' configurations, so that the baseline
-      laid on top holds every finding and is not strong only because the rules are few. The Oxlint configuration
-      includes holdline's own JS plugin, for what no Oxlint rule refuses: a type predicate (`x is T`), an assertion
-      function (`asserts x is T`), an ambient value (`declare const`), an array that can be written, a function that
-      throws. It is the plugin phax's brief `type-escapes` calls for, which phax may then take from holdline. To
-      settle: what "strictest" is for each tool and how it follows the tool's releases; whether `init` merges into an
-      existing configuration; whether `check` also fails when a configuration is looser than the base branch's.
+- [ ] **Strictest configurations, written by holdline** — to brief (the maintainer, 2026-12-02); TypeScript's is
+      `strictest-tsconfig`, above. Commands that write the strictest Oxlint configuration and the other tools'
+      configurations, so that the baseline laid on top holds every finding and is not strong only because the rules
+      are few. The Oxlint configuration includes holdline's own JS plugin, for what no Oxlint rule refuses: a type
+      predicate (`x is T`), an assertion function (`asserts x is T`), an ambient value (`declare const`), an array
+      that can be written, a function that throws, an overload whose implementation is looser than its signature, a
+      definite-assignment `!` (steme's `typescript-soundness-holes`). It is the plugin phax's brief `type-escapes`
+      calls for, which phax may then take from holdline. To settle: what "strictest" is for each tool and how it
+      follows the tool's releases; whether `init` merges into an existing configuration; whether `check` also fails
+      when a configuration is looser than the base branch's.
 - [ ] **The schemas in a package of their own** — when a reader wants `holdline/schemas` without `oxc-parser`.
 - [ ] **Other adapters** — ESLint, Clippy, each when someone needs it; for a tool outside npm, its distribution
       decided then.
