@@ -25,7 +25,8 @@
       "fast-check comes in as a development dependency with the library's property tests. The boundaries already list `npm:fast-check` for the `tests` scope, and the roadmap leaves it to its first use. Its randomized tests run on a fixed seed, as phax runs them.",
       "The library's tests move beside the modules they test as `<name>.test.ts` under `src/commands/`. The `.oxlintrc.json` override for `src/commands/**` covers them as it covers the library. Holdline's own code and tests in `src/cli/` and `src/adapters/` answer to every rule."
     ],
-    "openQuestions": [
+    "openQuestions": [],
+    "arbitratedQuestions": [
       {
         "id": "q-deps",
         "question": "How do the four new dependencies (effect and commander at run time, tsx and fast-check for development) reach `package.json` and `pnpm-lock.yaml`?",
@@ -42,7 +43,29 @@
           }
         ],
         "recommendation": "operator-adds",
-        "rationale": "The dependencies and their ranges are already settled (spec §6, the brief). Adding them is one command the maintainer can review. Granting `pnpm add` would give every session of the run a path to the registry, for four packages known in advance."
+        "rationale": "The dependencies and their ranges are already settled (spec §6, the brief). Adding them is one command the maintainer can review. Granting `pnpm add` would give every session of the run a path to the registry, for four packages known in advance.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "operator-adds",
+          "abandoned": [
+            "grant-pnpm-add"
+          ],
+          "why": "The dependencies and their ranges are already settled (spec §6, the brief). Adding them is one command the maintainer can review. Granting `pnpm add` would give every session of the run a path to the registry, for four packages known in advance.",
+          "advocate": "The strongest case for grant-pnpm-add: the run would be self-contained, with the dependencies landing in the phase that first uses them and no manual step to forget before `phax run`.",
+          "principles": [
+            "C2",
+            "E0"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-03T11:27:55.915Z",
+          "revised": [],
+          "phase": "phase-01"
+        },
+        "history": []
       },
       {
         "id": "q-grants",
@@ -60,10 +83,30 @@
           }
         ],
         "recommendation": "grant-cp-and-gen",
-        "rationale": "The copy is only worth having if it is exact, so the swap back to an import stays one line. `cp` then makes the copy exact by construction. The gen scripts add no capability beyond `pnpm test`, which the gate profile already grants. With no gen script at all, no phase could write the generated files, so that option is not offered."
+        "rationale": "The copy is only worth having if it is exact, so the swap back to an import stays one line. `cp` then makes the copy exact by construction. The gen scripts add no capability beyond `pnpm test`, which the gate profile already grants. With no gen script at all, no phase could write the generated files, so that option is not offered.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "grant-cp-and-gen",
+          "abandoned": [
+            "gen-only"
+          ],
+          "why": "The copy is only worth having if it is exact, so the swap back to an import stays one line. `cp` then makes the copy exact by construction. The gen scripts add no capability beyond `pnpm test`, which the gate profile already grants. With no gen script at all, no phase could write the generated files, so that option is not offered.",
+          "advocate": "The strongest case for gen-only: withholding `cp` keeps a session from copying arbitrary readable files into the worktree, a narrower grant for the same two generated files.",
+          "principles": [
+            "C4"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-03T11:27:55.915Z",
+          "revised": [],
+          "phase": "phase-01"
+        },
+        "history": []
       }
-    ],
-    "arbitratedQuestions": []
+    ]
   },
   "phases": [
     {
