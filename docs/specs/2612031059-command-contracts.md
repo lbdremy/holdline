@@ -1,11 +1,8 @@
 ---
-status: Approved
+status: Draft
 date: 2026-12-03
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
-approved:
-  date: 2026-12-03
-  baseline: 6362ec1
 ---
 # The command line on contracts
 
