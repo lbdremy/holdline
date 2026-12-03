@@ -11,13 +11,14 @@
     "tsconfig.build.json",
     "tsconfig.test.json",
     "vitest.config.ts",
-    "tests/guardrails.test.ts",
+    "guardrails.test.ts",
     "mise.toml",
     "mise.lock",
     ".gitleaks.toml",
     "scripts/security/**",
     "steme.package.json",
-    "steme.standard.json",
+    "steme.workspace.json",
+    "standard/**",
     ".github/**"
   ],
   "publish": {
@@ -44,7 +45,13 @@
         "firing": "every-phase",
         "partial": { "files": "pnpm test <files>", "diff": "pnpm test --changed" }
       },
-      { "command": "pnpm knip", "surface": "structural", "firing": "every-phase" }
+      { "command": "pnpm knip", "surface": "structural", "firing": "every-phase" },
+      {
+        "command": "steme audit --format phax",
+        "surface": "structural",
+        "firing": "every-phase",
+        "output": "gate-report"
+      }
     ]
   }
 }

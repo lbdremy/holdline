@@ -194,7 +194,7 @@
     },
     {
       // A test file is one function per `describe`, whose length is the number of its tests.
-      "files": ["tests/**"],
+      "files": ["**/*.test.ts"],
       "rules": {
         "max-lines-per-function": "off",
         "unicorn/consistent-function-scoping": "off"

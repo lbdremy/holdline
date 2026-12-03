@@ -17,14 +17,17 @@ const guardrails = [
   "mise.lock",
   "mise.toml",
   "scripts/security/run-audit.sh",
-  "tests/guardrails.test.ts",
+  "guardrails.test.ts",
+  "standard/steme.standard.json",
+  "steme.package.json",
+  "steme.workspace.json",
   "tsconfig.build.json",
   "tsconfig.json",
   "tsconfig.test.json",
   "vitest.config.ts",
 ];
 
-const root = new URL("../", import.meta.url);
+const root = new URL("./", import.meta.url);
 
 function protectedPaths(): readonly string[] {
   const config: unknown = JSON.parse(readFileSync(new URL("phax.json", root), "utf8"));

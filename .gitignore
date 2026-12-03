@@ -8,4 +8,5 @@ phax.local.json
 # Use pnpm, not npm: never commit npm lockfiles
 package-lock.json
 reports/
+.steme/
 .claude/settings.local.json
