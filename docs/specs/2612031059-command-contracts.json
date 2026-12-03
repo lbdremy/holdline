@@ -148,11 +148,11 @@
       "after": "<!-- Generated from holdline.usage.kdl — do not edit by hand. -->\n\n# holdline\n\nHolds a linter's accepted findings in a file that only shrinks.\n\n## Global options\n\n- `--usage`: Print the holdline.usage.kdl CLI spec and exit\n- `--json-schema`: Print the program's contracts as JSON Schema, and run nothing\n…"
     },
     {
-      "surface": "package: holdline's runtime dependencies",
-      "summary": "holdline depends at run time on `effect` and `commander`, which the command line needs.",
+      "surface": "package: holdline's bin entry and runtime dependencies",
+      "summary": "holdline's package declares the `holdline` command, from the program's compiled entry, and depends at run time on `effect` and `commander`, which the command line needs.",
       "binding": "normative",
       "before": "\"dependencies\": {}",
-      "after": "\"dependencies\": { \"commander\": \"^15.1.0\", \"effect\": \"^4.1.4\" }"
+      "after": "\"bin\": { \"holdline\": \"./dist/cli/main.js\" },\n\"dependencies\": { \"commander\": \"^15.1.0\", \"effect\": \"^4.1.4\" }"
     },
     {
       "surface": "cli: holdline from source",
@@ -165,7 +165,8 @@
   "nonGoals": [
     "Any command of holdline's own (`oxlint`, `knip`): each adapter's spec declares its commands.",
     "holdline's formats and their `$schema` stamps (`formats-and-stamps`).",
-    "The README and its generated command summary, the `bin` entry and the build (`npm-release`).",
+    "The README and its generated command summary, and the build that compiles the program to `dist/` (`npm-release`).",
+    "Publishing holdline: the package stays private and nothing is published.",
     "Shell completions, and the program hooks no holdline command needs yet: no guard, no preflight, no notice, no program variable.",
     "Any change to what the library does, beyond its names: holdline's copy behaves as phax's.",
     "Publishing the library, or importing it from phax."
@@ -464,7 +465,8 @@
       "Settled by the brief: a copy in a folder of its own, its conformance suite with it, changed only where holdline needs it; `effect` and `commander` as runtime dependencies; the comments name no other project; the usage spec, the reference and the README's summary generated, never written by hand, each held fresh by a test.",
       "Settled by the boundaries: the library lives in the `commands` scope and imports nothing of holdline; holdline's program lives in `cli`; the tests sit beside the code.",
       "At the program level, the flags, the exit codes, the `refused` line's keys and the catalogue's keys are normative; the sentences, the `expected` text and `-V` as the version's short form are indicative.",
-      "For `holdline.usage.kdl`, the file at the root and its being generated are normative; the header's wording and the regenerate script's name are indicative."
+      "For `holdline.usage.kdl`, the file at the root and its being generated are normative; the header's wording and the regenerate script's name are indicative.",
+      "For the `bin` entry, the command's name `holdline` and that it points at the program's compiled entry are normative; the path `./dist/cli/main.js` is indicative. The package stays private."
     ],
     "open": [
       "How the tests run the program (from source, in process or as a child process)."
@@ -472,7 +474,8 @@
     "constraints": [
       "Every guardrail holds with an empty baseline: Oxlint type-aware, and Knip in both modes.",
       "Which Oxlint rules the copy answers to is `q-lint`'s; whatever is decided, the override (if any) is written in `.oxlintrc.json` by the maintainer, with its reason, and holdline's own code in `cli` answers to every rule.",
-      "`tsx` comes back as a development dependency, for running from source."
+      "`tsx` comes back as a development dependency, for running from source.",
+      "Knip reads the command line's entry from `bin`, mapped to the source through the tsconfig; `knip.json` no longer declares it, since an entry it also finds through the `holdline` script is redundant in the default run and Knip's configuration hints fail the gate."
     ]
   },
   "docsPage": {
