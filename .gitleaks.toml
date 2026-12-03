@@ -1,0 +1,14 @@
+# gitleaks configuration for holdline.
+# Used by scripts/security/secrets-scan.sh (and any bare `gitleaks detect`).
+# Extends the built-in ruleset and suppresses known, reviewed false positives.
+
+title = "holdline gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives"
+
+# The scanner's own pattern list would otherwise self-match.
+paths = ['''scripts/security/secrets-scan\.sh''']

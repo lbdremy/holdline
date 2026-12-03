@@ -1,0 +1,34 @@
+# Weekly version updates for the pnpm tree and the workflows' actions. Minor
+# and patch updates come grouped, one pull request per ecosystem; a major
+# comes alone, since it is the one that needs reading. Security updates are
+# separate: they follow the repository's Dependabot alerts.
+#
+# A new version waits 7 days before Dependabot proposes it (GitHub's
+# default is 3), which gives a compromised release time to be caught and
+# pulled first. Security updates never wait.
+#
+# @types/node stays on the major holdline builds against; a new major would
+# type APIs the Node it runs on may lack.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
