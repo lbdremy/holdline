@@ -174,9 +174,9 @@ Summary: The repository holds the command reference, generated from the usage sp
     - `--json-schema`: Print the program's contracts as JSON Schema, and run nothing
     …
 
-### package: holdline's runtime dependencies — normative
+### package: holdline's bin entry and runtime dependencies — normative
 
-Summary: holdline depends at run time on `effect` and `commander`, which the command line needs.
+Summary: holdline's package declares the `holdline` command, from the program's compiled entry, and depends at run time on `effect` and `commander`, which the command line needs.
 
 before:
 
@@ -184,6 +184,7 @@ before:
 
 after:
 
+    "bin": { "holdline": "./dist/cli/main.js" },
     "dependencies": { "commander": "^15.1.0", "effect": "^4.1.4" }
 
 ### cli: holdline from source — indicative
@@ -197,7 +198,8 @@ Summary: Until the first release, `pnpm holdline …` runs the command line from
 
 - Any command of holdline's own (`oxlint`, `knip`): each adapter's spec declares its commands.
 - holdline's formats and their `$schema` stamps (`formats-and-stamps`).
-- The README and its generated command summary, the `bin` entry and the build (`npm-release`).
+- The README and its generated command summary, and the build that compiles the program to `dist/` (`npm-release`).
+- Publishing holdline: the package stays private and nothing is published.
 - Shell completions, and the program hooks no holdline command needs yet: no guard, no preflight, no notice, no program variable.
 - Any change to what the library does, beyond its names: holdline's copy behaves as phax's.
 - Publishing the library, or importing it from phax.
@@ -307,6 +309,7 @@ Settled:
 - Settled by the boundaries: the library lives in the `commands` scope and imports nothing of holdline; holdline's program lives in `cli`; the tests sit beside the code.
 - At the program level, the flags, the exit codes, the `refused` line's keys and the catalogue's keys are normative; the sentences, the `expected` text and `-V` as the version's short form are indicative.
 - For `holdline.usage.kdl`, the file at the root and its being generated are normative; the header's wording and the regenerate script's name are indicative.
+- For the `bin` entry, the command's name `holdline` and that it points at the program's compiled entry are normative; the path `./dist/cli/main.js` is indicative. The package stays private.
 
 Left open:
 
@@ -317,6 +320,7 @@ Constraints:
 - Every guardrail holds with an empty baseline: Oxlint type-aware, and Knip in both modes.
 - Which Oxlint rules the copy answers to is `q-lint`'s; whatever is decided, the override (if any) is written in `.oxlintrc.json` by the maintainer, with its reason, and holdline's own code in `cli` answers to every rule.
 - `tsx` comes back as a development dependency, for running from source.
+- Knip reads the command line's entry from `bin`, mapped to the source through the tsconfig; `knip.json` no longer declares it, since an entry it also finds through the `holdline` script is redundant in the default run and Knip's configuration hints fail the gate.
 
 ## 11. Docs page
 
