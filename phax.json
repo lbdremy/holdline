@@ -22,13 +22,7 @@
     ".github/**"
   ],
   "security": {
-    "agentCommands": [
-      "git show refs/sources/phax",
-      "git ls-tree refs/sources/phax",
-      "git show refs/attempts/command-contracts-2",
-      "pnpm gen:usage-spec",
-      "pnpm gen:reference"
-    ]
+    "agentCommands": ["pnpm gen:usage-spec", "pnpm gen:reference"]
   },
   "publish": {
     "auto": true,
