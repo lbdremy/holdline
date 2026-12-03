@@ -19,6 +19,10 @@
     "audit:security": "bash scripts/security/run-audit.sh",
     "check:full": "pnpm typecheck && pnpm test && pnpm lint && pnpm format:check && pnpm knip"
   },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "effect": "^4.1.4"
+  },
   "devDependencies": {
     "@holdline/standard": "link:standard",
     "@types/node": "^26.6.6",
@@ -31,9 +35,5 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   },
-  "packageManager": "pnpm@12.18.0",
-  "dependencies": {
-    "commander": "^15.1.0",
-    "effect": "^4.1.4"
-  }
+  "packageManager": "pnpm@12.18.0"
 }
