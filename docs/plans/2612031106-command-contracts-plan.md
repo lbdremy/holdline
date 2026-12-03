@@ -35,7 +35,7 @@ These commands must be added to `security.agentCommands` in `phax.json` (a prote
 - fast-check comes in as a development dependency with the library's property tests. The boundaries already list `npm:fast-check` for the `tests` scope, and the roadmap leaves it to its first use. Its randomized tests run on a fixed seed, as phax runs them.
 - The library's tests move beside the modules they test as `<name>.test.ts` under `src/commands/`. The `.oxlintrc.json` override for `src/commands/**` covers them as it covers the library. Holdline's own code and tests in `src/cli/` and `src/adapters/` answer to every rule.
 
-## Open questions
+## Arbitrated questions
 
 ### q-deps — How do the four new dependencies (effect and commander at run time, tsx and fast-check for development) reach `package.json` and `pnpm-lock.yaml`?
 
@@ -44,12 +44,23 @@ These commands must be added to `security.agentCommands` in `phax.json` (a prote
 
 Recommendation: operator-adds — The dependencies and their ranges are already settled (spec §6, the brief). Adding them is one command the maintainer can review. Granting `pnpm add` would give every session of the run a path to the registry, for four packages known in advance.
 
+Decision: operator-adds — by operator (Rémy Loubradou), 2026-12-03
+Why: The dependencies and their ranges are already settled (spec §6, the brief). Adding them is one command the maintainer can review. Granting `pnpm add` would give every session of the run a path to the registry, for four packages known in advance. Advocate: The strongest case for grant-pnpm-add: the run would be self-contained, with the dependencies landing in the phase that first uses them and no manual step to forget before `phax run`. Principles: C2, E0. Reversibility: cheap. Revised: none. Phase: phase-01.
+
 ### q-grants — Which commands, beyond the gate profile's, do the run's sessions get, so they can copy the library and write the generated files?
 
 - grant-cp-and-gen — Grant `cp`, `pnpm gen:usage-spec` and `pnpm gen:reference` — abandons: two narrow doors: a session can copy any file the sandbox lets it read (the phax checkout, and whatever else is readable) into the worktree, and can run whatever shell it writes into the two gen scripts of `package.json`, which `pnpm test` already lets it do through a test it writes
 - gen-only — Grant only `pnpm gen:usage-spec` and `pnpm gen:reference`; phase-01 writes the copy through its editing tools — abandons: a byte-exact copy: the model retypes about 9,800 lines. Drift could slip into comments and untested paths the conformance suite does not see, and the phase becomes far longer and costlier
 
 Recommendation: grant-cp-and-gen — The copy is only worth having if it is exact, so the swap back to an import stays one line. `cp` then makes the copy exact by construction. The gen scripts add no capability beyond `pnpm test`, which the gate profile already grants. With no gen script at all, no phase could write the generated files, so that option is not offered.
+
+Decision: grant-cp-and-gen — by operator (Rémy Loubradou), 2026-12-03
+Why: The copy is only worth having if it is exact, so the swap back to an import stays one line. `cp` then makes the copy exact by construction. The gen scripts add no capability beyond `pnpm test`, which the gate profile already grants. With no gen script at all, no phase could write the generated files, so that option is not offered. Advocate: The strongest case for gen-only: withholding `cp` keeps a session from copying arbitrary readable files into the worktree, a narrower grant for the same two generated files. Principles: C4. Reversibility: cheap. Revised: none. Phase: phase-01.
+
+## Decision log
+
+- 2026-12-03 q-deps decided operator-adds — operator (Rémy Loubradou)
+- 2026-12-03 q-grants decided grant-cp-and-gen — operator (Rémy Loubradou)
 
 ---
 
