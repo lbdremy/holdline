@@ -6,12 +6,13 @@ import { holdline } from "./holdline.js";
 import * as door from "./index.js";
 import { fixtures } from "./testing/fixtureFormats.js";
 
-/** The anchored stamp URL grammar of spec §8, for the format named `format`. */
-function stampGrammar(format: string): RegExp {
-  return new RegExp(
-    String.raw`^https://unpkg\.com/holdline@\d+\.\d+\.\d+/json/${format}\.schema\.json$`,
-    "u",
-  );
+/** The anchored stamp URL grammar of spec §8, the format's name captured. */
+const STAMP_GRAMMAR =
+  /^https:\/\/unpkg\.com\/holdline@\d+\.\d+\.\d+\/json\/(?<format>[^/]+)\.schema\.json$/u;
+
+/** The format a stamp URL names under the grammar, or null when it does not follow it. */
+function stampedFormat(url: string): string | null {
+  return STAMP_GRAMMAR.exec(url)?.groups?.["format"] ?? null;
 }
 
 /** The written formats among `formats`, each with its stamp URL. */
@@ -31,7 +32,7 @@ describe("the holdline/schemas door", () => {
   // The 0.1.0 stamp of an unreleased format depends on the history lock: history.test.ts holds it.
   test("stamps every written format with its own name", () => {
     for (const format of written(door.formats)) {
-      expect(format.url).toMatch(stampGrammar(format.name));
+      expect(stampedFormat(format.url)).toBe(format.name);
     }
   });
 
@@ -39,8 +40,8 @@ describe("the holdline/schemas door", () => {
     const urls = written(fixtures.formats);
     expect(urls).toHaveLength(2);
     for (const format of urls) {
-      expect(format.url).toMatch(stampGrammar(format.name));
-      expect(format.url).not.toMatch(stampGrammar("another-format"));
+      expect(stampedFormat(format.url)).toBe(format.name);
+      expect(stampedFormat(format.url)).not.toBe("another-format");
     }
   });
 });
