@@ -21,6 +21,9 @@
     "standard/**",
     ".github/**"
   ],
+  "security": {
+    "agentCommands": ["cp", "pnpm gen:usage-spec", "pnpm gen:reference"]
+  },
   "publish": {
     "auto": true,
     "remote": "origin",
