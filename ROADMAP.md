@@ -35,7 +35,7 @@ maintainer, 2026-12-03). The rules of the queue:
 
 ### Waiting on the maintainer — once `guardrails` has merged
 
-- [ ] **Apply the ruleset** `.github/rulesets/main.json` on GitHub, which requires `ci` and `security-audit` to pass
+- [x] **Apply the ruleset** `.github/rulesets/main.json` on GitHub (2026-12-03), which requires `ci` and `security-audit` to pass
       before a merge into `main`.
 - [ ] **`SEMGREP_APP_TOKEN`** as a secret of the repository (and of Dependabot), so that the `semgrep` job scans
       with the platform's rules and Supply Chain instead of the public rules only.
