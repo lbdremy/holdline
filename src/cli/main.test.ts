@@ -1,7 +1,7 @@
 // holdline run as a person runs it: a child process on src/cli/main.ts, through tsx, from the
 // repository's root, its exit code, stdout and stderr the real ones. The generated files it
 // answers for, holdline.usage.kdl and docs/cli/reference.md, are held fresh here.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -101,6 +101,131 @@ function generatedReference(): string {
   }
   return readFileSync(out, "utf8");
 }
+
+const PackageVersion = Schema.Struct({ version: Schema.String });
+
+/** The version of holdline's package.json. */
+const { version } = Schema.decodeUnknownSync(PackageVersion)(
+  JSON.parse(readRootFile("package.json")),
+);
+
+const Refused = Schema.Struct({
+  kind: Schema.String,
+  source: Schema.String,
+  path: Schema.Array(Schema.String),
+  exit: Schema.Number,
+});
+
+const Catalogue = Schema.Struct({
+  program: Schema.String,
+  version: Schema.String,
+  exits: Schema.Record(Schema.String, Schema.Number),
+  messages: Schema.Record(Schema.String, Schema.Unknown),
+});
+
+describe("holdline's program", () => {
+  test("prints package.json's version for --version and exits 0", () => {
+    expect(version).toBe("0.0.0");
+    expect(runHoldline(["--version"])).toStrictEqual({
+      code: 0,
+      stdout: `${version}\n`,
+      stderr: "",
+    });
+  });
+
+  test("prints the root help on stdout for --help and exits 0", () => {
+    const ran = runHoldline(["--help"]);
+    expect(ran.code).toBe(0);
+    expect(ran.stderr).toBe("");
+    expect(ran.stdout).toContain("Usage: holdline");
+    expect(ran.stdout).toContain("--usage");
+    expect(ran.stdout).toContain("--json-schema");
+  });
+
+  test("prints the root help on stderr with no argument and exits 64", () => {
+    const ran = runHoldline([]);
+    expect(ran.code).toBe(64);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toContain("Usage: holdline");
+    expect(ran.stderr).toContain("--json-schema");
+  });
+
+  test.each([{ word: "frobnicate" }, { word: "--colour" }])(
+    "refuses $word with 64, naming it",
+    ({ word }) => {
+      const ran = runHoldline([word]);
+      expect(ran.code).toBe(64);
+      expect(ran.stdout).toBe("");
+      expect(ran.stderr).toContain(word);
+    },
+  );
+
+  test("writes one refused line on stderr for a refused call under --json", () => {
+    const ran = runHoldline(["frobnicate", "--json"]);
+    expect(ran.code).toBe(64);
+    expect(ran.stdout).toBe("");
+    const lines = ran.stderr.split("\n");
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toBe("");
+    expect(Schema.decodeUnknownSync(Refused)(JSON.parse(ran.stderr))).toStrictEqual({
+      kind: "refused",
+      source: "command",
+      path: ["frobnicate"],
+      exit: 64,
+    });
+  });
+
+  test("prints the catalogue for --json-schema and exits 0", () => {
+    const ran = runHoldline(["--json-schema"]);
+    expect(ran.code).toBe(0);
+    expect(ran.stderr).toBe("");
+    const catalogue = Schema.decodeUnknownSync(Catalogue)(JSON.parse(ran.stdout));
+    expect(catalogue.program).toBe("holdline");
+    expect(catalogue.version).toBe(version);
+    expect(catalogue.exits).toStrictEqual({ refused: 64, defect: 70 });
+    expect(new Set(Object.keys(catalogue.messages))).toStrictEqual(
+      new Set(["note", "written", "error", "refused", "defect"]),
+    );
+  });
+});
+
+/** A line of a stack trace, or of an error Node reports as uncaught. */
+const STACK_TRACE = /^\s*at |Error:/mu;
+
+describe("a reader that stops early", () => {
+  test("ends holdline --usage quietly when stdout is closed before it writes", async () => {
+    const child = spawn(process.execPath, ["--import", "tsx", MAIN, "--usage"], {
+      cwd: ROOT,
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: CALL_TIMEOUT_MS,
+    });
+    // Closed at once, long before tsx has started the program.
+    child.stdout.destroy();
+    let stderr = "";
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    await new Promise<void>((resolve) => {
+      child.once("close", () => {
+        resolve();
+      });
+    });
+    expect(stderr).not.toMatch(STACK_TRACE);
+    expect(child.exitCode).toBe(0);
+  });
+
+  test("gives head -1 the usage spec's first line, with no stack trace", () => {
+    const result = spawnSync(
+      "sh",
+      ["-c", '"$0" --import tsx "$1" --usage | head -1', process.execPath, MAIN],
+      { cwd: ROOT, encoding: "utf8", timeout: CALL_TIMEOUT_MS },
+    );
+    const [first] = committedUsageSpec().body.split("\n");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(`${first}\n`);
+    expect(result.stderr).not.toMatch(STACK_TRACE);
+  });
+});
 
 describe("the usage spec, holdline.usage.kdl", () => {
   test("is what holdline --usage prints, below its header", () => {

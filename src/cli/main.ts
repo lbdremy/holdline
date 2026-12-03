@@ -4,7 +4,13 @@
 // src/adapters/.
 import { Effect } from "effect";
 import { packageVersion } from "../adapters/packageVersion.js";
-import { endWith, processArguments, runningProcess, writeStderr } from "../adapters/stdout.js";
+import {
+  endQuietlyOnClosedStdout,
+  endWith,
+  processArguments,
+  runningProcess,
+  writeStderr,
+} from "../adapters/stdout.js";
 import { processIo, runner } from "../commands/commander/index.js";
 import { defineProgram, usageSpec } from "../commands/contract/index.js";
 import { answerUsage, usageFormatOf } from "./usage.js";
@@ -44,11 +50,20 @@ async function answer(args: readonly string[]): Promise<number> {
   }
   // The runner answers every other call: a refusal exits 64, a defect 70.
   try {
-    return await Effect.runPromise(runner.run(holdline, processIo(runningProcess())));
+    const io = processIo(runningProcess());
+    // No argument: the root help on stderr, refused. With no command declared, the runner would
+    // write the refusal's hint alone, so its `--help` answer is asked for and sent to stderr.
+    if (args.length === 0) {
+      await Effect.runPromise(runner.run(holdline, { ...io, argv: ["--help"], out: io.err }));
+      return holdline.exits.refused;
+    }
+    return await Effect.runPromise(runner.run(holdline, io));
   } catch (error) {
     await writeStderr(`defect: ${error instanceof Error ? error.message : String(error)}\n`);
     return holdline.exits.defect;
   }
 }
 
+// Before anything is written: a reader that stops early ends the call quietly, whoever writes.
+endQuietlyOnClosedStdout();
 endWith(await answer(processArguments()));
