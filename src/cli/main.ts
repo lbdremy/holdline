@@ -13,7 +13,7 @@ import {
 } from "../adapters/stdout.js";
 import { processIo, runner } from "../commands/commander/index.js";
 import { defineProgram, usageSpec } from "../commands/contract/index.js";
-import { answerUsage, usageFormatOf } from "./usage.js";
+import { answerUsage, usageAsked } from "./usage.js";
 
 /** holdline's program: its two exit codes and its `--usage` flags, with no command yet. */
 const holdline = defineProgram({
@@ -33,8 +33,6 @@ const holdline = defineProgram({
     formatDefault: "kdl",
     minUsageVersion: "1.0.0",
     groups: "plain",
-    // The entry answers `--usage` anywhere in the call, ahead of the runner.
-    global: true,
   },
   // Written after each refusal's text.
   refusalHint: "Run `holdline --help` for usage.",
@@ -43,10 +41,12 @@ const holdline = defineProgram({
 
 /** The code the call exits with, once its answer is written. */
 async function answer(args: readonly string[]): Promise<number> {
-  // `--usage` is answered before the runner reads the call: the usage spec of the program's
-  // definitions, or its JSON through the `usage` CLI.
-  if (args.includes("--usage")) {
-    return answerUsage(usageSpec(holdline), usageFormatOf(args));
+  // `--usage` alone, or with its format, is answered before the runner reads the call: the usage
+  // spec of the program's definitions, or its JSON through the `usage` CLI. The runner refuses any
+  // other call that names it.
+  const format = usageAsked(args);
+  if (format !== undefined) {
+    return answerUsage(usageSpec(holdline), format);
   }
   // The runner answers every other call: a refusal exits 64, a defect 70.
   try {
