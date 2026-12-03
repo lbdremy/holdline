@@ -1,14 +1,13 @@
 // The property harness: the one door every property of this spec goes through. It reads the
-// three variables PROPERTY_SEED, PROPERTY_PATH and PROPERTY_RUNS from the environment a test
-// hands it (none by default: holdline's code reads no `process.env`), checks a property with
-// fast-check under them, and on a failure answers the seed, the path, the shrunk counter-example
-// and how to replay it.
+// three environment variables (PROPERTY_SEED, PROPERTY_PATH, PROPERTY_RUNS), checks a property
+// with fast-check under them, and on a failure answers the seed, the path, the shrunk
+// counter-example and a replay line.
 import { isDeepStrictEqual } from "node:util";
 import * as fc from "fast-check";
 import { expect } from "vitest";
 
 /** Inputs a property is checked against when PROPERTY_RUNS is unset. */
-const DEFAULT_PROPERTY_RUNS = 100;
+export const DEFAULT_PROPERTY_RUNS = 100;
 
 // The seed every property runs from while PROPERTY_SEED is unset. Never change it casually:
 // a change moves every property to inputs nobody has looked at yet.
@@ -28,7 +27,7 @@ export interface PropertyParameters {
 }
 
 /** A PROPERTY_* variable holds a value the harness refuses. */
-class PropertyConfigError extends Error {
+export class PropertyConfigError extends Error {
   public constructor(message: string) {
     super(message);
     this.name = "PropertyConfigError";
@@ -55,7 +54,7 @@ export interface PropertyOptions {
 }
 
 /** Reads PROPERTY_SEED, PROPERTY_PATH and PROPERTY_RUNS from `env`. */
-const readPropertyParameters = (
+export const readPropertyParameters = (
   env: PropertyEnv,
   options: PropertyOptions = {},
 ): PropertyParameters => {
@@ -108,7 +107,7 @@ const readPropertyParameters = (
 };
 
 /** The line printed for a random seed, naming it; undefined for any other seed source. */
-const seedNotice = (parameters: PropertyParameters): string | undefined =>
+export const seedNotice = (parameters: PropertyParameters): string | undefined =>
   parameters.seedSource === "random"
     ? `Property seed ${parameters.seed} (PROPERTY_SEED=random); replay with PROPERTY_SEED=${parameters.seed}`
     : undefined;
@@ -158,10 +157,9 @@ const REGEXP_SYNTAX = /[.*+?^${}()|[\]\\]/g;
  */
 const testNamePattern = (name: string): string => `^${name.replaceAll(REGEXP_SYNTAX, "\\$&")}$`;
 
-/** How to replay the failure at `seed` and `path` of the test at `location`: hand the test's
- *  `checkProperty` that environment, then run the test alone. */
-const replayCommand = (seed: number, path: string, location: PropertyLocation): string =>
-  `checkProperty(…, { PROPERTY_SEED: "${seed}", PROPERTY_PATH: "${path}" }), then pnpm test ${location.file} -t ${shellQuote(testNamePattern(location.name))}`;
+/** The command line that replays the failure at `seed` and `path` of the test at `location`. */
+export const replayCommand = (seed: number, path: string, location: PropertyLocation): string =>
+  `PROPERTY_SEED=${seed} PROPERTY_PATH=${path} pnpm test ${location.file} -t ${shellQuote(testNamePattern(location.name))}`;
 
 const runWith = <T>(
   { seed, path, runs }: PropertyParameters,
@@ -194,6 +192,34 @@ const runWith = <T>(
   return { kind: "failed", seed, path: failedPath, counterexample, literal, replay, report };
 };
 
+/** Checks `predicate` over `arbitrary` under the parameters read from `options.env`. */
+export const runProperty = <T>(
+  arbitrary: fc.Arbitrary<T>,
+  predicate: (value: T) => boolean,
+  options: PropertyOptions & { readonly env: PropertyEnv; readonly location: PropertyLocation },
+): PropertyOutcome<T> =>
+  runWith(readPropertyParameters(options.env, options), arbitrary, predicate, options.location);
+
+/**
+ * The three variables as the shell that started the tests set them. Vitest hands a test the
+ * process's environment on `import.meta.env`; the compiler does not declare it there and the
+ * lint keeps `process.env` out of the code, so it is read here, as a value from outside, and only
+ * its strings are kept.
+ */
+const shellEnv = (): PropertyEnv => {
+  const env: unknown = Reflect.get(import.meta, "env");
+  const variable = (name: string): string | undefined => {
+    const value: unknown =
+      typeof env === "object" && env !== null ? Reflect.get(env, name) : undefined;
+    return typeof value === "string" ? value : undefined;
+  };
+  return {
+    PROPERTY_SEED: variable("PROPERTY_SEED"),
+    PROPERTY_PATH: variable("PROPERTY_PATH"),
+    PROPERTY_RUNS: variable("PROPERTY_RUNS"),
+  };
+};
+
 let noticePrinted = false;
 
 const locationFromVitest = (): PropertyLocation => {
@@ -212,7 +238,7 @@ const locationFromVitest = (): PropertyLocation => {
 export const checkProperty = <T>(
   arbitrary: fc.Arbitrary<T>,
   predicate: (value: T) => boolean,
-  env: PropertyEnv = {},
+  env: PropertyEnv = shellEnv(),
   options: PropertyOptions = {},
 ): void => {
   const parameters = readPropertyParameters(env, options);
@@ -228,5 +254,5 @@ export const checkProperty = <T>(
 
 /** The per-test timeout: the unit tier's 30 s at 100 runs, growing with PROPERTY_RUNS. */
 export const propertyTimeout = (
-  parameters: PropertyParameters = readPropertyParameters({}),
+  parameters: PropertyParameters = readPropertyParameters(shellEnv()),
 ): number => UNIT_TIMEOUT_MS * Math.max(1, Math.ceil(parameters.runs / 100));

@@ -21,10 +21,16 @@
 // parents and process groups, the moment, and the related lines of a ps snapshot the thread took
 // when it saw the ending. The sender is named when the platform reports it.
 //
+// BOUNDED_SPAWN_DIAG_LOG: when it names a file, every ending other than a normal exit (a bound
+// included) appends one JSON line to it: the diagnosis fields, the command line, the ending, the
+// vitest pool id and the test file. Unset, nothing is written. It is read from the environment
+// vitest hands a test (`import.meta.env`), so a call made outside vitest writes no log.
+//
 // The thread loads this file under node's type stripping: it imports only node: modules and uses
 // erasable TypeScript only. Keep it that way.
 import { execFileSync, spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
+import { appendFileSync } from "node:fs";
 import { constants as osConstants } from "node:os";
 import { basename, isAbsolute, join, relative, sep } from "node:path";
 import {
@@ -523,15 +529,20 @@ function boundedSpawn(
     );
   const foreign = (signal: string): string =>
     `ended by ${signal}, not by its bound (${boundMs} ms)`;
-  // A foreign-signal ending: its message ends with the diagnosis block.
-  const diagnosed = (lines: string): BoundedSpawnError =>
-    fail(lines, `\n${diagnosisBlock(diagnose(report))}`);
+  // A foreign-signal ending: logged, and its message ends with the diagnosis block.
+  const diagnosed = (lines: string): BoundedSpawnError => {
+    const diagnosis = diagnose(report);
+    logEnding(line, report, diagnosis);
+    return fail(lines, `\n${diagnosisBlock(diagnosis)}`);
+  };
 
   if (report.kind === "spawn-error") {
+    logEnding(line, report, diagnose(report));
     const cwd = options.cwd === undefined ? "" : ` (cwd ${options.cwd})`;
     throw fail(`could not start: ${report.error ?? "unknown error"}${cwd}`);
   }
   if (report.kind === "bound") {
+    logEnding(line, report, diagnose(report));
     throw fail(`reached its bound (${boundMs} ms) and was ended by it\n  ${groupEnding(report)}`);
   }
   if (report.kind === "signal") {
@@ -643,6 +654,41 @@ function diagnosisBlock(d: Diagnosis): string {
     "    ps (pid ppid pgid stat lstart command), the worker, its ancestors, its group and the child's group:",
     ...d.related.map((row) => `      ${row}`),
   ].join("\n");
+}
+
+// One JSON line per non-normal ending, when BOUNDED_SPAWN_DIAG_LOG names a file.
+function logEnding(line: string, report: EndingReport, diagnosis: Diagnosis): void {
+  const path = testEnvironment("BOUNDED_SPAWN_DIAG_LOG");
+  if (path === undefined || path === "") return;
+  // vitest keeps the running file on its worker state; read it without importing vitest.
+  const state: unknown = Reflect.get(globalThis, "__vitest_worker__");
+  const file: unknown =
+    typeof state === "object" && state !== null ? Reflect.get(state, "filepath") : null;
+  try {
+    appendFileSync(
+      path,
+      `${JSON.stringify({
+        ending: report.kind,
+        signal: report.signal,
+        status: report.status,
+        command: line,
+        ...diagnosis,
+        vitestPoolId: testEnvironment("VITEST_POOL_ID") ?? null,
+        testFile: typeof file === "string" ? file : null,
+      })}\n`,
+    );
+  } catch {
+    // a log that cannot be written must not hide the ending itself
+  }
+}
+
+// A variable of the environment vitest hands a test on `import.meta.env`, which the compiler does
+// not declare: read as a value from outside, a string or nothing. Outside vitest, nothing.
+function testEnvironment(name: string): string | undefined {
+  const env: unknown = Reflect.get(import.meta, "env");
+  const value: unknown =
+    typeof env === "object" && env !== null ? Reflect.get(env, name) : undefined;
+  return typeof value === "string" ? value : undefined;
 }
 
 function definedEnv(env: NodeJS.ProcessEnv): Record<string, string> {

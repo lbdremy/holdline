@@ -63,3 +63,7 @@ export {
 export { OPTION_HELP, usageSpec } from "./usage.js";
 export type { JsonSchema, RefusalSource } from "./messages.js";
 export { encodedText, messages } from "./messages.js";
+// The refusal annotations a command's schema sets its own refusal texts with, and the path
+// notation a program renders a refusal's path in: the refusal walk under ../refusal/ reads them.
+export { refusalLabel, refusalMessage, refusalOverride } from "../refusal/adapter.js";
+export { refusalPath } from "../refusal/render.js";
