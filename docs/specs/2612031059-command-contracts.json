@@ -292,7 +292,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-lint",
       "question": "Which Oxlint rules the copy answers to",
@@ -314,7 +315,30 @@
         }
       ],
       "recommendation": "phax-rules",
-      "rationale": "The copy is meant to leave; holding it to the rules it was proved under keeps the swap a one-line change, and the one rule the guardrails settled as non-negotiable, no way out of the type checker, still holds everywhere."
+      "rationale": "The copy is meant to leave; holding it to the rules it was proved under keeps the swap a one-line change, and the one rule the guardrails settled as non-negotiable, no way out of the type checker, still holds everywhere.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "phax-rules",
+        "abandoned": [
+          "strictest",
+          "phax-rules-whole"
+        ],
+        "why": "The copy is meant to leave; holding it to the rules it was proved under keeps the swap a one-line change, and the one rule the guardrails settled as non-negotiable, no way out of the type checker, still holds everywhere.",
+        "advocate": "The strongest case for strictest: holdline starts every check at its strictest and carries no debt, and this code is what every command runs through, so an override over 9,800 lines is the very loosening the guardrails exist to prevent.",
+        "principles": [
+          "S1",
+          "C1",
+          "C2"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-03T11:01:10.128Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-copy",
@@ -332,7 +356,29 @@
         }
       ],
       "recommendation": "copy-whole",
-      "rationale": "The copy exists to be replaced by an import; changed only in its names, the swap is one line and the conformance suite proves the copy as it is."
+      "rationale": "The copy exists to be replaced by an import; changed only in its names, the swap is one line and the conformance suite proves the copy as it is.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "copy-whole",
+        "abandoned": [
+          "copy-trimmed"
+        ],
+        "why": "The copy exists to be replaced by an import; changed only in its names, the swap is one line and the conformance suite proves the copy as it is.",
+        "advocate": "The strongest case for copy-trimmed: unused guard, preflight and notice hooks are dead code in a tool that itself polices dead code, and trimming them avoids declaring the library's door as a Knip entry to let their exports pass.",
+        "principles": [
+          "S1",
+          "C1",
+          "S4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-03T11:01:10.128Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-json",
@@ -350,7 +396,28 @@
         }
       ],
       "recommendation": "on-request",
-      "rationale": "The library holds this convention and its suite proves it; an agent that already drives phax passes `--json` the same way."
+      "rationale": "The library holds this convention and its suite proves it; an agent that already drives phax passes `--json` the same way.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "on-request",
+        "abandoned": [
+          "by-default"
+        ],
+        "why": "The library holds this convention and its suite proves it; an agent that already drives phax passes `--json` the same way.",
+        "advocate": "The strongest case for by-default: holdline is called by agents and CI more than by people, so the main caller should get the shortest call and never fail by forgetting a flag.",
+        "principles": [
+          "S1",
+          "C1"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-03T11:01:10.128Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-readme",
@@ -368,10 +435,30 @@
         }
       ],
       "recommendation": "with-release",
-      "rationale": "There is no command to summarise before the adapters, and the README is `npm-release`'s."
+      "rationale": "There is no command to summarise before the adapters, and the README is `npm-release`'s.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "with-release",
+        "abandoned": [
+          "now"
+        ],
+        "why": "There is no command to summarise before the adapters, and the README is `npm-release`'s.",
+        "advocate": "The strongest case for now: a generated summary held fresh by a test from the first command means it is never added late or written by hand, and readers of the repository get an entry point before the release.",
+        "principles": [
+          "S1",
+          "S4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-03T11:01:10.128Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "Settled by the brief: a copy in a folder of its own, its conformance suite with it, changed only where holdline needs it; `effect` and `commander` as runtime dependencies; the comments name no other project; the usage spec, the reference and the README's summary generated, never written by hand, each held fresh by a test.",
