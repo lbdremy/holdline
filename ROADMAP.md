@@ -66,6 +66,11 @@ maintainer, 2026-12-03). The rules of the queue:
       when the baseline grew against the base branch: a new entry, a higher count, `debt` relabelled as an
       exception. An agent may then prune in the same change. Open: which base, no base, renamed files.
 
+- [ ] **`prune-from-base`** — `docs/briefs/prune-from-base.md` (2026-12-03), spec. `prune --from <rev>`
+      starts from the baseline committed at that revision (by default `HEAD`) and rewrites the file with
+      authority, whatever it held on disk. Raised by phax's `gate-tolerances`. Open: the flag's form, no file
+      at the revision, whether `check` needs it beside `shrink-against-base`.
+
 ### Then — the first release
 
 - [ ] **`npm-release`** — `docs/briefs/npm-release.md` (2026-12-02), spec. `holdline` on npm, compiled
