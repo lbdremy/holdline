@@ -25,6 +25,7 @@
     "agentCommands": [
       "git show refs/sources/phax",
       "git ls-tree refs/sources/phax",
+      "git show refs/attempts/command-contracts-2",
       "pnpm gen:usage-spec",
       "pnpm gen:reference"
     ]

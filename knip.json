@@ -4,14 +4,10 @@
   // `knip --production` reads them. The `holdline/schemas` door joins when its code lands. Knip
   // runs in both modes; until holdline holds itself, any finding fails.
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  // The command line's entry, and the command library's two doors, whose exports a copy keeps
-  // whole (spec command-contracts, q-copy). The conformance suite serves the tests only, so the
-  // production run leaves it out.
-  "entry": [
-    "src/cli/main.ts!",
-    "src/commands/contract/index.ts!",
-    "src/commands/commander/index.ts!"
-  ],
+  // The command library's two doors, whose exports a copy keeps whole (spec command-contracts,
+  // q-copy); the command line's entry is package.json's bin, which knip maps to its source. The
+  // conformance suite serves the tests only, so the production run leaves it out.
+  "entry": ["src/commands/contract/index.ts!", "src/commands/commander/index.ts!"],
   "project": [
     "*.ts",
     "src/**/*.ts!",
