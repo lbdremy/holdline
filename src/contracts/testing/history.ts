@@ -1,16 +1,20 @@
 // The history lock, history.lock.json: for each format, the digest of the source of every shape at a
 // released stamp. A release records the digests; from then on a released shape is never edited, and
 // a change takes a new stamp. The check reads no file: its caller gives it each frozen module's
-// source and shape.
+// source and exports.
 //
-// The digest pins one module's text. It sees neither what that module imports, so a frozen module
-// imports only `effect`, nor the upgrade from its shape, which the format's definition holds and
-// which follows the current shape.
+// The digest pins one module's text, so a released shape is pinned by its source, not by a JSON
+// Schema derived from it: Effect leaves out of a JSON Schema every filter that has no JSON Schema
+// form, and every decoding transformation. The check therefore holds the format's definition to the
+// very values its frozen modules export: the current shape at a locked stamp, each frozen shape, and
+// each upgrade, which the module of the stamp it reads into exports beside its shape. The digest
+// sees nothing a module imports, so a frozen module imports only `effect`, the unknown marker and
+// the type of the frozen shape it upgrades from, which its own module pins.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { Predicate, Result, Schema } from "effect";
+import { compareStamps } from "../stamp.js";
 
 const Lock = Schema.Struct({
   formats: Schema.Record(
@@ -49,7 +53,11 @@ interface Written {
   readonly kind: "written";
   readonly stamp: string;
   readonly shape: unknown;
-  readonly frozen: readonly { readonly stamp: string }[];
+  readonly frozen: readonly {
+    readonly stamp: string;
+    readonly shape: unknown;
+    readonly upgrade: unknown;
+  }[];
 }
 
 /** What the check needs of a registry: its formats, by name. */
@@ -57,11 +65,12 @@ interface Registry {
   readonly parse: Readonly<Record<string, Written | { readonly kind: "read" }>>;
 }
 
-/** The module that holds the shape of a (format, stamp): its source text and the shape it exports,
- *  each `undefined` when there is none. */
+/** The module that holds the shape of a (format, stamp): its source text, the shape it exports and
+ *  the upgrade it exports from the stamp before, each `undefined` when there is none. */
 interface FrozenModules {
   readonly sourceOf: (format: string, stamp: string) => string | undefined;
   readonly shapeOf: (format: string, stamp: string) => unknown;
+  readonly upgradeOf: (format: string, stamp: string) => unknown;
 }
 
 interface Failure {
@@ -82,14 +91,9 @@ function writtenFormats(registry: Registry): ReadonlyMap<string, Written> {
   );
 }
 
-/** What a shape's documents may hold, as the JSON Schema derived the way a written format's is. */
-function derived(shape: unknown): unknown {
-  return Schema.isSchema(shape)
-    ? Schema.toJsonSchemaDocument(shape, { onExcessProperty: "error" })
-    : undefined;
-}
-
-/** Why the locked (format, stamp) no longer holds, or `null` when it does. */
+/** Why the locked (format, stamp) no longer holds, or `null` when it does. Its module's source must
+ *  have the locked digest, and the shape the format reads at that stamp must be the module's export
+ *  itself: two shapes that derive one JSON Schema may still decode differently. */
 function broken(
   written: Written | undefined,
   locked: { readonly format: string; readonly stamp: string; readonly digest: string },
@@ -99,8 +103,11 @@ function broken(
   if (written === undefined) {
     return "the lock records it, but there is no such written format";
   }
-  const current = written.stamp === stamp;
-  if (!current && !written.frozen.some((older) => older.stamp === stamp)) {
+  const read =
+    written.stamp === stamp
+      ? written.shape
+      : written.frozen.find((older) => older.stamp === stamp)?.shape;
+  if (read === undefined) {
     return "the lock records it, but the format no longer reads that stamp";
   }
   const source = modules.sourceOf(format, stamp);
@@ -110,20 +117,56 @@ function broken(
   if (digestOf(source) !== digest) {
     return "the frozen shape differs from its locked digest";
   }
-  if (!current) {
-    return null;
-  }
-  const shape = modules.shapeOf(format, stamp);
-  if (shape === undefined) {
+  const exported = modules.shapeOf(format, stamp);
+  if (exported === undefined) {
     return "its frozen module does not export exactly one schema";
   }
-  return isDeepStrictEqual(derived(written.shape), derived(shape))
-    ? null
-    : "the current shape differs from the one frozen at this stamp; a change takes a new stamp";
+  if (read === exported) {
+    return null;
+  }
+  return written.stamp === stamp
+    ? "the current shape must be the one its frozen module exports; a change takes a new stamp"
+    : "the frozen shape must be the one its frozen module exports";
 }
 
-/** The failures of `registry` against `lock`: every locked shape that is gone or was edited, every
- *  current shape that left the one released at its stamp, and every frozen shape not locked. */
+/** The stamp of `written` right after `stamp`: the lowest of its stamps above it. */
+function nextStamp(written: Written, stamp: string): string | undefined {
+  const above = [written.stamp, ...written.frozen.map((older) => older.stamp)].filter(
+    (other) => compareStamps(other, stamp) > 0,
+  );
+  return above.find((candidate) => above.every((other) => compareStamps(candidate, other) <= 0));
+}
+
+/** The frozen shapes of `written` whose upgrade is not the one the module of the next stamp
+ *  exports, once that stamp is locked. An upgrade reads into the shape of the next stamp, the
+ *  current one while a format has a single frozen shape. A format's second change makes the upgrade
+ *  of its oldest shape a chain through the next stamps' upgrades; the kit does not compose one yet,
+ *  and an upgrade composed in the definition fails here, since it is no module's export. */
+function strayUpgrades(
+  [format, written]: readonly [string, Written],
+  lock: HistoryLock,
+  modules: FrozenModules,
+): readonly Failure[] {
+  return written.frozen.flatMap(({ stamp, upgrade }) => {
+    const next = nextStamp(written, stamp);
+    if (next === undefined || lock.formats[format]?.[next] === undefined) {
+      return [];
+    }
+    return upgrade === modules.upgradeOf(format, next)
+      ? []
+      : [
+          failure(
+            format,
+            stamp,
+            `its upgrade must be the one the frozen module of ${next} exports`,
+          ),
+        ];
+  });
+}
+
+/** The failures of `registry` against `lock`: every locked shape that is gone, was edited, or is not
+ *  the one its frozen module exports, every upgrade not taken from the frozen module of the stamp
+ *  it reads into, and every frozen shape not locked. */
 export function checkHistory({
   registry,
   lock,
@@ -139,28 +182,36 @@ export function checkHistory({
       return why === null ? [] : [failure(format, stamp, why)];
     }),
   );
+  const upgrades = [...written].flatMap((entry) => strayUpgrades(entry, lock, modules));
   const unlocked = [...written].flatMap(([format, { frozen }]) =>
     frozen
       .filter(({ stamp }) => lock.formats[format]?.[stamp] === undefined)
       .map(({ stamp }) => failure(format, stamp, "the frozen shape is missing from the lock")),
   );
-  return [...locked, ...unlocked];
+  return [...locked, ...upgrades, ...unlocked];
 }
 
 // The convention: the shape of <format> released at <X.Y.Z> is frozen in
-// src/contracts/frozen/<format>/v<X.Y.Z>.ts, a module whose only schema export is that shape. The
-// folder is the format's name as is and the stamp keeps its dots, so no two (format, stamp) share a
-// path (0.1.0 and 0.10.0 do not collide).
+// src/contracts/frozen/<format>/v<X.Y.Z>.ts, a module whose only schema export is that shape and
+// which, unless X.Y.Z is the format's first stamp, exports as `upgrade` the function that reads a
+// value of the stamp before into it. The folder is the format's name as is and the stamp keeps its
+// dots, so no two (format, stamp) share a path (0.1.0 and 0.10.0 do not collide).
 export function frozenModulePath(format: string, stamp: string): string {
   return `src/contracts/frozen/${format}/v${stamp}.ts`;
 }
 
-/** The one schema the module at `file` exports, or `undefined`. */
-async function exportedShape(file: string): Promise<unknown> {
+/** What the module at `file` exports: its one schema and its `upgrade`, each `undefined` when there
+ *  is none. */
+async function exportsOf(
+  file: string,
+): Promise<{ readonly shape: unknown; readonly upgrade: unknown }> {
   const loaded: unknown = await import(file);
   const exported: readonly unknown[] = Predicate.isObject(loaded) ? Object.values(loaded) : [];
   const shapes = exported.filter((value) => Schema.isSchema(value));
-  return shapes.length === 1 ? shapes[0] : undefined;
+  return {
+    shape: shapes.length === 1 ? shapes[0] : undefined,
+    upgrade: Predicate.hasProperty(loaded, "upgrade") ? loaded.upgrade : undefined,
+  };
 }
 
 /** The frozen modules of the repository at `root`, by the convention, for every stamp `lock`
@@ -171,14 +222,15 @@ export async function repositoryModules(root: string, lock: HistoryLock): Promis
   const files = Object.entries(lock.formats)
     .flatMap(([format, stamps]) => Object.keys(stamps).map((stamp) => fileOf(format, stamp)))
     .filter((file) => existsSync(file));
-  const shapes = new Map(
-    await Promise.all(files.map(async (file) => [file, await exportedShape(file)] as const)),
+  const loaded = new Map(
+    await Promise.all(files.map(async (file) => [file, await exportsOf(file)] as const)),
   );
   return {
     sourceOf: (format, stamp): string | undefined => {
       const file = fileOf(format, stamp);
       return existsSync(file) ? readFileSync(file, "utf8") : undefined;
     },
-    shapeOf: (format, stamp): unknown => shapes.get(fileOf(format, stamp)),
+    shapeOf: (format, stamp): unknown => loaded.get(fileOf(format, stamp))?.shape,
+    upgradeOf: (format, stamp): unknown => loaded.get(fileOf(format, stamp))?.upgrade,
   };
 }

@@ -20,8 +20,10 @@ export function isUnknownFact(value: unknown): value is UnknownFact {
 export type Shape<T> = Schema.ConstraintCodec<T, unknown>;
 
 /** A frozen shape as its format's definition names it: the stamp it was released at, its shape
- *  (the schema of its frozen module), and the upgrade from its value to the current shape's, which
- *  puts the unknown marker on each fact the frozen shape did not carry. */
+ *  (the schema its frozen module exports), and the upgrade from its value to the current shape's,
+ *  which puts the unknown marker on each fact the frozen shape did not carry. The upgrade is the one
+ *  the module of the next stamp exports, beside the shape it reads into, so that the history lock
+ *  pins it with that module once the next stamp is released. */
 export interface FrozenDefinition<F extends Shape<unknown>, U> {
   readonly stamp: string;
   readonly shape: F;
@@ -29,9 +31,12 @@ export interface FrozenDefinition<F extends Shape<unknown>, U> {
 }
 
 /** A frozen shape bound to its upgrade: `decode` reads a document's body in the frozen shape and
- *  upgrades it. The shape itself stays in its frozen module, which the history lock pins. */
+ *  upgrades it. `shape` and `upgrade` are the definition's, kept for the history lock's check, which
+ *  holds each to the one its module exports. */
 export interface FrozenShape<U> {
   readonly stamp: string;
+  readonly shape: unknown;
+  readonly upgrade: (value: never) => U;
   readonly decode: (body: unknown) => Result.Result<U, Schema.SchemaError>;
 }
 

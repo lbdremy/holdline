@@ -5,8 +5,14 @@ import { Result, Schema } from "effect";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { defineFormats } from "./formats.js";
 import { holdline } from "./holdline.js";
-import { fixtures } from "./testing/fixtureFormats.js";
-import { FixtureRenamedV010 } from "./testing/frozenRenamed.js";
+import { FixtureRenamed, fixtures, upgradeRenamed } from "./testing/fixtureFormats.js";
+import {
+  CURRENT_RENAMED_FILE,
+  FIXTURE_LOCK,
+  FROZEN_RENAMED_FILE,
+  fixtureFailures,
+  fixtureModules,
+} from "./testing/fixtureModules.js";
 import {
   checkHistory,
   digestOf,
@@ -18,49 +24,13 @@ import {
 
 const ROOT = path.join(import.meta.dirname, "../..");
 
-const FROZEN_RENAMED = path.join(import.meta.dirname, "testing/frozenRenamed.ts");
-
-const FROZEN_FILES: Readonly<Record<string, string>> = {
-  "fixture-renamed 0.1.0": FROZEN_RENAMED,
-  "fixture-added 0.1.0": path.join(import.meta.dirname, "testing/frozenAdded.ts"),
-};
-
-/** The source of the fixtures' frozen module of a (format, stamp). */
-function fixtureSource(format: string, stamp: string): string | undefined {
-  const file = FROZEN_FILES[`${format} ${stamp}`];
-  return file === undefined ? undefined : readFileSync(file, "utf8");
-}
-
-/** The digest of the fixtures' frozen module of `format` at 0.1.0. */
-function fixtureDigest(format: string): string {
-  return digestOf(fixtureSource(format, "0.1.0") ?? "");
-}
-
 const NO_SHAPE = (): undefined => undefined;
-
-/** A lock that records both frozen fixture shapes. */
-const FIXTURE_LOCK = {
-  formats: {
-    "fixture-renamed": { "0.1.0": fixtureDigest("fixture-renamed") },
-    "fixture-added": { "0.1.0": fixtureDigest("fixture-added") },
-  },
-};
 
 const EMPTY_LOCK = { formats: {} };
 
-/** The messages of the fixtures' failures against `lock`. */
-function fixtureFailures(
-  lock: Parameters<typeof checkHistory>[0]["lock"],
-  sourceOf = fixtureSource,
-): readonly string[] {
-  return checkHistory({ registry: fixtures, lock, sourceOf, shapeOf: NO_SHAPE }).map(
-    ({ message }) => message,
-  );
-}
-
 /** The fixtures' sources, with a field added to the text of `fixture-renamed`'s module. */
 function editedSource(format: string, stamp: string): string | undefined {
-  const source = fixtureSource(format, stamp);
+  const source = fixtureModules.sourceOf(format, stamp);
   return format === "fixture-renamed"
     ? source?.replace("path:", "extra: Schema.String, path:")
     : source;
@@ -109,7 +79,7 @@ describe("a released shape cannot be edited", () => {
   });
 
   test("an edited locked shape fails, naming its format and stamp", () => {
-    expect(fixtureFailures(FIXTURE_LOCK, editedSource)).toStrictEqual([
+    expect(fixtureFailures(FIXTURE_LOCK, { sourceOf: editedSource })).toStrictEqual([
       "fixture-renamed 0.1.0: the frozen shape differs from its locked digest.",
     ]);
   });
@@ -122,7 +92,7 @@ describe("a released shape cannot be edited", () => {
   });
 
   test("a locked shape whose module is gone fails", () => {
-    expect(fixtureFailures(FIXTURE_LOCK, NO_SHAPE)).toStrictEqual([
+    expect(fixtureFailures(FIXTURE_LOCK, { sourceOf: NO_SHAPE })).toStrictEqual([
       "fixture-renamed 0.1.0: the lock records it, but its frozen module is missing.",
       "fixture-added 0.1.0: the lock records it, but its frozen module is missing.",
     ]);
@@ -156,47 +126,6 @@ describe("a released shape cannot be edited", () => {
   });
 });
 
-describe("the current shape at a locked stamp", () => {
-  const SOURCE = "the frozen module's source";
-  const lock = {
-    formats: {
-      ...FIXTURE_LOCK.formats,
-      "fixture-renamed": {
-        ...FIXTURE_LOCK.formats["fixture-renamed"],
-        "0.3.0": digestOf(SOURCE),
-      },
-    },
-  };
-
-  const sourceOf = (format: string, stamp: string): string | undefined =>
-    stamp === "0.3.0" ? SOURCE : fixtureSource(format, stamp);
-
-  /** The failures when `shapeOf` gives the shape of the module frozen at 0.3.0. */
-  const against = (shapeOf: () => unknown): readonly string[] =>
-    checkHistory({ registry: fixtures, lock, sourceOf, shapeOf }).map(({ message }) => message);
-
-  test("passes when it is the shape frozen at that stamp, written apart", () => {
-    const same = Schema.Struct({
-      entries: Schema.Array(
-        Schema.Struct({ file: Schema.String, count: Schema.Number, reason: Schema.String }),
-      ),
-    });
-    expect(against(() => same)).toStrictEqual([]);
-  });
-
-  test("fails when it changed since, naming the format and the stamp", () => {
-    expect(against(() => FixtureRenamedV010)).toStrictEqual([
-      "fixture-renamed 0.3.0: the current shape differs from the one frozen at this stamp; a change takes a new stamp.",
-    ]);
-  });
-
-  test("fails when the frozen module exports no single schema", () => {
-    expect(against(NO_SHAPE)).toStrictEqual([
-      "fixture-renamed 0.3.0: its frozen module does not export exactly one schema.",
-    ]);
-  });
-});
-
 describe("before the first release, shapes change in place", () => {
   /** A registry of one written format at 0.1.0, with no frozen shape. */
   const unreleased = (keys: readonly string[]): Parameters<typeof checkHistory>[0] => ({
@@ -215,6 +144,7 @@ describe("before the first release, shapes change in place", () => {
     lock: EMPTY_LOCK,
     sourceOf: NO_SHAPE,
     shapeOf: NO_SHAPE,
+    upgradeOf: NO_SHAPE,
   });
 
   test.each([
@@ -233,10 +163,10 @@ describe("before the first release, shapes change in place", () => {
 });
 
 describe("the digest of a frozen module", () => {
-  const source = readFileSync(FROZEN_RENAMED, "utf8");
+  const source = readFileSync(FROZEN_RENAMED_FILE, "utf8");
 
   test("is the same for the same text, and differs when one character does", () => {
-    expect(digestOf(readFileSync(FROZEN_RENAMED, "utf8"))).toBe(digestOf(source));
+    expect(digestOf(readFileSync(FROZEN_RENAMED_FILE, "utf8"))).toBe(digestOf(source));
     expect(digestOf(source.replace("path", "pith"))).not.toBe(digestOf(source));
     expect(digestOf(`${source} `)).not.toBe(digestOf(source));
   });
@@ -261,7 +191,7 @@ describe("the lock's decoder", () => {
 describe("the frozen modules of the repository", () => {
   const root = mkdtempSync(path.join(tmpdir(), "holdline-history-"));
   const module = path.join(root, frozenModulePath("released", "0.1.0"));
-  const text = `export { FixtureRenamedV010 } from ${JSON.stringify(FROZEN_RENAMED)};\n`;
+  const text = `export { FixtureRenamed, upgrade } from ${JSON.stringify(CURRENT_RENAMED_FILE)};\n`;
 
   beforeAll(() => {
     mkdirSync(path.dirname(module), { recursive: true });
@@ -281,14 +211,16 @@ describe("the frozen modules of the repository", () => {
     );
   });
 
-  test("give the source and the shape of a locked stamp, and nothing where no module is", async () => {
+  test("give the source, the shape and the upgrade of a locked stamp, and nothing where no module is", async () => {
     const lock = {
       formats: { released: { "0.1.0": digestOf(text), "0.2.0": digestOf(text) } },
     };
     const modules = await repositoryModules(root, lock);
     expect(modules.sourceOf("released", "0.1.0")).toBe(text);
-    expect(modules.shapeOf("released", "0.1.0")).toBe(FixtureRenamedV010);
+    expect(modules.shapeOf("released", "0.1.0")).toBe(FixtureRenamed);
+    expect(modules.upgradeOf("released", "0.1.0")).toBe(upgradeRenamed);
     expect(modules.sourceOf("released", "0.2.0")).toBeUndefined();
     expect(modules.shapeOf("released", "0.2.0")).toBeUndefined();
+    expect(modules.upgradeOf("released", "0.2.0")).toBeUndefined();
   });
 });

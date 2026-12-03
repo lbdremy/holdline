@@ -111,11 +111,9 @@ const formatKit: FormatKit = {
     });
   },
   frozen: (definition) => {
-    const decode = Schema.decodeUnknownResult(definition.shape, WRITTEN);
-    return {
-      stamp: definition.stamp,
-      decode: (body) => Result.map(decode(body), definition.upgrade),
-    };
+    const { stamp, shape, upgrade } = definition;
+    const decode = Schema.decodeUnknownResult(shape, WRITTEN);
+    return { stamp, shape, upgrade, decode: (body) => Result.map(decode(body), upgrade) };
   },
 };
 
