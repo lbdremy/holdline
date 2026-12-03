@@ -1,5 +1,5 @@
 {
   "$schema": "https://docs.steme.dev/schemas/workspace/0.1.0.json",
   "units": ["."],
-  "exclude": ["node_modules/**", "dist/**", "coverage/**", "reports/**", ".claude/**"]
+  "exclude": ["node_modules/**", "dist/**", "coverage/**", "reports/**", ".claude/**", "docs/**"]
 }

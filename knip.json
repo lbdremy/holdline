@@ -16,6 +16,7 @@
     "*.ts",
     "src/**/*.ts!",
     "!src/**/*.test.ts!",
+    "!src/**/testing/**!",
     "!src/commands/contract/conformance/**!",
     "!src/commands/contract/conformanceReport.ts!"
   ],
