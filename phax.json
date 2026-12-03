@@ -37,6 +37,14 @@
     "compliance": { "enabled": true },
     "code": { "enabled": true }
   },
+  "records": {
+    "transcript": true,
+    "destination": {
+      "kind": "repo",
+      "remote": "git@github.com:lbdremy/holdline-records.git"
+    },
+    "autoPush": true
+  },
   "gateProfiles": {
     "standard": [
       { "command": "pnpm format", "surface": "local", "firing": "every-phase" },
