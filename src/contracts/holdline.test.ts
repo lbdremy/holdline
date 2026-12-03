@@ -17,7 +17,7 @@ function stampGrammar(format: string): RegExp {
 /** The written formats among `formats`, each with its stamp URL. */
 function written(
   formats: readonly FormatDescriptor[],
-): readonly { readonly name: string; readonly stamp: string; readonly url: string }[] {
+): readonly { readonly name: string; readonly url: string }[] {
   return formats.flatMap((format) => (format.kind === "written" ? [format] : []));
 }
 
@@ -28,10 +28,10 @@ describe("the holdline/schemas door", () => {
     expect(Object.keys(door.parse)).toStrictEqual(Object.keys(holdline.parse));
   });
 
-  test("stamps every written format at 0.1.0 with its own name, before the first release", () => {
+  // The 0.1.0 stamp of an unreleased format depends on the history lock: history.test.ts holds it.
+  test("stamps every written format with its own name", () => {
     for (const format of written(door.formats)) {
       expect(format.url).toMatch(stampGrammar(format.name));
-      expect(format.stamp).toBe("0.1.0");
     }
   });
 
