@@ -1,6 +1,6 @@
 // The library's own `any`s, kept: commands and groups of any services are taken together, and
-// their services inferred (`Services`), which no `unknown` admits under their variance.
-/* oxlint-disable typescript/no-explicit-any */
+// their services inferred (`Services`), which no `unknown` admits under their variance. The
+// exception is the maintainer's, in .oxlintrc.json.
 import { Data } from "effect";
 import * as Schema from "effect/Schema";
 import type { Effect } from "effect";
