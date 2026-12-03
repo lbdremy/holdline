@@ -7,7 +7,7 @@
     "adapters": "src/adapters/**",
     "commands": "src/commands/**",
     "cli": "src/cli/**",
-    "tests": "src/**/*.test.ts",
+    "tests": ["src/**/*.test.ts", "src/**/testing/**/*.ts"],
     "tooling": ["*.ts", "*.json", ".github/**", "standard/**"]
   },
   "concepts": {
