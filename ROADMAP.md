@@ -76,6 +76,15 @@ maintainer, 2026-12-03). The rules of the queue:
 
 ### Later
 
+- [ ] **The copy's remaining hidden assertions** — from the code review of the `command-contracts` run (F2, deferred
+      2026-12-03). Overloads whose implementation is looser than their signature, which the compiler does not check
+      and Oxlint cannot see: `requiredOf` in `src/commands/contract/define.ts` (it cannot be written without an escape
+      unless the library's `Binding`/`Source` types change), and the same pattern in the test helpers
+      (`withoutServices` in `src/commands/commander/testing/memoryIo.ts`, `runPastTypes`, `failWith`,
+      `failingPastTypes` in the commander tests, `asProcess` in `processIo.test.ts`). To retype when the library is
+      imported from phax, or retyped in holdline; until then they are named here, like the `any`s `.oxlintrc.json`
+      names for `command.ts` and `define.ts`.
+
 - [ ] **Strictest configurations, written by holdline** — to brief (the maintainer, 2026-12-02). Commands that write
       the strictest `tsconfig.json`, Oxlint configuration and the other tools' configurations, so that the baseline
       laid on top holds every finding and is not strong only because the rules are few. The Oxlint configuration
