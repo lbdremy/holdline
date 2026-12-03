@@ -7,9 +7,26 @@ completes-spec: true
 
 holdline gets a command line before it has a command. phax's command library (phax `a5bbcf4`: `src/cli/commandLibrary/` and the refusal schemas it imports, `src/schemas/refusal/`) is copied whole into the `commands` scope under `src/commands/`, with its conformance suite and its tests beside it. It changes only in its names and in the fixes holdline's checks ask for. A `holdline` program with no command is declared on it in `src/cli/main.ts`. The program answers `--version`, `--help`, `--json-schema` and `--usage`, refuses an unknown call with 64 and a defect with 70, and generates `holdline.usage.kdl` and `docs/cli/reference.md`, which a test keeps fresh.
 
-There are two phases. phase-01 lands everything the protected Knip configuration expects at once: the library's two doors, the program's entry `src/cli/main.ts`, and a package script that calls the `usage` binary. Knip treats its configuration hints as errors, so an entry that matches no file, or an `ignoreBinaries` item nothing uses, fails the gate until all three exist. phase-02 proves the program's surface end to end and makes a closed stdout end quietly (spec §5.12).
+There are two phases. phase-01 lands everything the protected Knip configuration expects at once: the library's two doors, building, the program's entry `src/cli/main.ts`, and a package script that calls the `usage` binary. Knip treats its configuration hints as errors, so an entry that matches no file, or an `ignoreBinaries` item nothing uses, fails the gate until all three exist. phase-02 proves the program's surface end to end and makes a closed stdout end quietly (spec §5.12).
 
-phax `a5bbcf4` is in holdline's own git object store as the local ref `refs/sources/phax`, which is never pushed. Every phase worktree shares that object store, so a session reaches phax without leaving its worktree. The only way to reach phax is through the granted git commands: `git ls-tree -r --name-only refs/sources/phax <path>` lists phax's files, `git show refs/sources/phax:<path>` reads one, `git checkout refs/sources/phax -- <path>…` writes phax's files byte for byte at their phax paths, and `git mv` moves them to their holdline paths. No session reads anything outside the repository. The phax paths to read are: the library `src/cli/commandLibrary/`; the refusal schemas `src/schemas/refusal/`; the library's tests `tests/unit/commandLibrary/`, `tests/unit/property/argvInputs.test.ts` and `tests/unit/property/cliArguments.property.test.ts`; the generators `scripts/generate-usage-spec.ts` and `scripts/docs-cli.ts`; and the usage flag handler `src/cli/commands/usage.ts`. This plan could not list the library's files one by one, so phase-01's planned files name only the doors and the files the spec and the configuration name. The other copied files are expected deviations, and the phase lists them in its handoff.
+The maintainer made the copy before the run, in commit `962e7b9` on the run's base branch. It is phax `a5bbcf4` copied byte for byte, with not one byte changed:
+- `src/cli/commandLibrary/contract/` → `src/commands/contract/`. This holds the door `src/commands/contract/index.ts`, the conformance suite in `src/commands/contract/conformance/` and `src/commands/contract/conformanceReport.ts`.
+- `src/cli/commandLibrary/commander/` → `src/commands/commander/`, with the door `src/commands/commander/index.ts`.
+- `src/schemas/refusal/` → `src/commands/refusal/`.
+- The library's tests now sit beside the modules they test:
+  - `tests/unit/commandLibrary/commander/*.test.ts` → `src/commands/commander/`;
+  - `tests/unit/commandLibrary/contract/*.test.ts` (with `fixtures/written-record.json`) → `src/commands/contract/`;
+  - `tests/unit/commandLibrary/conformance*.test.ts` → `src/commands/contract/conformance/`;
+  - `tests/unit/property/argvInputs.test.ts` and `cliArguments.property.test.ts` → `src/commands/commander/`.
+- The tests' helpers sit in `testing/` folders:
+  - `tests/unit/commandLibrary/commander/support/{memoryIo,todos}.ts` → `src/commands/commander/testing/`;
+  - `tests/unit/commandLibrary/support/renameTodo.ts` → `src/commands/testing/`;
+  - `tests/helpers/property/{argvInputs,argvProgram,harness}.ts` → `src/commands/testing/property/`;
+  - `tests/helpers/boundedSpawn.ts` → `src/commands/testing/boundedSpawn.ts`.
+
+The maintainer has configured these `testing/` folders: the `tests` scope binds `src/**/testing/**/*.ts`, the build and Knip's production run leave them out, and the tests' Oxlint override covers them. Every relative import in the copied files still names phax's paths, so nothing builds yet. phase-01 starts from this copy in place and adapts it. The review of phase-01 is its diff against `962e7b9`: exactly what holdline changed in phax's library.
+
+phax `a5bbcf4` is also in holdline's own git object store as the local ref `refs/sources/phax`, which is never pushed. A session reads phax's other files from it without leaving its worktree: `git ls-tree -r --name-only refs/sources/phax <path>` lists them, and `git show refs/sources/phax:<path>` reads one. Those other files are the program's declaration and entry, the usage flag handler `src/cli/commands/usage.ts`, and the generators `scripts/generate-usage-spec.ts` and `scripts/docs-cli.ts`. No session reads anything outside the repository, and no session writes from the ref: a phase's sandbox cannot write the worktree's git index. This plan could not list the copied files one by one, so phase-01's planned files name only the doors and the files the spec and the configuration name. The other copied files it edits are expected deviations, and the phase lists them in its handoff.
 
 The maintainer owns every protected path of `phax.json`: `.oxlintrc.json` (which already holds `src/commands/**` to phax's rules with the type escapes closed), `knip.json` (which already takes `src/cli/main.ts` and both doors as entries and ignores the `usage` binary), the tsconfigs, `vitest.config.ts`, the boundaries' files, `mise.*` and `.github/`. No phase edits one. A gate that fails because of one of them stops the phase, and the handoff reports it.
 
@@ -21,22 +38,20 @@ The maintainer owns every protected path of `phax.json`: `.oxlintrc.json` (which
 
 - `git show refs/sources/phax`
 - `git ls-tree refs/sources/phax`
-- `git checkout refs/sources/phax --`
-- `git mv`
 - `pnpm gen:usage-spec`
 - `pnpm gen:reference`
 
-`phax.json` grants these commands in `security.agentCommands`. The four git commands are the only way the sessions reach phax `a5bbcf4`, through the local ref `refs/sources/phax`. `git ls-tree` and `git show` list and read phax's files. `git checkout refs/sources/phax --` writes them byte for byte at their phax paths, and `git mv` moves them to their holdline paths. `pnpm gen:usage-spec` and `pnpm gen:reference` write the two generated files. The q-grants decision (grant-cp-and-gen, a byte-exact copy) is carried out with these git commands in place of `cp`. The first run showed that `cp -R` could not run: Claude Code asks for a manual approval of `cp` with flags, and the session could not read the phax checkout outside the repository. `git checkout refs/sources/phax --` gives the same exact copy. Per q-deps (operator-adds), the maintainer adds the dependencies on the run's branch before `phax run`: `pnpm add commander@^15.1.0 effect@^4.1.4` and `pnpm add -D tsx fast-check` (fast-check at the range phax uses), then commits `package.json` and `pnpm-lock.yaml`.
+`phax.json` grants these commands in `security.agentCommands`. The two git commands only read phax `a5bbcf4` through the local ref `refs/sources/phax`: `git ls-tree` lists phax's files and `git show` reads one. The files to read are the program's declaration and entry, `src/cli/commands/usage.ts` and the generators. `pnpm gen:usage-spec` and `pnpm gen:reference` write the two generated files. The q-grants decision (grant-cp-and-gen) asked for a byte-exact copy. That copy is the maintainer's commit `962e7b9`, because no command could make it inside the phase sandbox. `cp -R` needed a manual approval and could not read outside the repository. `git checkout` and `git mv` write the worktree's index, which lives outside the sandbox. Per q-deps (operator-adds), the maintainer adds the dependencies on the run's branch before `phax run`: `pnpm add commander@^15.1.0 effect@^4.1.4` and `pnpm add -D tsx fast-check` (fast-check at the range phax uses), then commits `package.json` and `pnpm-lock.yaml`.
 
 ## Technical arbitrations
 
-- Phase cut: phase-01 lands, in one phase, the whole library, the program's entry and the scripts that generate the usage spec and the reference. The protected `knip.json` takes `src/cli/main.ts` and both library doors as entries, ignores the `usage` binary and treats configuration hints as errors. Until all three exist and a package script calls `usage`, `pnpm knip` fails, and every phase must leave every gate green. Loss accepted: a large first phase, to be reviewed as a copy diff against phax `a5bbcf4` plus a small program.
+- Phase cut: phase-01 lands, in one phase, the adapted library, the program's entry and the scripts that generate the usage spec and the reference. The protected `knip.json` takes `src/cli/main.ts` and both library doors as entries, ignores the `usage` binary and treats configuration hints as errors. Until all three exist and a package script calls `usage`, `pnpm knip` fails, and every phase must leave every gate green. Loss accepted: a large first phase. It is reviewed as its diff against the maintainer's copy `962e7b9`, plus a small program.
 - `holdline --usage` renders the usage spec from the program's definitions at run time, through the library's usage-spec renderer, whatever phax's handler does. The generator is the program itself: `pnpm gen:usage-spec` writes the header, then the output of `holdline --usage`, into `holdline.usage.kdl`. The `tooling` scope cannot import the program, and generating code in `src/` outside the three Knip entries would be an unused file in Knip's production run. Loss accepted: the header's text lives in a package script rather than in code, and the test checks the committed header's shape rather than recomputing it.
 - The program-level tests (spec §5.1–§5.8 and §5.12) run the program as a child process: `process.execPath` with `--import tsx` on `src/cli/main.ts`, so exits, stdout, stderr and a closed pipe are the real ones. The runner's behaviour is proved in process by the library's conformance suite. Loss accepted: about half a second per spawned call, and tests that depend on tsx.
 - Everything the program does to the outside world goes in `src/adapters/`, because `cli` may import no `node:` module: reading `package.json`'s version, writing to stdout and its EPIPE, running the `usage` CLI for `--usage-format json`. Loss accepted: three small adapter modules for a program with no command yet.
 - The check that the library names only holdline (spec §5.11) lives in `src/cli/onlyHoldlineNamed.test.ts`, not under `src/commands/`. A test inside the library that holds the word it searches for would find itself. Loss accepted: this one test does not sit beside the code it checks.
 - fast-check comes in as a development dependency with the library's property tests. The boundaries already list `npm:fast-check` for the `tests` scope, and the roadmap leaves it to its first use. Its randomized tests run on a fixed seed, as phax runs them.
-- The library's tests move beside the modules they test as `<name>.test.ts` under `src/commands/`. The `.oxlintrc.json` override for `src/commands/**` covers them as it covers the library. Holdline's own code and tests in `src/cli/` and `src/adapters/` answer to every rule.
+- The library's tests sit beside the modules they test as `<name>.test.ts` under `src/commands/`, with their helpers in `testing/` folders that the `tests` scope binds. The `.oxlintrc.json` override for `src/commands/**` covers them as it covers the library. Holdline's own code and tests in `src/cli/` and `src/adapters/` answer to every rule.
 
 ## Arbitrated questions
 
@@ -67,24 +82,23 @@ Why: The copy is only worth having if it is exact, so the swap back to an import
 
 ---
 
-## phase-01 — The command library copied, and the holdline program on it {#phase-01-library-and-program}
+## phase-01 — The command library adapted, and the holdline program on it {#phase-01-library-and-program}
 
 **Recommended model:** claude-opus-5-5
 **Recommended effort:** high
-**Assignment reason:** The phase ports about 9,800 lines under stricter TypeScript options. It removes every type escape without changing behaviour, and it designs the program's wiring across the commands, cli and adapters scopes and the generation pipeline. These choices cross several parts of the architecture, and the code does not show them yet.
+**Assignment reason:** The phase adapts about 9,800 copied lines to stricter TypeScript options. It removes every type escape without changing behaviour, and it designs the program's wiring across the commands, cli and adapters scopes and the generation pipeline. These choices cross several parts of the architecture, and the code does not show them yet.
 
-holdline holds phax's command library, copied whole under `src/commands/` and proved by its conformance suite. A `holdline` program with no command runs on it: it answers its version, help, contracts and usage spec, and refuses as phax does. `holdline.usage.kdl` and `docs/cli/reference.md` are generated from it and held fresh by a test.
+holdline's copy of phax's command library, committed byte for byte by the maintainer in `962e7b9` under `src/commands/`, builds under holdline's checks and is proved by its conformance suite. A `holdline` program with no command runs on it: it answers its version, help, contracts and usage spec, and refuses as phax does. `holdline.usage.kdl` and `docs/cli/reference.md` are generated from it and held fresh by a test.
 
 ### Detailed instructions
 
 - Before anything else, check that `package.json` lists `commander` (^15.1.0) and `effect` (^4.1.4) under `dependencies`, and `tsx` and `fast-check` under `devDependencies`, and that `node_modules` holds them. The maintainer adds them before the run (open question q-deps). If they are missing and `pnpm add` is not granted, stop and say so in the handoff. Never hand-edit `pnpm-lock.yaml`.
-- Reach phax only through the local ref `refs/sources/phax` (phax `a5bbcf4`), never outside the repository. List its files with `git ls-tree -r --name-only refs/sources/phax <path>` (for example `src/cli/commandLibrary`), and read one with `git show refs/sources/phax:<path>`.
-- Copy with git, not by retyping. Run `git checkout refs/sources/phax -- src/cli/commandLibrary src/schemas/refusal tests/unit/commandLibrary tests/unit/property/argvInputs.test.ts tests/unit/property/cliArguments.property.test.ts`, which writes phax's files byte for byte at their phax paths, in the worktree and the index. Then `git mv` each to its holdline place: `src/cli/commandLibrary/contract/` to `src/commands/contract/`, `src/cli/commandLibrary/commander/` to `src/commands/commander/`, and `src/schemas/refusal/` to `src/commands/refusal/`. The conformance suite goes under `src/commands/contract/conformance/` and its report module at `src/commands/contract/conformanceReport.ts`, where the protected `knip.json` expects them. The doors are `src/commands/contract/index.ts` and `src/commands/commander/index.ts`. Copy the whole library, the guard, preflight and notice hooks included (spec q-copy: copy-whole). This carries out the q-grants decision (grant-cp-and-gen) with git commands in place of `cp -R`, which could not run.
-- `git mv` the library's tests, checked out at `tests/unit/commandLibrary/`, `tests/unit/property/argvInputs.test.ts` and `tests/unit/property/cliArguments.property.test.ts`, beside the modules they test, as `<name>.test.ts`. Rewrite their imports as relative imports with the `.js` extension. A helper the tests shared in phax either moves into the one test that uses it, or becomes a module of the library if the library already exports it. Keep fast-check's fixed seeds.
-- Leave no folder at a phax path once the phase ends. A folder emptied by the moves, such as `src/cli/commandLibrary/`, `src/schemas/` or `tests/`, must be gone, and nothing may remain under a phax path that holdline does not use. `src/cli/` stays only for holdline's own program files.
-- Rewrite every import of the copy so it stays inside `src/commands/` (the refusal schemas through `../refusal/...`), as relative imports with their `.js` extension. The `commands` scope may import only `effect`, `commander`, `node:fs`, `node:path` and `node:process`. If the copy imports anything else (another `node:` module, a phax module outside the library), replace it with an allowed equivalent that does not change behaviour, and record the change in the handoff. A non-test file of the conformance suite must not import `vitest` or `fast-check`: if one does, move that use into a `.test.ts` file.
+- Start from the copy in place, the maintainer's commit `962e7b9`. Do not copy anything. The library is in `src/commands/contract/` (door `src/commands/contract/index.ts`, the conformance suite in `src/commands/contract/conformance/`, `src/commands/contract/conformanceReport.ts`), in `src/commands/commander/` (door `src/commands/commander/index.ts`) and in `src/commands/refusal/`. The tests sit beside the modules they test. Their helpers are in `src/commands/commander/testing/`, `src/commands/testing/` and `src/commands/testing/property/`. The whole library is there, the guard, preflight and notice hooks included (spec q-copy: copy-whole). Your diff against `962e7b9` is the review: change only what holdline needs.
+- Read phax's other files only through the local ref `refs/sources/phax` (phax `a5bbcf4`), never outside the repository. List them with `git ls-tree -r --name-only refs/sources/phax <path>` and read one with `git show refs/sources/phax:<path>`. Use the ref only to find where a phax import pointed, and to read phax's program declaration and entry, `src/cli/commands/usage.ts` and the generators. Write nothing from it.
+- Rewrite every relative import in the copied files, the library, its tests and the `testing/` helpers, from phax's paths to their holdline places, as relative imports with the `.js` extension. The refusal schemas are reached through `src/commands/refusal/`. The tests' helpers are reached through the `testing/` folders: `memoryIo` and `todos` in `src/commands/commander/testing/`, `renameTodo` in `src/commands/testing/`, `argvInputs`, `argvProgram` and `harness` in `src/commands/testing/property/`, and `boundedSpawn` in `src/commands/testing/boundedSpawn.ts`. Keep fast-check's fixed seeds.
+- Keep every non-test, non-`testing/` file of `src/commands/` within the `commands` scope: it may import only `effect`, `commander`, `node:fs`, `node:path` and `node:process`. If one imports anything else (another `node:` module, a phax module outside the library), replace it with an allowed equivalent that does not change behaviour, and record the change in the handoff. A non-test file of the conformance suite must not import `vitest` or `fast-check`: if one does, move that use into a `.test.ts` file. Tests and `testing/` helpers fall under the `tests` scope.
 - Rename so that no file under `src/commands/` holds `phax` in any case (spec §5.11): identifiers, string literals, messages, comments, test titles, file names. Where a name is generic, make it generic (`program`, `the command line`). Rewrite a comment that points to a phax document so it states the behaviour itself. Change nothing the library does beyond its names (spec §7).
-- Fix what holdline's checks report on the copy, in the code. Under the override the brief measured 54 Oxlint findings: 20 `consistent-type-assertions` and 13 `no-unsafe-type-assertion` (overlapping), 11 `no-non-null-assertion`, 6 `consistent-type-definitions`, and one each of `no-accumulating-spread`, `no-plusplus`, `no-base-to-string` and `consistent-return`. Fix them without a way out of the type checker: no `as`, no `!`, no `any`, no `oxlint-disable`, no `@ts-expect-error` or `@ts-ignore`. Replace an assertion by narrowing, a decoder, `satisfies`, or a typed constructor. Replace a non-null assertion by an explicit check that fails the way the surrounding code fails. Also fix the TypeScript errors holdline's options raise (`exactOptionalPropertyTypes`: omit the key or widen the type; `noPropertyAccessFromIndexSignature`: bracket access; `noUncheckedIndexedAccess`). The conformance suite and the moved tests must pass unchanged in what they assert: they are the proof that a fix changed no behaviour. Running `oxfmt` over the copy is expected.
+- Fix what holdline's checks report on the copy, in the code. Under the override the brief measured 54 Oxlint findings: 20 `consistent-type-assertions` and 13 `no-unsafe-type-assertion` (overlapping), 11 `no-non-null-assertion`, 6 `consistent-type-definitions`, and one each of `no-accumulating-spread`, `no-plusplus`, `no-base-to-string` and `consistent-return`. Fix them without a way out of the type checker: no `as`, no `!`, no `any`, no `oxlint-disable`, no `@ts-expect-error` or `@ts-ignore`. Replace an assertion by narrowing, a decoder, `satisfies`, or a typed constructor. Replace a non-null assertion by an explicit check that fails the way the surrounding code fails. Also fix the TypeScript errors holdline's options raise (`exactOptionalPropertyTypes`: omit the key or widen the type; `noPropertyAccessFromIndexSignature`: bracket access; `noUncheckedIndexedAccess`). The conformance suite and the copied tests must pass unchanged in what they assert: they are the proof that a fix changed no behaviour. Running `oxfmt` over the copy is expected.
 - Make Knip pass in both modes without touching `knip.json`. An export that nothing uses outside its module loses its `export` keyword. An export of a module the doors re-export stays. Never add an ignore. If Knip fails on something only the protected configuration could fix, stop and report it in the handoff.
 - Declare the program in `src/cli/main.ts`, on the library's doors, the way phax declares its own program. Read phax's program declaration and entry with `git show refs/sources/phax:<path>`, finding them with `git ls-tree`. The program has the name `holdline`, the description `Holds a linter's accepted findings in a file that only shrinks.`, the version of `package.json`, no command, and none of the hooks (no guard, preflight, notice or program variable: spec §7). Declare `--usage` and `--usage-format <format>` as phax declares them, with holdline's texts (`Print the holdline.usage.kdl CLI spec and exit`). `--json` stays on request (spec q-json). Refusals exit 64 and defects 70, as the library does.
 - `cli` imports no `node:` module, so every side effect goes to `src/adapters/`. Read the version from `package.json` in `src/adapters/packageVersion.ts` (`node:fs`, `node:url`), resolving the path from the module's own URL so it works from `src/` and from a future `dist/`. Port phax's usage flag handler, read with `git show refs/sources/phax:src/cli/commands/usage.ts`, into `src/cli/usage.ts`. Writing the answer goes through `src/adapters/stdout.ts`, and running the `usage` CLI for `--usage-format json` through `src/adapters/usageCli.ts` (`node:child_process`). If the library needs `process.argv` or similar, it reads it itself (`commands` may import `node:process`) or it comes from an adapter. Never import `node:` from `src/cli/`.
@@ -99,9 +113,6 @@ holdline holds phax's command library, copied whole under `src/commands/` and pr
 
 ### Planned files to create
 
-- `src/commands/contract/index.ts`
-- `src/commands/commander/index.ts`
-- `src/commands/contract/conformanceReport.ts`
 - `src/cli/main.ts`
 - `src/cli/usage.ts`
 - `src/cli/main.test.ts`
@@ -115,6 +126,9 @@ holdline holds phax's command library, copied whole under `src/commands/` and pr
 
 ### Planned files to edit
 
+- `src/commands/contract/index.ts`
+- `src/commands/commander/index.ts`
+- `src/commands/contract/conformanceReport.ts`
 - `package.json`
 
 ### Optional files that may be edited
@@ -140,8 +154,8 @@ cli → commands: `src/cli/main.ts` needs a way to declare a program (name, desc
 
 ### Implementation order
 
-1. Check the dependencies, then write the library, the refusal schemas and the tests with git checkout refs/sources/phax --, git mv them to their holdline places, and leave no folder at a phax path.
-2. Rewrite imports and names, run oxfmt, and get the library's tests and conformance suite passing under holdline's tsconfig.
+1. Check the dependencies, then rewrite the imports of the copy in place (library, tests and testing/ helpers) to their holdline places.
+2. Rewrite names, run oxfmt, and get the library's tests and conformance suite passing under holdline's tsconfig.
 3. Fix the Oxlint findings and TypeScript errors without type escapes, re-running the conformance suite after each batch.
 4. Write the adapters, then src/cli/usage.ts and src/cli/main.ts.
 5. Add the package scripts, run pnpm gen:usage-spec then pnpm gen:reference.
@@ -149,6 +163,7 @@ cli → commands: `src/cli/main.ts` needs a way to declare a program (name, desc
 
 ### Excluded scope
 
+- Copying anything from phax: the copy is the maintainer's commit 962e7b9.
 - Stopping quietly when stdout closes early (spec §5.12): phase-02.
 - The program-level tests of --version, --help, no command, refused calls, --json refusals and the catalogue: phase-02.
 - Any command of holdline's own (oxlint, knip), holdline's formats and their $schema stamps.
@@ -158,19 +173,19 @@ cli → commands: `src/cli/main.ts` needs a way to declare a program (name, desc
 
 ### Verification
 
-`pnpm holdline --version` prints `0.0.0`. `pnpm holdline --usage` prints the body of the committed `holdline.usage.kdl`. Running `pnpm gen:usage-spec` and `pnpm gen:reference` again leaves the working tree unchanged. A search of `src/commands/` for `phax`, in any case, finds nothing. Nothing remains under `src/cli/commandLibrary/`, `src/schemas/` or `tests/`. The conformance suite runs every case it ran in phax, none skipped.
+`pnpm holdline --version` prints `0.0.0`. `pnpm holdline --usage` prints the body of the committed `holdline.usage.kdl`. Running `pnpm gen:usage-spec` and `pnpm gen:reference` again leaves the working tree unchanged. A search of `src/commands/` for `phax`, in any case, finds nothing. The diff of `src/commands/` against `962e7b9` holds only imports, names and the fixes the checks asked for. The conformance suite runs every case it ran in phax, none skipped.
 
 ### Expected handoff content
 
-The full list of files copied under `src/commands/`, with the phax path each came from: these are the expected deviations from the planned files. The tests' new locations. Each change made to the copy beyond names, with its reason: every type-assertion and non-null fix, every import replaced to meet the boundaries, every `export` removed for Knip. The test that proves spec §5.10, and whether `textMode.test.ts` was needed. The exact `gen:usage-spec` and `gen:reference` scripts and the header text. The signatures of `src/adapters/stdout.ts`, `src/adapters/packageVersion.ts` and `src/adapters/usageCli.ts`, and how `src/cli/main.ts` wires them. How `src/cli/main.test.ts` spawns the program (helper name and signature), so phase-02 can reuse it. Any gate finding that only a protected file could fix.
+The list of copied files under `src/commands/` that the phase edited: these are the expected deviations from the planned files to edit. Each change made to the copy beyond imports and names, with its reason: every type-assertion and non-null fix, every import replaced to meet the boundaries, every `export` removed for Knip. The review reads this against the diff from `962e7b9`. The test that proves spec §5.10, and whether `textMode.test.ts` was needed. The exact `gen:usage-spec` and `gen:reference` scripts and the header text. The signatures of `src/adapters/stdout.ts`, `src/adapters/packageVersion.ts` and `src/adapters/usageCli.ts`, and how `src/cli/main.ts` wires them. How `src/cli/main.test.ts` spawns the program (helper name and signature), so phase-02 can reuse it. Any gate finding that only a protected file could fix.
 
 ### Commit subject
 
-`feat(commands): copy the command library and run holdline on it`
+`feat(commands): adapt the copied command library and run holdline on it`
 
 ### Commit body
 
-Copy the command library whole into src/commands/: contracts, the runner on commander, the refusal schemas and the conformance suite, with its tests moved beside it. The copy changes only in its names, so it names no project but holdline, and in the fixes holdline's checks ask for: no type assertion, no non-null assertion, holdline's TypeScript options. The conformance suite proves these fixes change no behaviour.
+Adapt the command library the maintainer copied byte for byte into src/commands/ (962e7b9): contracts, the runner on commander, the refusal schemas and the conformance suite, with its tests and their testing/ helpers beside it. The imports now name holdline's places. The names name no project but holdline. The code carries the fixes holdline's checks ask for: no type assertion, no non-null assertion, holdline's TypeScript options. The conformance suite proves these fixes change no behaviour.
 
 Declare the holdline program on it in src/cli/main.ts, with no command and none of the hooks. It answers --version, --help, --json-schema and --usage and refuses unknown calls with 64. Its side effects live in src/adapters/. holdline.usage.kdl is generated by running the program (pnpm gen:usage-spec), docs/cli/reference.md by the usage CLI (pnpm gen:reference), and a test fails, naming the regenerate command, when either is stale.
 
