@@ -55,6 +55,8 @@ maintainer, 2026-12-03). The rules of the queue:
 - [ ] **`oxlint-baseline`** — `docs/briefs/oxlint-baseline.md` (2026-12-02), spec. phax's lint baseline
       ported, reading Oxlint's report on stdin; `check`, `prune`, `init`; the file-count guard. Open: how to know
       the files Oxlint linted without reading its configuration.
+      It adds the first real format, so `json/` exists: add `package.json`'s `./json/*` export then (deferred from the
+      `formats-and-stamps` review, C3), since Knip refuses an export path that matches no file.
 - [ ] **`knip-baseline`** — `docs/briefs/knip-baseline.md` (2026-12-02), spec. phax's dead-code baseline
       ported, one report on stdin or several with `--report`. Open: Knip's own JSON reporter or one of ours.
 - [ ] **holdline holds itself** — once `oxlint-baseline` and `knip-baseline` have landed, holdline's own lint and
