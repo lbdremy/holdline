@@ -261,18 +261,10 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 }
 
 /** A contract's schema as the runner decodes and encodes with it: a source's contract needs no
- *  service, which `Schema.Top` cannot say (it leaves the context open). */
-function synchronous(contract: Schema.Top): Schema.Codec<unknown, unknown>;
-function synchronous(contract: Schema.Top): unknown {
-  return contract;
-}
-
-/** A function a command declares over its own decoded types (its `texts`, `prompts` and `check`),
- *  called with the value the runner decoded or matched with that same contract: the runner's view
- *  of the command erased the parameter's type (`never`), never the value's. */
-function callDeclared<B>(declared: (value: never) => B, value: unknown): B;
-function callDeclared(declared: (value: never) => unknown, value: unknown): unknown {
-  return Reflect.apply(declared, undefined, [value]);
+ *  service, which `Schema.Top` cannot say (it leaves the context open), so the codec is built from
+ *  the contract's AST by Effect's typed constructor, which states the types it decodes with. */
+function synchronous(contract: Schema.Top): Schema.Codec<unknown, unknown> {
+  return Schema.make<Schema.Codec<unknown, unknown>>(contract.ast);
 }
 
 /** The policy a source declares, as Effect 3's parse option. */
@@ -1009,10 +1001,8 @@ function sentenceOf<R>(
 ): (() => ErrorText) | undefined {
   const declared = declaredOf(command, cause);
   if (declared === undefined) return undefined;
-  const texts: Readonly<Record<string, ((error: never) => ErrorText) | undefined>> | undefined =
-    command.texts;
-  const say = texts?.[declared.tag];
-  return say === undefined ? undefined : () => callDeclared(say, declared.error);
+  const say = command.texts?.[declared.tag];
+  return say === undefined ? undefined : () => say(declared.error);
 }
 
 /** An option missing its value as its usage writes it, `--plan <path>`, as Commander named it. */
@@ -1363,8 +1353,8 @@ function usageCall(usage: ProgramUsage, argv: Words): true | Refusal | undefined
  *  decoded input would make the command ask a person; `undefined` when it would not. Asked after
  *  the decode and before `run`, so nothing has started. */
 function promptRefusal<R>(ready: Ready<R>): Refusal | undefined {
-  const prompts: ((input: never) => boolean) | undefined = ready.command.prompts;
-  if (prompts === undefined || !callDeclared(prompts, ready.input)) return undefined;
+  const prompts = ready.command.prompts;
+  if (prompts === undefined || !prompts(ready.input)) return undefined;
   return refusal(
     `error: --json: ${fullName(ready.command).join(" ")} prompts; ${ready.command.unprompted ?? "run it without --json"}`,
     { source: "flags", path: ["json"], expected: "a call that does not prompt" },
@@ -1380,16 +1370,9 @@ function checkThenExecute<R>(
   ready: Ready<R>,
   json: boolean,
 ): Effect.Effect<ExitCode, never, R> {
-  const check:
-    | ((context: {
-        readonly input: never;
-        readonly document: StdinDocument | undefined;
-      }) => Effect.Effect<void, unknown, R>)
-    | undefined = ready.command.check;
+  const check = ready.command.check;
   if (check === undefined) return execute(program, io, ready, json);
-  return Effect.suspend(() =>
-    callDeclared(check, { input: ready.input, document: ready.document }),
-  ).pipe(
+  return Effect.suspend(() => check({ input: ready.input, document: ready.document })).pipe(
     Effect.matchCauseEffect({
       onSuccess: () => execute(program, io, ready, json),
       onFailure: (cause) => {

@@ -243,16 +243,23 @@ export function defineProgram<
   const C extends ReadonlyArray<Command<any> | Group<any>>,
   S extends StructContract = StructContract,
   P = undefined,
->(program: ProgramDeclared<C, S, P> & Handed<C[number], P>): Program<Services<C[number]>, P>;
-// The hooks read the variables as `env`'s struct decodes them, which is the very record the
-// runner hands them: they are the program's hooks as declared, so the program is answered as the
-// `Program` its declaration types.
-export function defineProgram(
-  program: ProgramDeclared<ReadonlyArray<Command | Group>, StructContract, unknown>,
-): unknown {
-  // A program of commands alone is answered as it is given.
-  if (!program.commands.some(isGroup)) return program;
+>(program: ProgramDeclared<C, S, P> & Handed<C[number], P>): Program<Services<C[number]>, P> {
+  // The hooks read the variables as `env`'s struct decodes them, which is the very record the
+  // runner hands them: they are the program's hooks as declared. A program of commands alone is
+  // answered as it is given.
+  if (ofCommandsAlone(program)) return program;
   return { ...program, commands: flatten(program.commands, undefined) };
+}
+
+/** Whether a program declares commands alone, no group. */
+function ofCommandsAlone<
+  T extends { readonly commands: ReadonlyArray<Command<unknown> | Group<unknown>> },
+>(
+  program: T,
+): program is T & {
+  readonly commands: ReadonlyArray<Exclude<T["commands"][number], Group<unknown>>>;
+} {
+  return !program.commands.some(isGroup);
 }
 
 /** A program as `defineProgram` is handed it, its hooks reading the variables typed by `S`. */
