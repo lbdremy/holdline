@@ -1,4 +1,4 @@
-// The gains the run and session commands need (command-contracts plan 4, phase-01), through
+// The gains long-running commands need, through
 // `runner.run` over the memory Io, beyond their conformance cases: an option with an optional
 // value, a command's retired options, an empty render, and a handed-over exit.
 import { Effect } from "effect";

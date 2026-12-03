@@ -474,8 +474,8 @@ function locate<R>(program: Program<R>, argv: Words): Located<R> {
 }
 
 /** Why a call is refused before Commander reads it: the call as a whole, then each word after
- *  the command's name. Help and the version are answered only where §5.31 and §5.32 answer them;
- *  before `--`, every word that starts with `-` is an option (§4), and after it none is.
+ *  the command's name. Help is answered only alone or after a command's name, the version only
+ *  alone; before `--`, every word that starts with `-` is an option, and after it none is.
  *  `kept` are the words after the command's name that the runner did not take itself. */
 function precheck<R>(
   program: Program<R>,
@@ -573,7 +573,7 @@ function precheck<R>(
     for (const option of read.undeclared) {
       problems.push({
         text: `error: unknown option '${option}'${suggestSimilar(option, known)}`,
-        // Port change (command-contracts §5.8): the option named without its dashes.
+        // Port change: the refused option is named without its dashes, as a declared field is.
         details: {
           source: "flags",
           path: [option.replace(/^-+/, "")],

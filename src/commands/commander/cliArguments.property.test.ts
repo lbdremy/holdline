@@ -1,4 +1,4 @@
-// The command library's refusal contract, over any argument vector (§5.16, ac-cli-argv): a call
+// The command library's refusal contract, over any argument vector: a call
 // runs the command its words name and exits with a code the program declares, or is refused with
 // the program's refused code, nothing on stdout and a message on stderr. It never ends with the
 // defect code. Every code is read from the program's `exits`, and each code a call ends with

@@ -1,6 +1,6 @@
 // The library's conformance cases, ported to Effect 3 with their ids and meanings unchanged, and
 // one case per gain the port carries for upstream (each marked `Gain:` where it stands). The
-// cases are frozen: phase-02's runner passes them, nothing edits them.
+// cases are frozen: the runner under ../../commander/ passes them, nothing edits them.
 import { Data, Effect, Number as Num, Option } from "effect";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
@@ -2961,8 +2961,7 @@ const SUITE_ROOT_HELP = [
   "",
 ].join("\n");
 
-// Gains carried for upstream that a whole program needs to run without a host parser
-// (command-contracts plan 4, phase-08): a guard, root help, the version's short form, a help
+// Gains carried for upstream that a whole program needs to run without a host parser: a guard, root help, the version's short form, a help
 // command, the usage header and plain groups.
 const programGainCases: ReadonlyArray<Case> = [
   {

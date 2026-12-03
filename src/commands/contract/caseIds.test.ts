@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { cases } from "./conformance/cases.js";
 
-// The conformance case ids of the library's cli-json run (§5.28 of its spec): one case per
-// runner behaviour, under the same id in the library's TypeScript suite and in its Rust twin's
+// The conformance case ids of the library's cli-json run: one case per runner behaviour, under the same id in the library's TypeScript suite and in its Rust twin's
 // program tests. The port has no Rust twin, so only the TypeScript side is checked here.
 const RUN_IDS: ReadonlyArray<string> = [
   "output.encoded-without-render",

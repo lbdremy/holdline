@@ -1,8 +1,8 @@
 // The command library's contract (`@steme-lab/cli-command` 0.x), ported to Effect 3: what a
 // command is, what a program is, what a runner does with them. Types, functions that return what
 // they are given, for the inference, and the two policies a source declares; no runner — the
-// runner is src/cli/commandLibrary/commander/, proved by the conformance suite under
-// ./conformance/ to apply what each source declares. The names are the library's, so that
+// runner is ../commander/, proved by the conformance suite under ./conformance/ to apply what each
+// source declares. The names are the library's, so that
 // swapping in the published package is an import change; the gains the port carries for
 // upstream are the names after the library's (`AliasAnnotationId`, `Completer`,
 // `CompleterAnnotationId`, `GuardedCall`, `GuardRefusal`, `isEnvFree`,

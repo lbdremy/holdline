@@ -1,4 +1,4 @@
-// The runner tests' process, in memory (vendor tests/support/memory-io.ts, ported to Effect 3):
+// The runner tests' process, in memory (the library's own test process, ported to Effect 3):
 // each write to `out` and `err` kept apart, in order, and the reads of stdin and of files counted.
 import { Effect } from "effect";
 import { runner } from "../index.js";

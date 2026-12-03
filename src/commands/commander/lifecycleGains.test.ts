@@ -1,5 +1,4 @@
-// The gains the lifecycle and authoring commands need (command-contracts plan 3, phase-01),
-// through `runner.run` over the memory Io, beyond their conformance cases: a short alias, a
+// The gains commands that author and move documents need, through `runner.run` over the memory Io, beyond their conformance cases: a short alias, a
 // `say` line on stdout, the document as read, a document's check, and a group's retired words.
 import { Effect } from "effect";
 import * as Schema from "effect/Schema";

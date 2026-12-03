@@ -1,5 +1,5 @@
-// The port's one process edge: the process as the runner reads it. Listed in the
-// CLI_DIRECT_IO_ALLOWLIST of tests/unit/architecturalGuards.test.ts.
+// The port's one process edge: the process as the runner reads it. No other module of the
+// library reads the process.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { Effect } from "effect";

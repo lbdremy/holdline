@@ -1,4 +1,4 @@
-// The library's sample command (vendor rename-todo.command.ts), ported to Effect 3: a command as
+// The library's sample command, `rename-todo`, ported to Effect 3: a command as
 // the contract has it, its sources decoded, its output reduced, an exit per error. The runner's
 // tests import it at run time; `rename` is only declared, so a test that runs `rename-todo`
 // provides its own.
