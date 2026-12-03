@@ -229,7 +229,8 @@ type DefineFormats = <MW extends Record<string, WrittenValues>, MR extends Recor
  * of a written format's current shape, and the JSON Schema of every format's current shape, by
  * name. A format registered under another name than its own, two formats of one name, a name or a
  * stamp the grammar refuses, a frozen stamp not below its format's current stamp, and a written
- * current shape that is not an object with named properties are defects, refused here.
+ * current shape that is not an object with named properties, or that admits `undefined` (a key
+ * declared with `Schema.optional` rather than `Schema.optionalKey`), are defects, refused here.
  */
 export const defineFormats: DefineFormats = (define) => {
   const { written, read } = define(formatKit);

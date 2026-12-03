@@ -119,4 +119,9 @@ The package ships one JSON Schema (draft-07) per format, derived from the format
   that follows `$schema` checks the file with no setup.
 - For a tool's report, it has no `$id`, and its `description` names the tool versions accepted.
 
+A key a file may leave out is absent when it has no value, never `null`: the schema does not require it, and both the
+schema and the parse functions refuse `null` in its place. holdline declares such a key with `Schema.optionalKey`. A
+written format whose shape lets a key hold `undefined`, as `Schema.optional` does, is refused when it is defined: JSON
+has no `undefined`, and the derived schema would accept the `null` the parse function refuses.
+
 A schema states the shape of a document. The parse functions are the verdict: use them when you can run JavaScript.
