@@ -1,0 +1,113 @@
+# holdline's formats
+
+For the author of a tool that reads holdline's files (a dashboard of the debt left, a review bot), and for anyone who
+wants to know what a baseline's `$schema` promises across upgrades.
+
+holdline is not released yet. Its formats are added by its adapters (Oxlint and Knip first), and the list is empty
+until then: `formats` holds no entry, and `parseDocument` reads no document. This page says what holds for each format
+once it is there.
+
+## Reading a file
+
+`holdline/schemas` is the library door of the `holdline` package. It reads holdline's files with the parse functions
+and verdicts the command line uses, and loads `effect` and nothing of the command line.
+
+```ts
+import { readFile } from "node:fs/promises";
+import { parseDocument } from "holdline/schemas";
+
+const read = parseDocument(await readFile("oxlint-baseline.json", "utf8"));
+if (!read.ok && read.failure.kind === "newer-release") console.error(read.failure.message);
+```
+
+- `parseDocument(text)` reads any file holdline writes: it names the format from the file's `$schema`.
+- `parse["<format>"](text)` reads one format, whether holdline writes it or a tool does.
+- `formats` lists the formats: each one's name, with its current stamp and stamp URL, or the tool versions it accepts.
+
+A parse function never throws: whatever the text, it answers with a value.
+
+A file read successfully gives:
+
+```ts
+{ ok: true, format: "oxlint-baseline", stamp: "0.1.0", upgradedFrom: null, value: { /* … */ } }
+```
+
+`stamp` is the stamp of the shape `value` is in, always the format's current one. `upgradedFrom` is the older stamp the
+file carries when it was upgraded on read, and `null` otherwise.
+
+## The stamp
+
+Every file holdline writes, a baseline or a command's answer, starts with a `$schema`:
+
+```json
+{
+  "$schema": "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json"
+}
+```
+
+It is the stamp URL, `https://unpkg.com/holdline@<X.Y.Z>/json/<format>.schema.json`:
+
+- `<format>` is the format's name.
+- `<X.Y.Z>`, the stamp, is the holdline release at which the format's shape took that form. It is not the release that
+  wrote the file: a format keeps its stamp across the releases that do not change it, so a holdline 0.4.0 may write a
+  file stamped 0.1.0. A stamp has no pre-release suffix.
+
+A baseline also carries a `$comment` as its second key, saying what the file is. Any `$comment` text is accepted on
+read.
+
+## Across upgrades
+
+**Until the first release**, the formats are changed in place: a shape may change and keep its stamp, 0.1.0. Nothing is
+promised about a file written by an unreleased holdline.
+
+**From the first release on**, a released shape is frozen, and its digest is locked in the repository's
+`history.lock.json`, so that the checks fail if it is edited. A change to a format is a new shape under a new stamp.
+
+- **An older file is read forever.** Every later holdline reads it, upgraded in memory to the current shape. Reading
+  does not rewrite the file.
+- **A missing fact is unknown, never defaulted.** Where the current shape has a value the older shape did not carry,
+  the upgraded value holds `unknownFact`. Test for it with `isUnknownFact`; no JSON document can contain it. It is a
+  symbol, so `JSON.stringify` leaves it out: handle it before you serialize an upgraded value.
+- **A file from a newer release is refused**, with the kind `newer-release` and a message that asks to upgrade
+  holdline. It is never read in part. "Newer" compares the file's stamp with the format's current stamp, not with the
+  version of holdline you installed.
+
+## When a file cannot be read
+
+The answer is `{ ok: false, failure }`. `failure.kind` is one of six, the same in every release, and `failure.message`
+says what is wrong. The list of kinds is exported as `failureKinds`.
+
+| `kind`           | What happened                                                                 | Also in `failure`            |
+| ---------------- | ----------------------------------------------------------------------------- | ---------------------------- |
+| `not-json`       | The text is not JSON.                                                         |                              |
+| `unstamped`      | A file holdline writes has no `$schema`.                                      | `found` (`null`)             |
+| `unknown-format` | The `$schema` is not the stamp URL of a format read there.                    | `found`                      |
+| `unknown-stamp`  | The stamp is not newer than the current one, and no shape of the format has it. | `format`, `stamp`            |
+| `newer-release`  | A later holdline wrote the shape. Upgrade holdline.                           | `format`, `stamp`, `current` |
+| `invalid`        | The document does not match the shape its format and stamp name.              | `path`, `expected`           |
+
+`path` names the first field that does not match, such as `entries[1].file`, and is empty for the document itself.
+A file holdline writes may not carry a key its shape does not name.
+
+`parse["<format>"]` answers `unknown-format` when it is given a file of another format; its message names the format it
+expected and the `$schema` it found.
+
+## The tools' reports
+
+holdline also reads the JSON reports of the tools it holds. It does not own them, so they are never stamped: no
+`$schema` is required or read. Each report has one schema, which names the tool versions it accepts, and only the
+fields holdline reads: other fields are ignored.
+
+Read one with its format's `parse` function, not with `parseDocument`. A field that a tool release moves or renames
+gives `invalid`, naming its path, rather than a report with no findings.
+
+## JSON Schemas
+
+The package ships one JSON Schema (draft-07) per format, derived from the format's current shape, as
+`json/<format>.schema.json`:
+
+- For a file holdline writes, its `$id` is the stamp URL, which unpkg serves from the published package. An editor
+  that follows `$schema` checks the file with no setup.
+- For a tool's report, it has no `$id`, and its `description` names the tool versions accepted.
+
+A schema states the shape of a document. The parse functions are the verdict: use them when you can run JavaScript.
