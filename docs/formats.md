@@ -63,6 +63,15 @@ promised about a file written by an unreleased holdline.
 **From the first release on**, a released shape is frozen, and its digest is locked in the repository's
 `history.lock.json`, so that the checks fail if it is edited. A change to a format is a new shape under a new stamp.
 
+- **A released shape is kept by its source.** The shape of each stamp lives in a module of its own, which exports it,
+  and the lock records the digest of that module's text. The format reads the module's export itself, at its current
+  stamp as at an older one, so what a stamp's files are checked against is exactly what was released, including the
+  checks a JSON Schema cannot show. A copy of the shape, even field for field, fails the checks.
+- **The upgrade lives beside the shape it reads into.** The function that reads a file of one stamp into the next
+  stamp's shape is written in that next stamp's module, and the format takes it from there. When that stamp is
+  released, the lock pins the upgrade with the shape, so a later release reads an older file exactly as the one that
+  introduced the change did.
+
 - **An older file is read forever.** Every later holdline reads it, upgraded in memory to the current shape. Reading
   does not rewrite the file.
 - **A missing fact is unknown, never defaulted.** Where the current shape has a value the older shape did not carry,
