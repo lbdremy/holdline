@@ -114,6 +114,57 @@ describe("a registry's JSON Schemas", () => {
   });
 });
 
+// JSON holds no undefined, and Effect renders it in a JSON Schema as null, which the decoder refuses.
+describe("a written format's optional key", () => {
+  test("is refused at definition time when declared with Schema.optional", () => {
+    const shape = Schema.Struct({ file: Schema.String, note: Schema.optional(Schema.String) });
+    expect((): unknown =>
+      defineFormats((kit) => ({
+        written: {
+          notes: kit.written({ name: "notes", stamp: "0.1.0", shape, comment: null, frozen: [] }),
+        },
+        read: {},
+      })),
+    ).toThrow(
+      "notes: its current shape admits undefined at note, which its JSON Schema would read as null; declare an optional key with Schema.optionalKey, not Schema.optional.",
+    );
+  });
+
+  test("is refused wherever the encoded side admits undefined, naming the path", () => {
+    const Entry = Schema.Struct({ file: Schema.String, note: Schema.UndefinedOr(Schema.String) });
+    const shape = Schema.Struct({ entries: Schema.Array(Entry) });
+    expect((): unknown =>
+      defineFormats((kit) => ({
+        written: {
+          notes: kit.written({ name: "notes", stamp: "0.1.0", shape, comment: null, frozen: [] }),
+        },
+        read: {},
+      })),
+    ).toThrow(/notes: its current shape admits undefined at entries\[\]\.note,/u);
+  });
+
+  test("declared with Schema.optionalKey, derives a JSON Schema that refuses null as the decoder does", () => {
+    const shape = Schema.Struct({ file: Schema.String, note: Schema.optionalKey(Schema.String) });
+    const registry = defineFormats((kit) => ({
+      written: {
+        notes: kit.written({ name: "notes", stamp: "0.1.0", shape, comment: null, frozen: [] }),
+      },
+      read: {},
+    }));
+    expect(registry.jsonSchemas["notes"]).toMatchObject({
+      properties: { note: { type: "string" } },
+      required: ["$schema", "file"],
+    });
+    const withNote = (note: unknown): string =>
+      JSON.stringify({ $schema: registry.parse.notes.url, file: "a.ts", note });
+    expect(registry.parseDocument(withNote(null))).toMatchObject({
+      ok: false,
+      failure: { kind: "invalid", path: "note" },
+    });
+    expect(registry.parseDocument(withNote("kept")).ok).toBe(true);
+  });
+});
+
 describe("the files of a registry's JSON Schemas", () => {
   let folder = "";
 
