@@ -1,10 +1,26 @@
 {
   // Knip starts from what holdline runs. The tests are entries through vitest.config.ts, which
-  // knip reads. The command line and the `holdline/schemas` door join as entries suffixed `!`, and
-  // src/ as a project suffixed `!`, so that `knip --production` reads them, when their code lands.
-  // Knip runs in both modes; until holdline holds itself, any finding fails.
+  // knip reads; the entries below are suffixed `!`, and src/ is a project suffixed `!`, so that
+  // `knip --production` reads them. The `holdline/schemas` door joins when its code lands. Knip
+  // runs in both modes; until holdline holds itself, any finding fails.
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  "project": ["*.ts"],
+  // The command line's entry, and the command library's two doors, whose exports a copy keeps
+  // whole (spec command-contracts, q-copy). The conformance suite serves the tests only, so the
+  // production run leaves it out.
+  "entry": [
+    "src/cli/main.ts!",
+    "src/commands/contract/index.ts!",
+    "src/commands/commander/index.ts!"
+  ],
+  "project": [
+    "*.ts",
+    "src/**/*.ts!",
+    "!src/**/*.test.ts!",
+    "!src/commands/contract/conformance/**!",
+    "!src/commands/contract/conformanceReport.ts!"
+  ],
+  // The usage CLI, pinned by mise, generates the command reference.
+  "ignoreBinaries": ["usage"],
   // The boundaries' standard, which steme reads from node_modules; no code imports it.
   "ignoreDependencies": ["@holdline/standard"],
   "treatConfigHintsAsErrors": true

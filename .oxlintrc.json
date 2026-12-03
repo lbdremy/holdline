@@ -186,6 +186,55 @@
   },
   "overrides": [
     {
+      // The command library, copied from phax to be replaced by an import once phax publishes it, is
+      // held to the rules it was proved under (spec command-contracts, q-lint): phax's categories,
+      // correctness and suspicious. These are the rules beyond them that the copy breaks, measured on
+      // phax a5bbcf4; the type escapes stay closed (`as`, `!`, `any`, the compiler's comments).
+      "files": ["src/commands/**"],
+      "rules": {
+        "complexity": "off",
+        "curly": "off",
+        "max-classes-per-file": "off",
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "max-params": "off",
+        "no-negated-condition": "off",
+        "no-nested-ternary": "off",
+        "no-redeclare": "off",
+        "no-use-before-define": "off",
+        "prefer-named-capture-group": "off",
+        "require-unicode-regexp": "off",
+        "import/consistent-type-specifier-style": "off",
+        "import/max-dependencies": "off",
+        "oxc/no-map-spread": "off",
+        "typescript/array-type": "off",
+        "typescript/consistent-indexed-object-style": "off",
+        "typescript/explicit-function-return-type": "off",
+        "typescript/no-invalid-void-type": "off",
+        "typescript/no-namespace": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/prefer-readonly-parameter-types": "off",
+        "typescript/promise-function-async": "off",
+        "unicorn/catch-error-name": "off",
+        "unicorn/import-style": "off",
+        "unicorn/new-for-builtins": "off",
+        "unicorn/no-array-callback-reference": "off",
+        "unicorn/no-array-for-each": "off",
+        "unicorn/no-negated-condition": "off",
+        "unicorn/no-nested-ternary": "off",
+        "unicorn/no-useless-undefined": "off",
+        "unicorn/prefer-set-has": "off",
+        "unicorn/prefer-string-raw": "off",
+        "unicorn/prefer-string-replace-all": "off",
+        "unicorn/switch-case-braces": "off",
+        "unicorn/text-encoding-identifier-case": "off"
+      }
+    },
+    {
       // The tools' configuration files are loaded through their default export.
       "files": ["*.config.ts"],
       "rules": {

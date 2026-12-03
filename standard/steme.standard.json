@@ -26,7 +26,8 @@
           "node:fs",
           "node:path",
           "node:process",
-          "node:child_process"
+          "node:child_process",
+          "node:url"
         ]
       },
       "commands": {
@@ -51,7 +52,11 @@
           "node:fs",
           "node:path",
           "node:os",
-          "node:url"
+          "node:url",
+          "node:util",
+          "node:stream",
+          "node:crypto",
+          "node:child_process"
         ]
       },
       "tooling": {
