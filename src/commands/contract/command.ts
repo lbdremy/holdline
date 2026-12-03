@@ -1,6 +1,6 @@
 // The library's own `any`s, kept: a command read by a runner (`Command<R>`) holds any input,
-// output, errors and answer, which no `unknown` admits under the definitions' variance.
-/* oxlint-disable typescript/no-explicit-any */
+// output, errors and answer, which no `unknown` admits under the definitions' variance. The
+// exception is the maintainer's, in .oxlintrc.json.
 import type { Effect } from "effect";
 import type * as Schema from "effect/Schema";
 import type * as SchemaAST from "effect/SchemaAST";

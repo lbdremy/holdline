@@ -186,6 +186,17 @@
   },
   "overrides": [
     {
+      // The `any`s phax's command library carries in its types, kept with the copy (spec
+      // command-contracts, q-copy) and leaving with it when the library is imported: a command
+      // read by a runner holds any input, output, errors and answer, and commands of any services
+      // are taken together, which no `unknown` admits under their variance. Named here, file by
+      // file, rather than silenced in the code; every other file of the copy keeps `any` closed.
+      "files": ["src/commands/contract/command.ts", "src/commands/contract/define.ts"],
+      "rules": {
+        "typescript/no-explicit-any": "off"
+      }
+    },
+    {
       // The command library, copied from phax to be replaced by an import once phax publishes it, is
       // held to the rules it was proved under (spec command-contracts, q-lint): phax's categories,
       // correctness and suspicious. These are the rules beyond them that the copy breaks, measured on
