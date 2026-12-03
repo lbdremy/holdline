@@ -69,6 +69,13 @@ export interface Binding<
   readonly valueRequired?: true;
 }
 
+/** Whether a bound document is required: `Q` as declared, and `false`, `Q`'s default, when the
+ *  binding leaves it out. */
+function requiredOf<Q extends boolean>(binding: Binding<string | undefined, Q> | undefined): Q;
+function requiredOf(binding: Binding | undefined): boolean {
+  return binding?.required ?? false;
+}
+
 function source<
   S extends Schema.Top,
   U extends Undeclared,
@@ -83,7 +90,7 @@ function source<
           contract,
           undeclared,
           flag,
-          required: (binding?.required ?? false) as Q,
+          required: requiredOf(binding),
         };
   // The gains' keys are present only when declared, so a library source stays as it was.
   return {
@@ -236,13 +243,16 @@ export function defineProgram<
   const C extends ReadonlyArray<Command<any> | Group<any>>,
   S extends StructContract = StructContract,
   P = undefined,
->(program: ProgramDeclared<C, S, P> & Handed<C[number], P>): Program<Services<C[number]>, P> {
-  // The hooks read the variables as `env`'s struct decodes them, which is the very record the
-  // runner hands them: they are the program's hooks as declared.
-  const declared = program as Program<Services<C[number]>, P>;
+>(program: ProgramDeclared<C, S, P> & Handed<C[number], P>): Program<Services<C[number]>, P>;
+// The hooks read the variables as `env`'s struct decodes them, which is the very record the
+// runner hands them: they are the program's hooks as declared, so the program is answered as the
+// `Program` its declaration types.
+export function defineProgram(
+  program: ProgramDeclared<ReadonlyArray<Command | Group>, StructContract, unknown>,
+): unknown {
   // A program of commands alone is answered as it is given.
-  if (!program.commands.some(isGroup)) return declared;
-  return { ...declared, commands: flatten(program.commands, undefined) };
+  if (!program.commands.some(isGroup)) return program;
+  return { ...program, commands: flatten(program.commands, undefined) };
 }
 
 /** A program as `defineProgram` is handed it, its hooks reading the variables typed by `S`. */

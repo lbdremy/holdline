@@ -178,7 +178,7 @@ function stdinOf(source: Source<Schema.Top> | undefined): StdinContract | null {
   };
 }
 
-/** Port change for phax's published formats: an output contract whose `jsonSchema` annotation
+/** Port change for published formats: an output contract whose `jsonSchema` annotation
  *  is a reference alone to an absolute URL (`{ $ref: "https://…/run-list/0.34.0.json" }`) is
  *  that reference in the catalogue, the format's published schema standing for the generated
  *  one. */

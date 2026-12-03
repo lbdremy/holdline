@@ -4,7 +4,7 @@
 // provides its own.
 import { Data, Effect } from "effect";
 import * as Schema from "effect/Schema";
-import { defineCommand, reject, strip } from "../../../../src/cli/commandLibrary/contract/index.js";
+import { defineCommand, reject, strip } from "../contract/index.js";
 
 export const RenameTodoArgs = Schema.Tuple([Schema.String]);
 export const RenameTodoFlags = Schema.Struct({
@@ -31,7 +31,7 @@ export interface Todo {
   readonly name: string;
   readonly archived: boolean;
 }
-export declare const rename: (
+declare const rename: (
   id: string,
   to: string,
   db: string,

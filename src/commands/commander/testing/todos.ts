@@ -10,15 +10,9 @@ import {
   type Command,
   type Program,
   type Source,
-} from "../../../../../src/cli/commandLibrary/contract/index.js";
-import {
-  RenameTodoArgs,
-  RenameTodoFlags,
-  TodoArchived,
-  TodoNotFound,
-  TodoView,
-  TodosEnv,
-} from "../../support/renameTodo.js";
+} from "../../contract/index.js";
+import type { TodoArchived, TodoNotFound } from "../../testing/renameTodo.js";
+import { RenameTodoArgs, RenameTodoFlags, TodoView, TodosEnv } from "../../testing/renameTodo.js";
 
 /** What `rename-todo`'s run receives: each source, decoded. */
 interface RenameInput {
@@ -47,7 +41,7 @@ export interface TodosOverrides {
   /** Replaces `list-todos`'s render. */
   readonly listRender?: (names: ReadonlyArray<string>) => string;
   /** Replaces the whole list of commands: the spies then stay unused. */
-  readonly commands?: ReadonlyArray<Command<never>>;
+  readonly commands?: ReadonlyArray<Command>;
 }
 
 export interface Todos {
@@ -63,7 +57,7 @@ export interface Todos {
 const exits = { refused: 2, defect: 70 } as const;
 
 /** A program named `todos`, as the samples' one is, from the commands it is given. */
-export function programOf(commands: ReadonlyArray<Command<never>>): Program<never> {
+export function programOf(commands: ReadonlyArray<Command>): Program<never> {
   return defineProgram({ name: "todos", version: "1.0.0", exits, commands });
 }
 
@@ -81,7 +75,9 @@ export function makeTodos(overrides: TodosOverrides = {}): Todos {
         return Effect.succeed(todo);
       }),
   );
-  const listRun = vi.fn(() => Effect.succeed(["a", "b"]));
+  const listRun = vi.fn<() => Effect.Effect<ReadonlyArray<string>>>(() =>
+    Effect.succeed(["a", "b"]),
+  );
   const renameTodo = defineCommand({
     name: "rename-todo",
     summary: "rename a todo",
@@ -98,7 +94,7 @@ export function makeTodos(overrides: TodosOverrides = {}): Todos {
   // A plain `Command`, not `defineCommand`: the types refuse a value answered without an output
   // contract, and these tests prove what the runner does with one that has none (render gets the
   // value itself).
-  const listTodos: Command<never> = {
+  const listTodos: Command = {
     name: "list-todos",
     summary: "list the todos",
     input: {},

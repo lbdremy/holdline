@@ -38,7 +38,6 @@ function formatted(value: unknown): string {
     if (each === undefined) return "undefined";
     if (typeof each === "symbol") return each.toString();
     if (typeof each === "function") return `[Function${each.name === "" ? "" : ` ${each.name}`}]`;
-    if (typeof each !== "object") return String(each);
     if (seen.has(each)) return "[Circular]";
     seen.add(each);
     const shown = Array.isArray(each)

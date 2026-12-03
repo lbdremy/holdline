@@ -5,8 +5,8 @@
 // arbitrary flags and values (`knownArgv`). The words are read from the program at run time,
 // through the contract's `fullName`, `flagShapes` and `argShapes`: the functions `usageSpec`
 // writes from. A new command in the program is covered without editing this file.
-// The imports obey the argv import rule: the contract's index, nothing else under `src/cli/`.
-import fc from "fast-check";
+// The imports obey the argv import rule: the contract's index, nothing else of the library.
+import * as fc from "fast-check";
 import {
   argShapes,
   flagShapes,
@@ -15,7 +15,7 @@ import {
   type Grouping,
   type Inputs,
   type Program,
-} from "../../../src/cli/commandLibrary/contract/index.js";
+} from "../../contract/index.js";
 import { TRIGGER_WORDS } from "./argvProgram.js";
 
 /** The source of an argv: `any-strings` and `option-like` are arbitrary; `known` is a full command
@@ -177,15 +177,15 @@ export function anyArgv(): fc.Arbitrary<ArgvCase> {
 
 /** An option given as the call may write it: bare, with a separate value, with `=value`, or by its
  *  alias. */
-const optionTokens = (option: OptionWord): fc.Arbitrary<ReadonlyArray<string>> =>
-  fc.oneof(
+const optionTokens = (option: OptionWord): fc.Arbitrary<ReadonlyArray<string>> => {
+  const { alias } = option;
+  return fc.oneof(
     fc.constant([option.long]),
     value.map((text) => [option.long, text]),
     value.map((text) => [`${option.long}=${text}`]),
-    ...(option.alias === undefined
-      ? []
-      : [fc.constant([option.alias]), value.map((text) => [option.alias as string, text])]),
+    ...(alias === undefined ? [] : [fc.constant([alias]), value.map((text) => [alias, text])]),
   );
+};
 
 /** The tokens after a command's path: what a person may write after it, right or wrong. */
 function tokensAfter(

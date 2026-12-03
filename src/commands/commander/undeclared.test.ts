@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { readWords, type Words } from "../../../../src/cli/commandLibrary/commander/undeclared.js";
+import { describe, expect, test } from "vitest";
+import { readWords, type Words } from "./undeclared.js";
 
 const declared = [
   { option: "to", takesValue: true },
@@ -167,9 +167,7 @@ describe("the reading step", () => {
     },
   ];
 
-  for (const row of table) {
-    it(row.name, () => {
-      expect(readWords(row.words, declared)).toEqual({ ...none, ...row.read });
-    });
-  }
+  test.each(table)("$name", (row) => {
+    expect(readWords(row.words, declared)).toStrictEqual({ ...none, ...row.read });
+  });
 });

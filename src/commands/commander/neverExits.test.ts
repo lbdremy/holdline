@@ -1,20 +1,26 @@
 import { Data, Effect, Exit } from "effect";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { runner } from "../../../../src/cli/commandLibrary/commander/index.js";
-import type { ExitCode } from "../../../../src/cli/commandLibrary/contract/index.js";
-import { TodoNotFound } from "../support/renameTodo.js";
-import { memoryIo } from "./support/memoryIo.js";
-import { makeTodos, type RenameRun } from "./support/todos.js";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { runner } from "./index.js";
+import type { ExitCode } from "../contract/index.js";
+import { TodoNotFound } from "../testing/renameTodo.js";
+import { memoryIo } from "./testing/memoryIo.js";
+import { makeTodos, type RenameRun } from "./testing/todos.js";
 
-class Gone extends Data.TaggedError("Gone")<{}> {}
+class Gone extends Data.TaggedError("Gone")<object> {}
 
 const env = { TODOS_DB: "db" };
 const rename = ["rename-todo", "t1", "--to", "one"];
 
-const failWith =
-  (effect: Effect.Effect<never, unknown>): RenameRun =>
-  () =>
-    effect as ReturnType<RenameRun>;
+/** A run that fails or dies with what the types of `rename-todo`'s run forbid: a defect only a bug
+ *  makes, which these calls make on purpose. */
+function failWith(effect: Effect.Effect<never, unknown>): RenameRun;
+function failWith(effect: Effect.Effect<never, unknown>): unknown {
+  return () => effect;
+}
+
+/** The code a run ended with, when it ended with one. */
+const codeOf = (exit: Exit.Exit<ExitCode>): ExitCode | undefined =>
+  Exit.isSuccess(exit) ? exit.value : undefined;
 
 const calls: ReadonlyArray<
   readonly [string, ReadonlyArray<string>, Parameters<typeof makeTodos>[0]]
@@ -48,17 +54,15 @@ describe("nothing exits but the edge", () => {
     vi.restoreAllMocks();
   });
 
-  it.each(calls)("%s ends with a code, never exits", async (_n, argv, setup) => {
+  test.each(calls)("%s ends with a code, never exits", async (_n, argv, setup) => {
     const exit = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new Error("process.exit was called");
     });
     const todos = makeTodos(setup);
     const memory = memoryIo({ argv, env });
-    const result = await Effect.runPromise(
-      (runner.run(todos.program, memory.io) as Effect.Effect<ExitCode>).pipe(Effect.exit),
-    );
+    const result = await Effect.runPromise(runner.run(todos.program, memory.io).pipe(Effect.exit));
     expect(Exit.isSuccess(result)).toBe(true);
-    expect(typeof (Exit.isSuccess(result) ? result.value : undefined)).toBe("number");
+    expect(codeOf(result)).toBeTypeOf("number");
     expect(exit).not.toHaveBeenCalled();
   });
 });

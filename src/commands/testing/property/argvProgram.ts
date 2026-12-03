@@ -12,7 +12,7 @@
 // - a command whose run dies or fails with a tag it does not map, a `render` or a `notes` that
 //   throws, a tag or a verdict mapped to the refused or the defect code: each is a defect by
 //   design, and the runner refuses a program that maps one of those codes (`misdeclared`).
-// The imports obey the argv import rule: the contract's index, nothing else under `src/cli/`.
+// The imports obey the argv import rule: the contract's index, nothing else of the library.
 import { Data, Effect, Result } from "effect";
 import * as Schema from "effect/Schema";
 import {
@@ -30,7 +30,7 @@ import {
   type Command,
   type Inputs,
   type Program,
-} from "../../../src/cli/commandLibrary/contract/index.js";
+} from "../../contract/index.js";
 
 /** The code the program's guard refuses `guarded` with: neither the refused nor the defect code. */
 export const ARGV_GUARD_EXIT = 65;
@@ -58,7 +58,7 @@ const Hold = Schema.optionalKey(Schema.Union([Schema.Literal(true), Str])).annot
 const Count = Schema.optionalKey(Schema.FiniteFromString);
 
 /** A command whose run succeeds with its own name, rendered as it is. */
-const plain = (name: string, input: Inputs): Command<never> =>
+const plain = (name: string, input: Inputs): Command =>
   defineCommand({
     name,
     summary: `the ${name} command`,

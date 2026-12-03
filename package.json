@@ -4,6 +4,9 @@
   "private": true,
   "description": "A baseline for Oxlint and Knip that an agent cannot grow.",
   "license": "Apache-2.0",
+  "bin": {
+    "holdline": "./dist/cli/main.js"
+  },
   "files": [
     "dist"
   ],
@@ -17,7 +20,10 @@
     "format:check": "oxfmt --check .",
     "knip": "knip && knip --production --strict",
     "audit:security": "bash scripts/security/run-audit.sh",
-    "check:full": "pnpm typecheck && pnpm test && pnpm lint && pnpm format:check && pnpm knip"
+    "check:full": "pnpm typecheck && pnpm test && pnpm lint && pnpm format:check && pnpm knip",
+    "holdline": "tsx src/cli/main.ts",
+    "gen:usage-spec": "(echo '// Generated from the command definitions of holdline — do not edit by hand.'; echo '// Regenerate with: pnpm gen:usage-spec'; echo; tsx src/cli/main.ts --usage) > holdline.usage.kdl",
+    "gen:reference": "usage generate markdown -f holdline.usage.kdl --out-file docs/cli/reference.md"
   },
   "dependencies": {
     "commander": "^15.1.0",

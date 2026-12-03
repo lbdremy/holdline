@@ -1,8 +1,8 @@
 import { Cause, Data, Effect, Result, Option } from "effect";
 import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
-import { firstRefusal, refusalsOf } from "../../../schemas/refusal/adapter.js";
-import { refusalMessage, UNDESCRIBED_REFUSAL } from "../../../schemas/refusal/render.js";
+import { firstRefusal, refusalsOf } from "../refusal/adapter.js";
+import { refusalMessage, UNDESCRIBED_REFUSAL } from "../refusal/render.js";
 import {
   catalogue,
   commandContract,
@@ -262,8 +262,18 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 
 /** A contract's schema as the runner decodes and encodes with it: a source's contract needs no
  *  service, which `Schema.Top` cannot say (it leaves the context open). */
-const synchronous = (contract: Schema.Top): Schema.Codec<unknown, unknown> =>
-  contract as unknown as Schema.Codec<unknown, unknown>;
+function synchronous(contract: Schema.Top): Schema.Codec<unknown, unknown>;
+function synchronous(contract: Schema.Top): unknown {
+  return contract;
+}
+
+/** A function a command declares over its own decoded types (its `texts`, `prompts` and `check`),
+ *  called with the value the runner decoded or matched with that same contract: the runner's view
+ *  of the command erased the parameter's type (`never`), never the value's. */
+function callDeclared<B>(declared: (value: never) => B, value: unknown): B;
+function callDeclared(declared: (value: never) => unknown, value: unknown): unknown {
+  return Reflect.apply(declared, undefined, [value]);
+}
 
 /** The policy a source declares, as Effect 3's parse option. */
 const policyOf = (source: Source<Schema.Top>) =>
@@ -272,7 +282,7 @@ const policyOf = (source: Source<Schema.Top>) =>
   }) as const;
 
 /** Why a decode failed, on one line: the first issue's place, as the call writes it, and what
- *  phax's refusal model says of it. */
+ *  the library's refusal model says of it. */
 function reasonOf(
   kind: Details["source"],
   failure: Schema.SchemaError,
@@ -341,7 +351,7 @@ function commanderDetails(text: string): Details {
   }
   const unknownOption = /unknown option '([^']+)'/.exec(text);
   if (unknownOption !== null) {
-    // Port change for phax's spec (command-contracts §5.8): an option no contract declares is
+    // Port change: an option no contract declares is
     // named without its dashes, `colour` for `--colour`, as a declared field is.
     return {
       source: "flags",
@@ -663,8 +673,9 @@ function prepare<R>(
     // The runner reads `--out`, and the flag a stdin read is bound to, itself, before Commander
     // sees the words.
     const writes = known?.writesDocument === true;
-    const outTaken = writes ? takeOut(words) : { kept: words, out: { tag: "Absent" } as Out };
-    const stdinSource = known?.input.stdin as Source<Schema.Top> | undefined;
+    const absent: Out = { tag: "Absent" };
+    const outTaken = writes ? takeOut(words) : { kept: words, out: absent };
+    const stdinSource: Source<Schema.Top> | undefined = known?.input.stdin;
     const flag = stdinSource?.flag;
     const taken =
       flag === undefined
@@ -778,7 +789,7 @@ function describe(cause: Cause.Cause<unknown>): string {
   return defectText(Cause.pretty(cause));
 }
 
-/** A failed encode or decode of an output as one line, in phax's words: each refusal
+/** A failed encode or decode of an output as one line, in the library's words: each refusal
  *  as `<path>: <message>`, joined by `; `. */
 function failureText(error: Schema.SchemaError): string {
   const lines = refusalsOf(error).map((one) => {
@@ -854,8 +865,8 @@ function compose<R>(
       command.verdicts;
     const documentOf = command.document;
     // A document is asked for first, of the value `run` succeeded with: an answer that is a
-    // document is never encoded with the output contract, nor rendered. A port change for phax's
-    // `ls --complete`, whose completion lines are a text document beside the run list.
+    // document is never encoded with the output contract, nor rendered. A port change for a
+    // command whose completion lines are a text document beside the list it answers.
     const document =
       documentOf === undefined ? undefined : yield* Effect.sync(() => documentOf(value));
     const encoded =
@@ -1001,7 +1012,7 @@ function sentenceOf<R>(
   const texts: Readonly<Record<string, ((error: never) => ErrorText) | undefined>> | undefined =
     command.texts;
   const say = texts?.[declared.tag];
-  return say === undefined ? undefined : () => say(declared.error as never);
+  return say === undefined ? undefined : () => callDeclared(say, declared.error);
 }
 
 /** An option missing its value as its usage writes it, `--plan <path>`, as Commander named it. */
@@ -1353,7 +1364,7 @@ function usageCall(usage: ProgramUsage, argv: Words): true | Refusal | undefined
  *  the decode and before `run`, so nothing has started. */
 function promptRefusal<R>(ready: Ready<R>): Refusal | undefined {
   const prompts: ((input: never) => boolean) | undefined = ready.command.prompts;
-  if (prompts === undefined || !prompts(ready.input as never)) return undefined;
+  if (prompts === undefined || !callDeclared(prompts, ready.input)) return undefined;
   return refusal(
     `error: --json: ${fullName(ready.command).join(" ")} prompts; ${ready.command.unprompted ?? "run it without --json"}`,
     { source: "flags", path: ["json"], expected: "a call that does not prompt" },
@@ -1377,7 +1388,7 @@ function checkThenExecute<R>(
     | undefined = ready.command.check;
   if (check === undefined) return execute(program, io, ready, json);
   return Effect.suspend(() =>
-    check({ input: ready.input as never, document: ready.document }),
+    callDeclared(check, { input: ready.input, document: ready.document }),
   ).pipe(
     Effect.matchCauseEffect({
       onSuccess: () => execute(program, io, ready, json),

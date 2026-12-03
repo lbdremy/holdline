@@ -3,23 +3,23 @@
 // generators draw the program's own command paths.
 import { Effect, Exit } from "effect";
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
-import { runner } from "../../../src/cli/commandLibrary/commander/run.js";
-import { memoryIo } from "../../../src/cli/commandLibrary/contract/conformance/memoryIo.js";
-import { fullName, usageSpec } from "../../../src/cli/commandLibrary/contract/index.js";
+import { describe, expect, test } from "vitest";
+import { runner } from "./run.js";
+import { memoryIo } from "../contract/conformance/memoryIo.js";
+import { fullName, usageSpec } from "../contract/index.js";
 import {
   anyArgv,
   argvVocabulary,
   knownArgv,
   type ArgvCase,
-} from "../../helpers/property/argvInputs.js";
+} from "../testing/property/argvInputs.js";
 import {
   ARGV_GUARD_EXIT,
   PROGRAM_SHAPES,
   argvProgram,
   declaredExitCodes,
-} from "../../helpers/property/argvProgram.js";
-import { checkProperty, propertyTimeout } from "../../helpers/property/harness.js";
+} from "../testing/property/argvProgram.js";
+import { checkProperty, propertyTimeout } from "../testing/property/harness.js";
 
 // The seed of the sample that checks the known source reaches every command path: fixed, so the
 // check is reproducible.
@@ -29,12 +29,43 @@ const SAMPLE_SIZE = 1000;
 const startsWith = (argv: ReadonlyArray<string>, words: ReadonlyArray<string>): boolean =>
   words.every((word, index) => argv[index] === word);
 
+/** What a run ended with: its code when it succeeded, else the whole exit. */
+const valueOrExit = <A, E>(exit: Exit.Exit<A, E>): A | Exit.Exit<A, E> =>
+  Exit.isSuccess(exit) ? exit.value : exit;
+
+/** An option as the usage spec writes it: its long name, then its alias when it has one. */
+const optionNode = (option: { readonly long: string; readonly alias?: string | undefined }) =>
+  option.alias === undefined ? option.long : `${option.long} ${option.alias}`;
+
+/** The words of `words` that `spec` does not hold. */
+const missingFrom = (spec: string, words: ReadonlyArray<string>): ReadonlyArray<string> =>
+  words.filter((word) => !spec.includes(word));
+
+/** A known argv of another origin starts with the words its origin names: a retired word after
+ *  its group's path, or a root word (the format option may be attached: `--usage-format=kdl`). */
+const startsWithNamedWords = (
+  value: ArgvCase,
+  retired: ReadonlyArray<ReadonlyArray<string>>,
+  roots: ReadonlySet<string>,
+): boolean => {
+  if (value.origin === "known-retired") {
+    return retired.some((words) => startsWith(value.argv, words));
+  }
+  return value.origin === "known-root" && roots.has((value.argv[0] ?? "").split("=")[0] ?? "");
+};
+
+/** An arbitrary case holds at most six strings, and a string stdin. */
+const isArbitraryCase = (value: ArgvCase): boolean =>
+  value.argv.length <= 6 &&
+  value.argv.every((word) => typeof word === "string") &&
+  typeof value.stdin === "string";
+
 describe("the property program", () => {
-  it.each(PROGRAM_SHAPES)("the property program offers $name", ({ holds }) => {
+  test.each(PROGRAM_SHAPES)("the property program offers $name", ({ holds }) => {
     expect(holds(argvProgram())).toBe(true);
   });
 
-  it("names each shape once, in kebab-case, with a one-line reason", () => {
+  test("names each shape once, in kebab-case, with a one-line reason", () => {
     const names = PROGRAM_SHAPES.map((shape) => shape.name);
     expect(new Set(names).size).toBe(names.length);
     for (const shape of PROGRAM_SHAPES) {
@@ -44,15 +75,15 @@ describe("the property program", () => {
     }
   });
 
-  it("is a program the runner runs, not one it refuses as misdeclared", () => {
+  test("is a program the runner runs, not one it refuses as misdeclared", () => {
     const program = argvProgram();
     const memory = memoryIo({ argv: ["pair", "a", "b"] });
     const exit = Effect.runSyncExit(runner.run(program, memory.io));
-    expect(Exit.isSuccess(exit) ? exit.value : exit).toBe(0);
+    expect(valueOrExit(exit)).toBe(0);
     expect(memory.out()).toBe("pair\n");
   });
 
-  it("declaredExitCodes holds neither the refused nor the defect code", () => {
+  test("declaredExitCodes holds neither the refused nor the defect code", () => {
     const program = argvProgram();
     const codes = declaredExitCodes(program);
     expect(codes.has(program.exits.refused)).toBe(false);
@@ -64,32 +95,26 @@ describe("the property program", () => {
 });
 
 describe("the argv vocabulary", () => {
-  it("every vocabulary word appears in the program's usage spec", () => {
+  test("every vocabulary word appears in the program's usage spec", () => {
     const program = argvProgram();
     const vocabulary = argvVocabulary(program);
     const spec = usageSpec(program);
-    const missing: string[] = [];
-    const expectIn = (word: string): void => {
-      if (!spec.includes(word)) missing.push(word);
-    };
+    const words: string[] = [];
     for (const command of vocabulary.commands) {
-      for (const word of command.path) expectIn(`cmd ${word}`);
-      for (const option of command.options) {
-        expectIn(option.alias === undefined ? option.long : `${option.long} ${option.alias}`);
-      }
+      for (const word of command.path) words.push(`cmd ${word}`);
+      for (const option of command.options) words.push(optionNode(option));
     }
-    for (const group of vocabulary.groups) for (const word of group.path) expectIn(`cmd ${word}`);
-    for (const option of vocabulary.programOptions) expectIn(option.long);
-    for (const word of vocabulary.usage) expectIn(word);
-    expectIn(`version "${program.version}"`);
-    expect(missing).toEqual([]);
+    for (const group of vocabulary.groups) for (const word of group.path) words.push(`cmd ${word}`);
+    for (const option of vocabulary.programOptions) words.push(option.long);
+    words.push(...vocabulary.usage, `version "${program.version}"`);
+    expect(missingFrom(spec, words)).toStrictEqual([]);
     // The positionals the vocabulary counts are the `arg` nodes the spec writes.
     const counted = vocabulary.commands.reduce((sum, command) => sum + command.arguments, 0);
     const written = spec.split("\n").filter((line) => line.trim().startsWith("arg ")).length;
     expect(counted).toBe(written);
   });
 
-  it("the words the usage spec never prints are exactly the retired and the runner's own", () => {
+  test("the words the usage spec never prints are exactly the retired and the runner's own", () => {
     const program = argvProgram();
     const vocabulary = argvVocabulary(program);
     const spec = usageSpec(program);
@@ -101,25 +126,27 @@ describe("the argv vocabulary", () => {
       expect(spec, `retired option ${word}`).not.toContain(word);
     }
     // `--version` and its letter are the runner's: the spec carries the version, not its flags.
-    expect(vocabulary.version).toEqual(["--version", `-${program.versionAlias}`]);
+    expect(vocabulary.version).toStrictEqual(["--version", `-${program.versionAlias}`]);
   });
 });
 
 describe("the argv generators", () => {
-  it(
+  test(
     "every known argv starts with a full command path of the program",
     () => {
       const program = argvProgram();
       const paths = program.commands.map(fullName);
-      checkProperty(
-        knownArgv(program).filter((value) => value.origin === "known"),
-        (value) => paths.some((path) => startsWith(value.argv, path)),
-      );
+      expect(() => {
+        checkProperty(
+          knownArgv(program).filter((value) => value.origin === "known"),
+          (value) => paths.some((path) => startsWith(value.argv, path)),
+        );
+      }).not.toThrow();
     },
     propertyTimeout(),
   );
 
-  it(
+  test(
     "the other known origins start with the words they name",
     () => {
       const program = argvProgram();
@@ -133,43 +160,37 @@ describe("the argv generators", () => {
         ...vocabulary.programOptions.map((option) => option.long),
         "help",
       ]);
-      checkProperty(
-        knownArgv(program).filter((value) => value.origin !== "known"),
-        (value) =>
-          value.origin === "known-retired"
-            ? retired.some((words) => startsWith(value.argv, words))
-            : // The format option may be attached: `--usage-format=kdl`.
-              value.origin === "known-root" && roots.has((value.argv[0] ?? "").split("=")[0] ?? ""),
-      );
+      expect(() => {
+        checkProperty(
+          knownArgv(program).filter((value) => value.origin !== "known"),
+          (value) => startsWithNamedWords(value, retired, roots),
+        );
+      }).not.toThrow();
     },
     propertyTimeout(),
   );
 
-  it("the known source reaches every command path", () => {
+  test("the known source reaches every command path", () => {
     const program = argvProgram();
     const sample = fc.sample(knownArgv(program), { numRuns: SAMPLE_SIZE, seed: SAMPLE_SEED });
     const missed = program.commands
       .map(fullName)
       .filter((path) => !sample.some((value) => startsWith(value.argv, path)))
       .map((path) => path.join(" "));
-    expect(missed, `paths the sample missed: ${missed.join(", ")}`).toEqual([]);
+    expect(missed, `paths the sample missed: ${missed.join(", ")}`).toStrictEqual([]);
     const origins = new Set(sample.map((value) => value.origin));
-    expect([...origins].toSorted()).toEqual(["known", "known-retired", "known-root"]);
+    expect([...origins].toSorted()).toStrictEqual(["known", "known-retired", "known-root"]);
   });
 
-  it(
+  test(
     "the arbitrary source draws at most six words of its two kinds",
     () => {
       const seen = new Set<ArgvCase["origin"]>();
       checkProperty(anyArgv(), (value) => {
         seen.add(value.origin);
-        return (
-          value.argv.length <= 6 &&
-          value.argv.every((word) => typeof word === "string") &&
-          typeof value.stdin === "string"
-        );
+        return isArbitraryCase(value);
       });
-      expect([...seen].toSorted()).toEqual(["any-strings", "option-like"]);
+      expect([...seen].toSorted()).toStrictEqual(["any-strings", "option-like"]);
     },
     propertyTimeout(),
   );

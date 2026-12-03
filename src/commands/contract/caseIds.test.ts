@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { cases } from "../../../../src/cli/commandLibrary/contract/conformance/cases.js";
+import { describe, expect, test } from "vitest";
+import { cases } from "./conformance/cases.js";
 
 // The conformance case ids of the library's cli-json run (§5.28 of its spec): one case per
 // runner behaviour, under the same id in the library's TypeScript suite and in its Rust twin's
@@ -54,23 +54,21 @@ const GAIN_IDS: ReadonlyArray<string> = [
 describe("the conformance case ids", () => {
   const ids = cases.map((each) => each.id);
 
-  it("are all different", () => {
+  test("are all different", () => {
     expect(new Set(RUN_IDS).size).toBe(RUN_IDS.length);
     expect(new Set(GAIN_IDS).size).toBe(GAIN_IDS.length);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("are dotted lower-case words", () => {
+  test("are dotted lower-case words", () => {
     for (const id of ids) expect(id).toMatch(/^[a-z]+(\.[a-z-]+)*$/);
   });
 
-  for (const id of [...RUN_IDS, ...GAIN_IDS]) {
-    it(`${id} is a case`, () => {
-      expect(ids).toContain(id);
-    });
-  }
+  test.each([...RUN_IDS, ...GAIN_IDS])("%s is a case", (id) => {
+    expect(ids).toContain(id);
+  });
 
-  it("end with the gains' cases, in the order listed", () => {
-    expect(ids.slice(-GAIN_IDS.length)).toEqual(GAIN_IDS);
+  test("end with the gains' cases, in the order listed", () => {
+    expect(ids.slice(-GAIN_IDS.length)).toStrictEqual(GAIN_IDS);
   });
 });

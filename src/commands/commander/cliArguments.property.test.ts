@@ -7,26 +7,22 @@
 import { isDeepStrictEqual } from "node:util";
 import { Effect, Exit } from "effect";
 import * as fc from "fast-check";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { runner } from "../../../src/cli/commandLibrary/commander/run.js";
-import { memoryIo } from "../../../src/cli/commandLibrary/contract/conformance/memoryIo.js";
-import {
-  fullName,
-  usageSpec,
-  type Command,
-} from "../../../src/cli/commandLibrary/contract/index.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { runner } from "./run.js";
+import { memoryIo } from "../contract/conformance/memoryIo.js";
+import { fullName, usageSpec, type Command } from "../contract/index.js";
 import {
   anyArgv,
   argvVocabulary,
   knownArgv,
   type ArgvCase,
-} from "../../helpers/property/argvInputs.js";
+} from "../testing/property/argvInputs.js";
 import {
   VERDICT_DEFAULT,
   argvProgram,
   declaredExitCodes,
-} from "../../helpers/property/argvProgram.js";
-import { checkProperty, propertyTimeout } from "../../helpers/property/harness.js";
+} from "../testing/property/argvProgram.js";
+import { checkProperty, propertyTimeout } from "../testing/property/harness.js";
 
 const program = argvProgram();
 const declared = declaredExitCodes(program);
@@ -100,7 +96,7 @@ const verdictCode = (command: Command<unknown>, value: unknown): number => {
   const codes = Object.keys(verdicts)
     .map(Number)
     .toSorted((a, b) => a - b);
-  return codes.find((code) => verdicts[code]?.(value) === true) ?? 0;
+  return codes.find((code) => verdicts[code]?.(value)) ?? 0;
 };
 
 /** stdout is the command's output, and `code` the verdict that output earns: a command without
@@ -180,6 +176,16 @@ const runsOrRefuses = (input: ArgvCase): boolean => {
   return ranCommand(command, input.argv, out, code);
 };
 
+/** The codes the calls of `sample` ended with. */
+const reachedCodes = (sample: ReadonlyArray<ArgvCase>): ReadonlySet<number> => {
+  const reached = new Set<number>();
+  for (const input of sample) {
+    const { exit } = runCase(input);
+    if (Exit.isSuccess(exit)) reached.add(exit.value);
+  }
+  return reached;
+};
+
 describe("cli arguments", () => {
   let exitSpy: ReturnType<typeof vi.spyOn>;
 
@@ -193,32 +199,30 @@ describe("cli arguments", () => {
     vi.restoreAllMocks();
   });
 
-  it(
+  test(
     "any argv is run or refused through the contract",
     () => {
-      checkProperty(inputs, runsOrRefuses);
+      expect(() => {
+        checkProperty(inputs, runsOrRefuses);
+      }).not.toThrow();
     },
     propertyTimeout(),
   );
 
-  it("`--json-schema` alone runs: it answers the program's contracts", () => {
+  test("`--json-schema` alone runs: it answers the program's contracts", () => {
     // A counter-example of the deep pass (seed -1195079989): the evidence read only a command's
     // JSON Schema, and the runner answers the program's whole contracts document here.
     expect(runsOrRefuses({ origin: "option-like", argv: ["--json-schema"], stdin: "" })).toBe(true);
   });
 
-  it("the argv source reaches every code the program declares, and the refusal", () => {
+  test("the argv source reaches every code the program declares, and the refusal", () => {
     const sample = fc.sample(inputs, { numRuns: SAMPLE_SIZE, seed: SAMPLE_SEED });
-    const reached = new Set<number>();
-    for (const input of sample) {
-      const { exit } = runCase(input);
-      if (Exit.isSuccess(exit)) reached.add(exit.value);
-    }
+    const reached = reachedCodes(sample);
     const expected = [...declared, program.exits.refused].toSorted((a, b) => a - b);
-    expect([...reached].toSorted((a, b) => a - b)).toEqual(expected);
+    expect([...reached].toSorted((a, b) => a - b)).toStrictEqual(expected);
   });
 
-  it(
+  test(
     "no argv reaches the process",
     () => {
       checkProperty(inputs, (input) => {

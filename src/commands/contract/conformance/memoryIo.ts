@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import type { Io, Terminal } from "../command.js";
-import { utf8Bytes, utf8Text } from "../written.js";
+import { utf8Bytes, utf8Text } from "./utf8.js";
 
 export interface MemoryIoOptions {
   readonly argv: ReadonlyArray<string>;

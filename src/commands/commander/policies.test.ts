@@ -1,17 +1,24 @@
 import { Effect } from "effect";
 import * as Schema from "effect/Schema";
-import { describe, expect, it, vi } from "vitest";
-import {
-  defineCommand,
-  defineGroup,
-  defineProgram,
-  reject,
-  strip,
-} from "../../../../src/cli/commandLibrary/contract/index.js";
-import { call } from "./support/memoryIo.js";
-import { programOf } from "./support/todos.js";
+import { describe, expect, test, vi } from "vitest";
+import { defineCommand, defineGroup, defineProgram, reject, strip } from "../contract/index.js";
+import { call } from "./testing/memoryIo.js";
+import { programOf } from "./testing/todos.js";
 
-const spy = () => vi.fn((_input: unknown) => Effect.succeed("done"));
+const spy = () => vi.fn<(input: unknown) => Effect.Effect<string>>(() => Effect.succeed("done"));
+
+/** The first line of stderr, parsed. */
+const firstLine = (err: ReadonlyArray<string>): unknown => {
+  const [line] = err.join("").split("\n");
+  return JSON.parse(line ?? "");
+};
+
+/** The names of the properties of a catalogue entry's input. */
+const inputPropertyNames = (out: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const parsed: unknown = JSON.parse(out.join(""));
+  const input: unknown = Reflect.get(Object(parsed), "input");
+  return Object.keys(Object(Reflect.get(Object(input), "properties")));
+};
 
 describe("an undeclared option under strip is dropped alone", () => {
   const run = spy();
@@ -29,31 +36,29 @@ describe("an undeclared option under strip is dropped alone", () => {
   });
   const program = programOf([tagTodo]);
 
-  const reaching: ReadonlyArray<ReadonlyArray<string>> = [
-    ["tag-todo", "t1", "--to", "one", "--force"],
-    ["tag-todo", "t1", "--force=yes", "--to", "one"],
-    ["tag-todo", "--force", "t1", "--to", "one"],
+  const reaching: ReadonlyArray<{ readonly argv: ReadonlyArray<string> }> = [
+    { argv: ["tag-todo", "t1", "--to", "one", "--force"] },
+    { argv: ["tag-todo", "t1", "--force=yes", "--to", "one"] },
+    { argv: ["tag-todo", "--force", "t1", "--to", "one"] },
   ];
 
-  for (const argv of reaching) {
-    it(`hands run the declared options only for \`${argv.join(" ")}\``, async () => {
-      run.mockClear();
-      const result = await call(program, { argv });
-      expect(result.code).toBe(0);
-      expect(run).toHaveBeenCalledWith({
-        args: ["t1"],
-        flags: { to: "one" },
-      });
+  test.each(reaching)("hands run the declared options only for $argv", async ({ argv }) => {
+    run.mockClear();
+    const result = await call(program, { argv });
+    expect(result.code).toBe(0);
+    expect(run).toHaveBeenCalledWith({
+      args: ["t1"],
+      flags: { to: "one" },
     });
-  }
+  });
 
-  it("reads the word after a bare undeclared option as a surplus argument", async () => {
+  test("reads the word after a bare undeclared option as a surplus argument", async () => {
     run.mockClear();
     const result = await call(program, {
       argv: ["tag-todo", "t1", "--force", "yes", "--to", "one"],
     });
     expect(result.code).toBe(2);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     expect(result.err.join("")).toContain("yes");
     expect(run).not.toHaveBeenCalled();
   });
@@ -76,23 +81,23 @@ describe("env decodes the whole environment", () => {
   };
   const full = { TODOS_DB: "db", PATH: "/bin" };
 
-  it("refuses under reject a variable the contract does not name", async () => {
+  test("refuses under reject a variable the contract does not name", async () => {
     const { run, program } = makeEnvCommand(reject);
     const result = await call(program, { argv: ["env-todo"], env: full });
     expect(result.code).toBe(2);
-    expect(result.out).toEqual([]);
+    expect(result.out).toStrictEqual([]);
     expect(result.err.join("")).toContain("PATH");
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("hands run the variable it names, under strip", async () => {
+  test("hands run the variable it names, under strip", async () => {
     const { run, program } = makeEnvCommand(strip);
     const result = await call(program, { argv: ["env-todo"], env: full });
     expect(result.code).toBe(0);
     expect(run).toHaveBeenCalledWith({ env: { TODOS_DB: "db" } });
   });
 
-  it("runs under reject when the environment is only what the contract names", async () => {
+  test("runs under reject when the environment is only what the contract names", async () => {
     const { run, program } = makeEnvCommand(reject);
     const result = await call(program, {
       argv: ["env-todo"],
@@ -102,7 +107,7 @@ describe("env decodes the whole environment", () => {
     expect(run).toHaveBeenCalledWith({ env: { TODOS_DB: "db" } });
   });
 
-  it("does not count a variable whose value is undefined", async () => {
+  test("does not count a variable whose value is undefined", async () => {
     const { run, program } = makeEnvCommand(reject);
     const result = await call(program, {
       argv: ["env-todo"],
@@ -156,20 +161,20 @@ describe("the other policies, as declared", () => {
   ]);
   const extra = JSON.stringify({ name: "n", extra: 1 });
 
-  it("drops a surplus argument under args strip", async () => {
+  test("drops a surplus argument under args strip", async () => {
     const result = await call(program, { argv: ["args-strip", "t1", "t2"] });
     expect(result.code).toBe(0);
     expect(runs.args).toHaveBeenCalledWith({ args: ["t1"] });
     expect(result.stdinReads()).toBe(0);
   });
 
-  it("refuses under stdin reject an undeclared key, then text that is not JSON", async () => {
+  test("refuses under stdin reject an undeclared key, then text that is not JSON", async () => {
     const withKey = await call(program, {
       argv: ["stdin-reject"],
       stdin: extra,
     });
     expect(withKey.code).toBe(2);
-    expect(withKey.out).toEqual([]);
+    expect(withKey.out).toStrictEqual([]);
     expect(withKey.err.join("")).toContain("extra");
     expect(withKey.stdinReads()).toBe(1);
 
@@ -178,13 +183,13 @@ describe("the other policies, as declared", () => {
       stdin: "not json",
     });
     expect(notJson.code).toBe(2);
-    expect(notJson.out).toEqual([]);
+    expect(notJson.out).toStrictEqual([]);
     expect(notJson.err.join("")).toContain("stdin is not JSON");
     expect(notJson.stdinReads()).toBe(1);
     expect(runs.reject).not.toHaveBeenCalled();
   });
 
-  it("hands run the JSON without the undeclared key under stdin strip", async () => {
+  test("hands run the JSON without the undeclared key under stdin strip", async () => {
     const result = await call(program, {
       argv: ["stdin-strip"],
       stdin: extra,
@@ -194,14 +199,14 @@ describe("the other policies, as declared", () => {
     expect(result.stdinReads()).toBe(1);
   });
 
-  it("does not evaluate stdin for a command that declares none", async () => {
+  test("does not evaluate stdin for a command that declares none", async () => {
     const result = await call(program, { argv: ["no-stdin"], stdin: extra });
     expect(result.code).toBe(0);
     expect(result.stdinReads()).toBe(0);
     expect(runs.none).toHaveBeenCalledTimes(1);
   });
 
-  it("does not evaluate stdin for a refused call", async () => {
+  test("does not evaluate stdin for a refused call", async () => {
     const result = await call(program, {
       argv: ["stdin-strip", "surplus"],
       stdin: extra,
@@ -252,49 +257,45 @@ describe("a word that starts with - is an option, under every policy", () => {
     for (const run of Object.values(runs)) run.mockClear();
   };
 
-  const refused: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
-    [["num", "-5"], "-5"],
-    [["num", "t1", "-5"], "-5"],
-    [["num", "-"], "-"],
-    [["num", "t1", "-x"], "-x"],
-    [["opts", "-5", "--to", "one"], "-5"],
-    [["opts", "t1", "--to", "one", "-5"], "-5"],
-    [["opts", "t1", "--to", "-5"], "--to"],
-    [["tag", "t1", "--to", "-5"], "--to"],
-    [["tag", "-5", "--to", "one"], "missing"],
+  const refused: ReadonlyArray<{ readonly argv: ReadonlyArray<string>; readonly named: string }> = [
+    { argv: ["num", "-5"], named: "-5" },
+    { argv: ["num", "t1", "-5"], named: "-5" },
+    { argv: ["num", "-"], named: "-" },
+    { argv: ["num", "t1", "-x"], named: "-x" },
+    { argv: ["opts", "-5", "--to", "one"], named: "-5" },
+    { argv: ["opts", "t1", "--to", "one", "-5"], named: "-5" },
+    { argv: ["opts", "t1", "--to", "-5"], named: "--to" },
+    { argv: ["tag", "t1", "--to", "-5"], named: "--to" },
+    { argv: ["tag", "-5", "--to", "one"], named: "missing" },
   ];
-  for (const [argv, named] of refused) {
-    it(`refuses \`${argv.join(" ")}\`, naming ${named}`, async () => {
-      clear();
-      const result = await call(program, { argv });
-      expect(result.code).toBe(2);
-      expect(result.out).toEqual([]);
-      expect(result.err.join("")).toContain(named);
-      expect(runs.num).not.toHaveBeenCalled();
-      expect(runs.opts).not.toHaveBeenCalled();
-      expect(runs.tag).not.toHaveBeenCalled();
-    });
-  }
+  test.each(refused)("refuses $argv, naming $named", async ({ argv, named }) => {
+    clear();
+    const result = await call(program, { argv });
+    expect(result.code).toBe(2);
+    expect(result.out).toStrictEqual([]);
+    expect(result.err.join("")).toContain(named);
+    expect(runs.num).not.toHaveBeenCalled();
+    expect(runs.opts).not.toHaveBeenCalled();
+    expect(runs.tag).not.toHaveBeenCalled();
+  });
 
-  const stripped: ReadonlyArray<ReadonlyArray<string>> = [
-    ["tag", "-5", "t1", "--to", "one"],
-    ["tag", "t1", "-5", "--to", "one"],
-    ["tag", "t1", "--to", "one", "-5"],
-    ["tag", "t1", "-", "--to", "one"],
+  const stripped: ReadonlyArray<{ readonly argv: ReadonlyArray<string> }> = [
+    { argv: ["tag", "-5", "t1", "--to", "one"] },
+    { argv: ["tag", "t1", "-5", "--to", "one"] },
+    { argv: ["tag", "t1", "--to", "one", "-5"] },
+    { argv: ["tag", "t1", "-", "--to", "one"] },
   ];
-  for (const argv of stripped) {
-    it(`drops each option alone under strip for \`${argv.join(" ")}\``, async () => {
-      clear();
-      const result = await call(program, { argv });
-      expect(result.code).toBe(0);
-      expect(runs.tag).toHaveBeenCalledWith({
-        args: ["t1"],
-        flags: { to: "one" },
-      });
+  test.each(stripped)("drops each option alone under strip for $argv", async ({ argv }) => {
+    clear();
+    const result = await call(program, { argv });
+    expect(result.code).toBe(0);
+    expect(runs.tag).toHaveBeenCalledWith({
+      args: ["t1"],
+      flags: { to: "one" },
     });
-  }
+  });
 
-  it("names both the undeclared option and the surplus word under reject", async () => {
+  test("names both the undeclared option and the surplus word under reject", async () => {
     clear();
     const result = await call(program, {
       argv: ["opts", "t1", "--force", "yes", "--to", "one"],
@@ -345,41 +346,45 @@ describe("-- ends the options, and an attached value may start with -", () => {
     for (const run of Object.values(runs)) run.mockClear();
   };
 
-  const reaching: ReadonlyArray<readonly [ReadonlyArray<string>, keyof typeof runs, unknown]> = [
-    [["num", "--", "-x"], "num", { args: ["-x"] }],
-    [["num", "t1", "--"], "num", { args: ["t1"] }],
-    [["num", "--", "--"], "num", { args: ["--"] }],
-    [["num", "--", "-h"], "num", { args: ["-h"] }],
-    [["loose", "--", "t1", "-x"], "loose", { args: ["t1"] }],
-    [["opts", "--to", "one", "--", "-x"], "opts", { args: ["-x"], flags: { to: "one" } }],
-    [["opts", "--to=-5", "t1"], "opts", { args: ["t1"], flags: { to: "-5" } }],
+  const reaching: ReadonlyArray<{
+    readonly argv: ReadonlyArray<string>;
+    readonly name: keyof typeof runs;
+    readonly input: unknown;
+  }> = [
+    { argv: ["num", "--", "-x"], name: "num", input: { args: ["-x"] } },
+    { argv: ["num", "t1", "--"], name: "num", input: { args: ["t1"] } },
+    { argv: ["num", "--", "--"], name: "num", input: { args: ["--"] } },
+    { argv: ["num", "--", "-h"], name: "num", input: { args: ["-h"] } },
+    { argv: ["loose", "--", "t1", "-x"], name: "loose", input: { args: ["t1"] } },
+    {
+      argv: ["opts", "--to", "one", "--", "-x"],
+      name: "opts",
+      input: { args: ["-x"], flags: { to: "one" } },
+    },
+    { argv: ["opts", "--to=-5", "t1"], name: "opts", input: { args: ["t1"], flags: { to: "-5" } } },
   ];
-  for (const [argv, name, input] of reaching) {
-    it(`hands run what \`${argv.join(" ")}\` gives`, async () => {
-      clear();
-      const result = await call(program, { argv });
-      expect(result.code).toBe(0);
-      expect(runs[name]).toHaveBeenCalledWith(input);
-    });
-  }
+  test.each(reaching)("hands run what $argv gives", async ({ argv, name, input }) => {
+    clear();
+    const result = await call(program, { argv });
+    expect(result.code).toBe(0);
+    expect(runs[name]).toHaveBeenCalledWith(input);
+  });
 
-  const refused: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
-    [["num", "--", "t1", "-x"], "too many arguments: -x"],
-    [["num", "--", "t1", "--"], "too many arguments: --"],
-    [["opts", "t1", "--to", "one", "--", "x"], "too many arguments: x"],
-    [["opts", "--", "t1", "--to", "one"], "too many arguments: --to one"],
-    [["opts", "t1", "--to", "-5"], "'--to <to>' argument missing"],
+  const refused: ReadonlyArray<{ readonly argv: ReadonlyArray<string>; readonly named: string }> = [
+    { argv: ["num", "--", "t1", "-x"], named: "too many arguments: -x" },
+    { argv: ["num", "--", "t1", "--"], named: "too many arguments: --" },
+    { argv: ["opts", "t1", "--to", "one", "--", "x"], named: "too many arguments: x" },
+    { argv: ["opts", "--", "t1", "--to", "one"], named: "too many arguments: --to one" },
+    { argv: ["opts", "t1", "--to", "-5"], named: "'--to <to>' argument missing" },
   ];
-  for (const [argv, named] of refused) {
-    it(`refuses \`${argv.join(" ")}\`, saying ${named}`, async () => {
-      clear();
-      const result = await call(program, { argv });
-      expect(result.code).toBe(2);
-      expect(result.out).toEqual([]);
-      expect(result.err.join("")).toContain(named);
-      for (const run of Object.values(runs)) expect(run).not.toHaveBeenCalled();
-    });
-  }
+  test.each(refused)("refuses $argv, saying $named", async ({ argv, named }) => {
+    clear();
+    const result = await call(program, { argv });
+    expect(result.code).toBe(2);
+    expect(result.out).toStrictEqual([]);
+    expect(result.err.join("")).toContain(named);
+    for (const run of Object.values(runs)) expect(run).not.toHaveBeenCalled();
+  });
 });
 
 // Gain carried for upstream (options for every command): read wherever they stand.
@@ -415,46 +420,50 @@ function traced() {
 }
 
 describe("the program's options", () => {
-  it("hands run a valued option, spaced or attached, and its default", async () => {
-    for (const [argv, options] of [
-      [["--trace", "on", "runs", "show", "a"], { trace: "on" }],
-      [["runs", "--trace=on", "show", "a", "--verbose"], { verbose: true, trace: "on" }],
-      [["runs", "show", "a"], { trace: "off" }],
-    ] as const) {
+  test.each([
+    { argv: ["--trace", "on", "runs", "show", "a"], options: { trace: "on" } },
+    {
+      argv: ["runs", "--trace=on", "show", "a", "--verbose"],
+      options: { verbose: true, trace: "on" },
+    },
+    { argv: ["runs", "show", "a"], options: { trace: "off" } },
+  ])(
+    "hands run a valued option, spaced or attached, and its default: $argv",
+    async ({ argv, options }) => {
       const { program, seen } = traced();
-      const result = await call(program, { argv: [...argv] });
-      expect(result.code, argv.join(" ")).toBe(0);
-      expect(seen, argv.join(" ")).toEqual([{ input: { args: ["a"] }, program: options }]);
-    }
-  });
+      const result = await call(program, { argv });
+      expect(result.code).toBe(0);
+      expect(seen).toStrictEqual([{ input: { args: ["a"] }, program: options }]);
+    },
+  );
 
-  it("leaves a word after -- to the command", async () => {
+  test("leaves a word after -- to the command", async () => {
     const { program, seen } = traced();
     const result = await call(program, { argv: ["runs", "show", "--", "--verbose"] });
     expect(result.code).toBe(0);
-    expect(seen).toEqual([{ input: { args: ["--verbose"] }, program: { trace: "off" } }]);
+    expect(seen).toStrictEqual([{ input: { args: ["--verbose"] }, program: { trace: "off" } }]);
   });
 
-  it("refuses a value that does not decode, and a valued option given none", async () => {
-    for (const argv of [
-      ["runs", "show", "a", "--trace", "loud"],
-      ["runs", "show", "a", "--trace"],
-    ]) {
+  test.each([
+    { argv: ["runs", "show", "a", "--trace", "loud"] },
+    { argv: ["runs", "show", "a", "--trace"] },
+  ])(
+    "refuses a value that does not decode, and a valued option given none: $argv",
+    async ({ argv }) => {
       const { program, seen } = traced();
       const result = await call(program, { argv: [...argv, "--json"] });
-      expect(result.code, argv.join(" ")).toBe(2);
-      expect(result.out).toEqual([]);
-      const [line] = result.err.join("").split("\n");
-      expect(JSON.parse(line ?? ""), argv.join(" ")).toMatchObject({
+      expect(result.code).toBe(2);
+      expect(result.out).toStrictEqual([]);
+      expect(firstLine(result.err)).toMatchObject({
         kind: "refused",
         source: "flags",
         path: ["--trace"],
       });
-      expect(seen).toEqual([]);
-    }
-  });
+      expect(seen).toStrictEqual([]);
+    },
+  );
 
-  it("are listed in the program's help", async () => {
+  test("are listed in the program's help", async () => {
     const { program } = traced();
     const help = await call(program, { argv: ["--help"] });
     expect(help.code).toBe(0);
@@ -485,37 +494,34 @@ describe("a negated switch", () => {
     return { program: programOf([command]), run };
   };
 
-  it("reaches run as true when given", async () => {
+  test("reaches run as true when given", async () => {
     const { program, run } = probing();
     const result = await call(program, { argv: ["estimate", "--no-probe"] });
     expect(result.code).toBe(0);
     expect(run).toHaveBeenCalledWith({ flags: { noProbe: true } });
   });
 
-  it("stays absent when not given", async () => {
+  test("stays absent when not given", async () => {
     const { program, run } = probing();
     const result = await call(program, { argv: ["estimate", "--dry-run"] });
     expect(result.code).toBe(0);
     expect(run).toHaveBeenCalledWith({ flags: { dryRun: true } });
   });
 
-  it("is refused with a value, as any switch is", async () => {
+  test("is refused with a value, as any switch is", async () => {
     const { program, run } = probing();
     const result = await call(program, { argv: ["estimate", "--no-probe=yes"] });
     expect(result.code).toBe(2);
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("shows as --no-probe in help, the catalogue and the usage spec", async () => {
+  test("shows as --no-probe in help, the catalogue and the usage spec", async () => {
     const { program } = probing();
     const help = await call(program, { argv: ["estimate", "--help"] });
     expect(help.out.join("")).toContain("--no-probe");
     expect(help.out.join("")).toContain("Skip the probe");
     const entry = await call(program, { argv: ["estimate", "--json-schema"] });
-    const parsed = JSON.parse(entry.out.join("")) as {
-      input: { properties: Record<string, unknown> };
-    };
-    expect(Object.keys(parsed.input.properties)).toContain("no-probe");
+    expect(inputPropertyNames(entry.out)).toContain("no-probe");
     const spec = await call(program, { argv: ["--usage-spec"] });
     expect(spec.out.join("")).toContain(`flag --no-probe help="Skip the probe"`);
   });

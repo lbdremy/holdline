@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineProgram } from "../../../../src/cli/commandLibrary/contract/index.js";
-import { listTodos, renameTodo } from "../support/renameTodo.js";
-import { call } from "./support/memoryIo.js";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { defineProgram } from "../contract/index.js";
+import { listTodos, renameTodo } from "../testing/renameTodo.js";
+import { call } from "./testing/memoryIo.js";
 
 const todos = defineProgram({
   name: "todos",
@@ -11,6 +11,10 @@ const todos = defineProgram({
 });
 
 const env = { TODOS_DB: "db" };
+
+/** Each argument vector, with the call it makes as one line, for the test's title. */
+const calls = (argvs: ReadonlyArray<ReadonlyArray<string>>) =>
+  argvs.map((argv) => ({ argv, line: argv.join(" ") }));
 
 // The sample's `rename` is only declared: a call that reaches its run dies.
 const renameRun = vi.spyOn(renameTodo, "run");
@@ -29,17 +33,18 @@ describe("the sample commands, run up to rename-todo's run", () => {
     [],
   ];
 
-  for (const argv of refused) {
-    it(`refuses \`${argv.join(" ")}\` with 2 and writes nothing to out`, async () => {
+  test.each(calls(refused))(
+    "refuses `$line` with 2 and writes nothing to out",
+    async ({ argv }) => {
       const result = await call(todos, { argv, env });
       expect(result.code).toBe(2);
-      expect(result.out).toEqual([]);
+      expect(result.out).toStrictEqual([]);
       expect(result.err.length).toBeGreaterThan(0);
       expect(renameRun).not.toHaveBeenCalled();
-    });
-  }
+    },
+  );
 
-  it("names the surplus argument", async () => {
+  test("names the surplus argument", async () => {
     const result = await call(todos, {
       argv: ["rename-todo", "t1", "t2", "--to", "one"],
       env,
@@ -47,20 +52,21 @@ describe("the sample commands, run up to rename-todo's run", () => {
     expect(result.err.join("")).toContain("t2");
   });
 
-  it("runs list-todos and renders a and b on two lines", async () => {
+  test("runs list-todos and renders a and b on two lines", async () => {
     const result = await call(todos, { argv: ["list-todos"] });
     expect(result.code).toBe(0);
     expect(result.out.join("")).toBe("a\nb\n");
-    expect(result.err).toEqual([]);
+    expect(result.err).toStrictEqual([]);
   });
 
-  for (const argv of [["--help"], ["rename-todo", "--help"], ["--version"]]) {
-    it(`answers \`${argv.join(" ")}\` with 0`, async () => {
+  test.each(calls([["--help"], ["rename-todo", "--help"], ["--version"]]))(
+    "answers `$line` with 0",
+    async ({ argv }) => {
       const result = await call(todos, { argv });
       expect(result.code).toBe(0);
       expect(result.out.join("")).not.toBe("");
-      expect(result.err).toEqual([]);
+      expect(result.err).toStrictEqual([]);
       expect(renameRun).not.toHaveBeenCalled();
-    });
-  }
+    },
+  );
 });

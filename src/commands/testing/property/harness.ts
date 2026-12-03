@@ -1,15 +1,16 @@
 // The property harness: the one door every property of this spec goes through. It reads the
-// three environment variables (PHAX_PROPERTY_SEED, PHAX_PROPERTY_PATH, PHAX_PROPERTY_RUNS),
-// checks a property with fast-check under them, and on a failure answers the seed, the path, the
-// shrunk counter-example and a replay line.
+// three variables PROPERTY_SEED, PROPERTY_PATH and PROPERTY_RUNS from the environment a test
+// hands it (none by default: holdline's code reads no `process.env`), checks a property with
+// fast-check under them, and on a failure answers the seed, the path, the shrunk counter-example
+// and how to replay it.
 import { isDeepStrictEqual } from "node:util";
 import * as fc from "fast-check";
 import { expect } from "vitest";
 
-/** Inputs a property is checked against when PHAX_PROPERTY_RUNS is unset. */
-export const DEFAULT_PROPERTY_RUNS = 100;
+/** Inputs a property is checked against when PROPERTY_RUNS is unset. */
+const DEFAULT_PROPERTY_RUNS = 100;
 
-// The seed every property runs from while PHAX_PROPERTY_SEED is unset. Never change it casually:
+// The seed every property runs from while PROPERTY_SEED is unset. Never change it casually:
 // a change moves every property to inputs nobody has looked at yet.
 const DEFAULT_PROPERTY_SEED = 20_261_113;
 
@@ -22,13 +23,13 @@ export interface PropertyParameters {
   readonly seed: number;
   readonly path: string | undefined;
   readonly runs: number;
-  /** `default` is the fixed seed, `env` a PHAX_PROPERTY_SEED number, `random` a drawn one. */
+  /** `default` is the fixed seed, `env` a PROPERTY_SEED number, `random` a drawn one. */
   readonly seedSource: "default" | "env" | "random";
 }
 
-/** A PHAX_PROPERTY_* variable holds a value the harness refuses. */
-export class PropertyConfigError extends Error {
-  constructor(message: string) {
+/** A PROPERTY_* variable holds a value the harness refuses. */
+class PropertyConfigError extends Error {
+  public constructor(message: string) {
     super(message);
     this.name = "PropertyConfigError";
   }
@@ -39,7 +40,7 @@ const INT32_MAX = 2 ** 31 - 1;
 
 const randomInt32 = (): number => Math.floor(Math.random() * 2 ** 32) + INT32_MIN;
 
-// PHAX_PROPERTY_SEED=random draws one seed per process, on first read, so every property of the
+// PROPERTY_SEED=random draws one seed per process, on first read, so every property of the
 // process runs from the seed the notice prints. Vitest gives each test file its own module
 // instance, so a vitest run draws, and prints, one seed per property file.
 let randomSeed: number | undefined;
@@ -47,18 +48,18 @@ const processRandomSeed = (): number => (randomSeed ??= randomInt32());
 
 export interface PropertyOptions {
   /**
-   * The inputs this property checks while PHAX_PROPERTY_RUNS is unset, in place of
-   * DEFAULT_PROPERTY_RUNS. A set PHAX_PROPERTY_RUNS (the deep pass) still wins.
+   * The inputs this property checks while PROPERTY_RUNS is unset, in place of
+   * DEFAULT_PROPERTY_RUNS. A set PROPERTY_RUNS (the deep pass) still wins.
    */
   readonly defaultRuns?: number;
 }
 
-/** Reads PHAX_PROPERTY_SEED, PHAX_PROPERTY_PATH and PHAX_PROPERTY_RUNS from `env`. */
-export const readPropertyParameters = (
+/** Reads PROPERTY_SEED, PROPERTY_PATH and PROPERTY_RUNS from `env`. */
+const readPropertyParameters = (
   env: PropertyEnv,
   options: PropertyOptions = {},
 ): PropertyParameters => {
-  const rawSeed = env["PHAX_PROPERTY_SEED"];
+  const rawSeed = env["PROPERTY_SEED"];
   let seed = DEFAULT_PROPERTY_SEED;
   let seedSource: PropertyParameters["seedSource"] = "default";
   if (rawSeed !== undefined) {
@@ -69,7 +70,7 @@ export const readPropertyParameters = (
       const parsed = /^-?\d+$/.test(rawSeed) ? Number(rawSeed) : Number.NaN;
       if (!Number.isInteger(parsed) || parsed < INT32_MIN || parsed > INT32_MAX) {
         throw new PropertyConfigError(
-          `PHAX_PROPERTY_SEED must be "random" or an integer within int32, got "${rawSeed}"`,
+          `PROPERTY_SEED must be "random" or an integer within int32, got "${rawSeed}"`,
         );
       }
       seed = parsed;
@@ -77,27 +78,27 @@ export const readPropertyParameters = (
     }
   }
 
-  const rawPath = env["PHAX_PROPERTY_PATH"];
+  const rawPath = env["PROPERTY_PATH"];
   if (rawPath !== undefined) {
     if (!/^\d+(:\d+)*$/.test(rawPath)) {
       throw new PropertyConfigError(
-        `PHAX_PROPERTY_PATH must be colon-separated decimal integers, got "${rawPath}"`,
+        `PROPERTY_PATH must be colon-separated decimal integers, got "${rawPath}"`,
       );
     }
     if (seedSource !== "env") {
       throw new PropertyConfigError(
-        `PHAX_PROPERTY_PATH needs a fixed PHAX_PROPERTY_SEED (an integer); it is unset or "random"`,
+        `PROPERTY_PATH needs a fixed PROPERTY_SEED (an integer); it is unset or "random"`,
       );
     }
   }
 
-  const rawRuns = env["PHAX_PROPERTY_RUNS"];
+  const rawRuns = env["PROPERTY_RUNS"];
   let runs = options.defaultRuns ?? DEFAULT_PROPERTY_RUNS;
   if (rawRuns !== undefined) {
     const parsed = /^\d+$/.test(rawRuns) ? Number(rawRuns) : Number.NaN;
     if (!Number.isSafeInteger(parsed) || parsed < 1) {
       throw new PropertyConfigError(
-        `PHAX_PROPERTY_RUNS must be a positive decimal integer, got "${rawRuns}"`,
+        `PROPERTY_RUNS must be a positive decimal integer, got "${rawRuns}"`,
       );
     }
     runs = parsed;
@@ -107,19 +108,19 @@ export const readPropertyParameters = (
 };
 
 /** The line printed for a random seed, naming it; undefined for any other seed source. */
-export const seedNotice = (parameters: PropertyParameters): string | undefined =>
+const seedNotice = (parameters: PropertyParameters): string | undefined =>
   parameters.seedSource === "random"
-    ? `Property seed ${parameters.seed} (PHAX_PROPERTY_SEED=random); replay with PHAX_PROPERTY_SEED=${parameters.seed}`
+    ? `Property seed ${parameters.seed} (PROPERTY_SEED=random); replay with PROPERTY_SEED=${parameters.seed}`
     : undefined;
 
-export interface PropertyLocation {
+interface PropertyLocation {
   /** The repo-relative test file. */
   readonly file: string;
   /** The full test name, as vitest prints it (`describe > it`). */
   readonly name: string;
 }
 
-export type PropertyOutcome<T> =
+type PropertyOutcome<T> =
   | { readonly kind: "passed"; readonly seed: number; readonly runs: number }
   | {
       readonly kind: "failed";
@@ -157,9 +158,10 @@ const REGEXP_SYNTAX = /[.*+?^${}()|[\]\\]/g;
  */
 const testNamePattern = (name: string): string => `^${name.replaceAll(REGEXP_SYNTAX, "\\$&")}$`;
 
-/** The command line that replays the failure at `seed` and `path` of the test at `location`. */
-export const replayCommand = (seed: number, path: string, location: PropertyLocation): string =>
-  `PHAX_PROPERTY_SEED=${seed} PHAX_PROPERTY_PATH=${path} pnpm test:unit ${location.file} -t ${shellQuote(testNamePattern(location.name))}`;
+/** How to replay the failure at `seed` and `path` of the test at `location`: hand the test's
+ *  `checkProperty` that environment, then run the test alone. */
+const replayCommand = (seed: number, path: string, location: PropertyLocation): string =>
+  `checkProperty(…, { PROPERTY_SEED: "${seed}", PROPERTY_PATH: "${path}" }), then pnpm test ${location.file} -t ${shellQuote(testNamePattern(location.name))}`;
 
 const runWith = <T>(
   { seed, path, runs }: PropertyParameters,
@@ -174,7 +176,9 @@ const runWith = <T>(
   });
   if (!details.failed) return { kind: "passed", seed, runs: details.numRuns };
 
-  const counterexample = (details.counterexample as [T])[0];
+  const found = details.counterexample;
+  if (found === null) throw new Error("fast-check reported a failure without a counter-example");
+  const [counterexample] = found;
   const failedPath = details.counterexamplePath ?? "";
   const literal = literalOf(counterexample);
   const replay = replayCommand(seed, failedPath, location);
@@ -189,14 +193,6 @@ const runWith = <T>(
   ].join("\n");
   return { kind: "failed", seed, path: failedPath, counterexample, literal, replay, report };
 };
-
-/** Checks `predicate` over `arbitrary` under the parameters read from `options.env`. */
-export const runProperty = <T>(
-  arbitrary: fc.Arbitrary<T>,
-  predicate: (value: T) => boolean,
-  options: PropertyOptions & { readonly env: PropertyEnv; readonly location: PropertyLocation },
-): PropertyOutcome<T> =>
-  runWith(readPropertyParameters(options.env, options), arbitrary, predicate, options.location);
 
 let noticePrinted = false;
 
@@ -216,7 +212,7 @@ const locationFromVitest = (): PropertyLocation => {
 export const checkProperty = <T>(
   arbitrary: fc.Arbitrary<T>,
   predicate: (value: T) => boolean,
-  env: PropertyEnv = process.env,
+  env: PropertyEnv = {},
   options: PropertyOptions = {},
 ): void => {
   const parameters = readPropertyParameters(env, options);
@@ -230,7 +226,7 @@ export const checkProperty = <T>(
   if (outcome.kind === "failed") throw new Error(outcome.report);
 };
 
-/** The per-test timeout: the unit tier's 30 s at 100 runs, growing with PHAX_PROPERTY_RUNS. */
+/** The per-test timeout: the unit tier's 30 s at 100 runs, growing with PROPERTY_RUNS. */
 export const propertyTimeout = (
-  parameters: PropertyParameters = readPropertyParameters(process.env),
+  parameters: PropertyParameters = readPropertyParameters({}),
 ): number => UNIT_TIMEOUT_MS * Math.max(1, Math.ceil(parameters.runs / 100));

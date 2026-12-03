@@ -1,0 +1,39 @@
+// The process at holdline's edge: the arguments it was called with, the process the command
+// library's runner reads, its stdout and stderr, and its exit code. The command line (src/cli/)
+// reaches the process only through here.
+import process from "node:process";
+
+/** The arguments after the script. */
+export function processArguments(): readonly string[] {
+  return process.argv.slice(2);
+}
+
+/** The running process, as the command library's `processIo` reads it. */
+export function runningProcess(): NodeJS.Process {
+  return process;
+}
+
+/** Writes `text` on stdout; resolves once the write is handed off, whether it succeeded. Node
+ *  writes to a pipe asynchronously. */
+export async function writeStdout(text: string): Promise<void> {
+  await new Promise<void>((resolve) => {
+    process.stdout.write(text, () => {
+      resolve();
+    });
+  });
+}
+
+/** Writes `text` on stderr; resolves once the write is handed off, whether it succeeded. */
+export async function writeStderr(text: string): Promise<void> {
+  await new Promise<void>((resolve) => {
+    process.stderr.write(text, () => {
+      resolve();
+    });
+  });
+}
+
+/** The code the process exits with once it has nothing left to do: Node writes what is pending on
+ *  stdout and stderr before it exits, where `process.exit` could cut it. */
+export function endWith(code: number): void {
+  process.exitCode = code;
+}

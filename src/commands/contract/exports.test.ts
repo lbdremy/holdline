@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import * as conformanceEntry from "../../../../src/cli/commandLibrary/contract/conformance/index.js";
-import * as entry from "../../../../src/cli/commandLibrary/contract/index.js";
+import { describe, expect, test } from "vitest";
+import * as conformanceEntry from "./conformance/index.js";
+import * as entry from "./index.js";
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
 
-const INDEX = "../../../../src/cli/commandLibrary/contract/index.ts";
-const CONFORMANCE = "../../../../src/cli/commandLibrary/contract/conformance/index.ts";
+const INDEX = "./index.ts";
+const CONFORMANCE = "./conformance/index.ts";
 
 /** The library's own names, unchanged. */
 const libraryValues = [
@@ -102,23 +102,28 @@ function reExported(source: string): string[] {
 }
 
 describe("the root entry", () => {
-  it("exposes exactly the library's values and the gains' at run time", () => {
-    expect(Object.keys(entry).toSorted()).toEqual([...libraryValues, ...gainValues].toSorted());
+  test("exposes exactly the library's values and the gains' at run time", () => {
+    expect(Object.keys(entry).toSorted()).toStrictEqual(
+      [...libraryValues, ...gainValues].toSorted(),
+    );
   });
 
-  it("only re-exports, and the names it re-exports are the library's and the gains'", () => {
-    expect(reExported(read(INDEX)).toSorted()).toEqual(
+  test("only re-exports, and the names it re-exports are the library's and the gains'", () => {
+    expect(reExported(read(INDEX)).toSorted()).toStrictEqual(
       [...libraryValues, ...gainValues, ...libraryTypes, ...gainTypes].toSorted(),
     );
   });
 });
 
 describe("the conformance entry", () => {
-  it("exposes exactly conformance at run time", () => {
-    expect(Object.keys(conformanceEntry)).toEqual(["conformance"]);
+  test("exposes exactly conformance at run time", () => {
+    expect(Object.keys(conformanceEntry)).toStrictEqual(["conformance"]);
   });
 
-  it("only re-exports ConformanceReport and conformance", () => {
-    expect(reExported(read(CONFORMANCE)).toSorted()).toEqual(["ConformanceReport", "conformance"]);
+  test("only re-exports ConformanceReport and conformance", () => {
+    expect(reExported(read(CONFORMANCE)).toSorted()).toStrictEqual([
+      "ConformanceReport",
+      "conformance",
+    ]);
   });
 });

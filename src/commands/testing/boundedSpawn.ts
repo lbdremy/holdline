@@ -1,11 +1,7 @@
 // The one way a test starts a child process: `boundedSpawn` (or `boundedOutput`), with a bound
-// stated at the call. A test never imports node:child_process itself: the "unbounded test spawns"
-// guard in tests/unit/architecturalGuards.test.ts fails any other file under tests/ that does.
+// stated at the call, so that no child a test starts outlives its bound.
 //
-//   const result = boundedSpawn(CLI_LAUNCHER, cliArgs("ls"), {
-//     boundMs: CLI_BOUND_MS,
-//     env: phaxHomeEnv(),
-//   });
+//   const text = boundedOutput("usage", ["--version"], { boundMs: SCRIPT_BOUND_MS });
 //
 // The call is synchronous, like spawnSync, but spawnSync's own timeout reaches only the direct
 // child, never a process group. So the child is started by a worker thread of the calling process:
@@ -25,58 +21,42 @@
 // parents and process groups, the moment, and the related lines of a ps snapshot the thread took
 // when it saw the ending. The sender is named when the platform reports it.
 //
-// PHAX_SPAWN_DIAG_LOG: when it names a file, every ending other than a normal exit (a bound
-// included) appends one JSON line to it: the diagnosis fields, the command line, the ending, the
-// vitest pool id and the test file. Unset, nothing is written.
-//
 // The thread loads this file under node's type stripping: it imports only node: modules and uses
 // erasable TypeScript only. Keep it that way.
 import { execFileSync, spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
-import { appendFileSync } from "node:fs";
 import { constants as osConstants } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, isAbsolute, join, relative, sep } from "node:path";
 import {
   isMainThread,
   MessageChannel,
   parentPort,
   receiveMessageOnPort,
+  SHARE_ENV,
   Worker,
   workerData,
 } from "node:worker_threads";
 import type { MessagePort } from "node:worker_threads";
 
-/** The bound of a phax CLI call: about 15 s at most under a loaded gate, with 4× headroom. */
-export const CLI_BOUND_MS = 60_000;
-
-/** The bound of a git call. */
-export const GIT_BOUND_MS = 20_000;
-
 /** The bound of a call to another tool or script. */
 export const SCRIPT_BOUND_MS = 25_000;
 
 /** Time between the SIGTERM at the bound and the SIGKILL that follows it. No call sets it. */
-const GRACE_MS = 2_000;
+const GRACE_MS = 2000;
 /** What the caller's own wait adds to bound + grace, for a thread that never answers. */
-const SAFETY_MARGIN_MS = 5_000;
+const SAFETY_MARGIN_MS = 5000;
 /** How long the thread waits for the child's pipes to close after it exited. */
-const PIPES_CLOSE_MS = 2_000;
+const PIPES_CLOSE_MS = 2000;
 /** What a ps listing may hold: a full process table with whole command lines. */
 const PS_MAX_BUFFER = 64 * 1024 * 1024;
 /** The workerData that tells this file it is the spawning thread, not a test's module. */
-const THREAD_TAG = "phax-bounded-spawn-thread";
+const THREAD_TAG = "bounded-spawn-thread";
 
-const SELF = fileURLToPath(import.meta.url);
-const REPO_ROOT = join(dirname(SELF), "..", "..");
+const SELF = import.meta.filename;
+const REPO_ROOT = join(import.meta.dirname, "..", "..", "..");
 
-/** The launcher of every CLI spawn, by absolute path, so no caller relies on PATH. */
-export const CLI_LAUNCHER = join(REPO_ROOT, "node_modules", ".bin", "tsx");
-
-/** The arguments of a CLI spawn through `CLI_LAUNCHER`: the CLI's entry, then `args`. */
-export function cliArgs(...args: readonly string[]): string[] {
-  return [join(REPO_ROOT, "src", "cli", "main.ts"), ...args];
-}
+/** The launcher of a CLI spawn, by absolute path, so no caller relies on PATH. */
+const CLI_LAUNCHER = join(REPO_ROOT, "node_modules", ".bin", "tsx");
 
 // ---------------------------------------------------------------------------------------------
 // The protocol between the calling thread and the spawning thread.
@@ -87,7 +67,9 @@ interface ThreadCall {
   readonly command: string;
   readonly args: readonly string[];
   readonly cwd: string | null;
-  readonly env: Record<string, string>;
+  /** The child's whole environment; null to inherit the calling thread's, which the spawning
+   *  thread shares (`SHARE_ENV`). */
+  readonly env: Record<string, string> | null;
   readonly input: string | Uint8Array;
   readonly boundMs: number;
   readonly graceMs: number;
@@ -312,7 +294,7 @@ function runCall({ call, flag, port }: ThreadRequest): void {
   try {
     child = spawn(call.command, [...call.args], {
       ...(call.cwd === null ? {} : { cwd: call.cwd }),
-      env: call.env,
+      ...(call.env === null ? {} : { env: call.env }),
       detached: true,
       stdio: ["pipe", "pipe", "pipe"],
     });
@@ -327,15 +309,20 @@ function runCall({ call, flag, port }: ThreadRequest): void {
     Atomics.store(flag, 1, child.pid);
   }
   child.on("error", (error) => {
-    if (child?.pid !== undefined) return; // a later error of a started child: its exit reports
+    // A later error of a started child: its exit reports.
+    if (child?.pid !== undefined) return;
     spawnError = error.message;
     takeSnapshot();
     reportWhenDone();
   });
-  // No cap on what is read, deliberately: spawnSync's maxBuffer (1 MiB) SIGTERMed tsx on the root
-  // --json-schema, the stray SIGTERM (tests/integration/strayTermRegression.test.ts).
-  child.stdout?.on("data", (chunk: Buffer) => stdout.push(chunk));
-  child.stderr?.on("data", (chunk: Buffer) => stderr.push(chunk));
+  // No cap on what is read, deliberately: spawnSync's maxBuffer (1 MiB) ended tsx with SIGTERM on
+  // a large stdout, such as a program's whole --json-schema.
+  child.stdout?.on("data", (chunk: Buffer) => {
+    stdout.push(chunk);
+  });
+  child.stderr?.on("data", (chunk: Buffer) => {
+    stderr.push(chunk);
+  });
   // A child that exits without reading its stdin breaks the pipe: its exit still reports.
   child.stdin?.on("error", () => undefined);
   child.stdin?.end(call.input);
@@ -378,7 +365,9 @@ function runCall({ call, flag, port }: ThreadRequest): void {
 }
 
 if (!isMainThread && workerData === THREAD_TAG) {
-  parentPort?.on("message", (request: ThreadRequest) => runCall(request));
+  parentPort?.on("message", (request: ThreadRequest) => {
+    runCall(request);
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -389,7 +378,9 @@ let thread: Worker | undefined;
 // One spawning thread per process, started on the first call; it never keeps the process alive.
 function spawningThread(): Worker {
   if (thread !== undefined) return thread;
-  const started = new Worker(SELF, { workerData: THREAD_TAG, execArgv: [] });
+  // The thread shares the calling thread's environment, so a child that inherits it gets the
+  // environment the caller has at the call.
+  const started = new Worker(SELF, { workerData: THREAD_TAG, execArgv: [], env: SHARE_ENV });
   started.unref();
   started.on("error", () => {
     if (thread === started) thread = undefined;
@@ -401,18 +392,27 @@ function spawningThread(): Worker {
   return started;
 }
 
+/** Ends a spawning thread that did not answer. Not awaited by the call, which throws at once. */
+async function endThread(stuck: Worker): Promise<void> {
+  try {
+    await stuck.terminate();
+  } catch {
+    // the thread has ended already
+  }
+}
+
 interface SpawnOptions {
   /** How long the child may run, in ms: a finite number above 0. Required at every call. */
   readonly boundMs: number;
   readonly cwd?: string;
-  /** The child's whole environment; `process.env` when absent. */
+  /** The child's whole environment; the calling process's when absent. */
   readonly env?: NodeJS.ProcessEnv;
   /** The child's stdin; empty and closed when absent. */
   readonly input?: string | Buffer;
 }
 
 /** What a call that ended by a normal exit returns. */
-export interface BoundedExit {
+interface BoundedExit {
   readonly status: number;
   readonly signal: null;
   readonly stdout: string;
@@ -432,14 +432,17 @@ interface BoundedSignal {
 }
 
 /** A child that ended other than by a normal exit or an expected signal. */
-export class BoundedSpawnError extends Error {
+class BoundedSpawnError extends Error {
   /** The pid of the command the call started, when it started. */
-  readonly childPid: number | undefined;
+  public readonly childPid: number | undefined;
+  /** The ending of a spawning thread that never answered, which the call does not wait for. */
+  public readonly threadEnded: Promise<void> | undefined;
 
-  constructor(message: string, childPid: number | undefined) {
+  public constructor(message: string, childPid: number | undefined, threadEnded?: Promise<void>) {
     super(message);
     this.name = "BoundedSpawnError";
     this.childPid = childPid;
+    this.threadEnded = threadEnded;
   }
 }
 
@@ -447,24 +450,25 @@ export class BoundedSpawnError extends Error {
  * Run `command` with `args` until it ends or its bound passes. Returns a normal exit unchanged;
  * throws a `BoundedSpawnError` for any other ending.
  */
-export function boundedSpawn(
+function boundedSpawn(
   command: string,
   args: readonly string[],
   options: SpawnOptions & { readonly expectSignal?: undefined },
 ): BoundedExit;
 /** As above, and returns the ending on `expectSignal` as a result instead of throwing. */
-export function boundedSpawn(
+function boundedSpawn(
   command: string,
   args: readonly string[],
   options: SpawnOptions & { readonly expectSignal: NodeJS.Signals },
 ): BoundedExit | BoundedSignal;
-export function boundedSpawn(
+function boundedSpawn(
   command: string,
   args: readonly string[],
   options: SpawnOptions & { readonly expectSignal?: NodeJS.Signals | undefined },
 ): BoundedExit | BoundedSignal {
   const line = commandLine(command, args);
-  const boundMs: unknown = (options as { boundMs?: unknown } | undefined)?.boundMs;
+  // Read as untyped: a caller the types do not check may leave the bound out.
+  const boundMs: unknown = Reflect.get(Object(options), "boundMs");
   if (typeof boundMs !== "number" || !Number.isFinite(boundMs) || boundMs <= 0) {
     throw new Error(
       `bounded spawn: \`${line}\` needs a bound: boundMs is required, a finite number of ms above 0 (got ${String(boundMs)})`,
@@ -475,7 +479,7 @@ export function boundedSpawn(
     command,
     args,
     cwd: options.cwd ?? null,
-    env: definedEnv(options.env ?? process.env),
+    env: options.env === undefined ? null : definedEnv(options.env),
     input: options.input ?? "",
     boundMs,
     graceMs: GRACE_MS,
@@ -500,11 +504,11 @@ export function boundedSpawn(
     }
     const stuck = thread;
     thread = undefined;
-    void stuck?.terminate();
     throw new BoundedSpawnError(
       `bounded spawn: \`${line}\` gave no report: its spawning thread did not answer within ` +
         `its safety timeout of ${safetyMs} ms`,
       childPid > 0 ? childPid : undefined,
+      stuck === undefined ? undefined : endThread(stuck),
     );
   }
 
@@ -519,20 +523,15 @@ export function boundedSpawn(
     );
   const foreign = (signal: string): string =>
     `ended by ${signal}, not by its bound (${boundMs} ms)`;
-  // A foreign-signal ending: logged, and its message ends with the diagnosis block.
-  const diagnosed = (lines: string): BoundedSpawnError => {
-    const diagnosis = diagnose(report);
-    logEnding(line, report, diagnosis);
-    return fail(lines, `\n${diagnosisBlock(diagnosis)}`);
-  };
+  // A foreign-signal ending: its message ends with the diagnosis block.
+  const diagnosed = (lines: string): BoundedSpawnError =>
+    fail(lines, `\n${diagnosisBlock(diagnose(report))}`);
 
   if (report.kind === "spawn-error") {
-    logEnding(line, report, diagnose(report));
     const cwd = options.cwd === undefined ? "" : ` (cwd ${options.cwd})`;
     throw fail(`could not start: ${report.error ?? "unknown error"}${cwd}`);
   }
   if (report.kind === "bound") {
-    logEnding(line, report, diagnose(report));
     throw fail(`reached its bound (${boundMs} ms) and was ended by it\n  ${groupEnding(report)}`);
   }
   if (report.kind === "signal") {
@@ -569,8 +568,10 @@ export function boundedOutput(
   const result = boundedSpawn(command, args, options);
   if (result.status === 0) return result.stdout;
   throw new BoundedSpawnError(
-    `bounded spawn: \`${commandLine(command, args)}\` exited with status ${result.status}, not 0\n` +
-      streams(result.stdout, result.stderr),
+    `bounded spawn: \`${commandLine(command, args)}\` exited with status ${result.status}, not 0\n${streams(
+      result.stdout,
+      result.stderr,
+    )}`,
     undefined,
   );
 }
@@ -644,32 +645,6 @@ function diagnosisBlock(d: Diagnosis): string {
   ].join("\n");
 }
 
-// One JSON line per non-normal ending, when PHAX_SPAWN_DIAG_LOG names a file.
-function logEnding(line: string, report: EndingReport, diagnosis: Diagnosis): void {
-  const path = process.env["PHAX_SPAWN_DIAG_LOG"];
-  if (path === undefined || path === "") return;
-  // vitest keeps the running file on its worker state; read it without importing vitest.
-  const state: unknown = Reflect.get(globalThis, "__vitest_worker__");
-  const file: unknown =
-    typeof state === "object" && state !== null ? Reflect.get(state, "filepath") : null;
-  try {
-    appendFileSync(
-      path,
-      `${JSON.stringify({
-        ending: report.kind,
-        signal: report.signal,
-        status: report.status,
-        command: line,
-        ...diagnosis,
-        vitestPoolId: process.env["VITEST_POOL_ID"] ?? null,
-        testFile: typeof file === "string" ? file : null,
-      })}\n`,
-    );
-  } catch {
-    // a log that cannot be written must not hide the ending itself
-  }
-}
-
 function definedEnv(env: NodeJS.ProcessEnv): Record<string, string> {
   const defined: Record<string, string> = {};
   for (const [name, value] of Object.entries(env)) if (value !== undefined) defined[name] = value;
@@ -686,7 +661,8 @@ function isLauncherSpawn(command: string, args: readonly string[]): boolean {
   });
 }
 
-// The signal a launcher relayed as status 128 + n. 130 is phax's own interrupted exit.
+// The signal a launcher relayed as status 128 + n. 130 is the program's own exit on an interrupt,
+// never a relayed signal.
 function relayedSignal(status: number): NodeJS.Signals | undefined {
   if (status <= 128 || status === 130) return undefined;
   const number = status - 128;

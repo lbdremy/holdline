@@ -1,79 +1,35 @@
 import { Effect } from "effect";
-import { describe, expect, it } from "vitest";
-import { runner } from "../../../src/cli/commandLibrary/commander/index.js";
-import { conformance } from "../../../src/cli/commandLibrary/contract/conformance/index.js";
+import { describe, expect, test } from "vitest";
+import { runner } from "../../commander/index.js";
+import { conformance } from "./index.js";
 
-// Acceptance tests of the environment gains (env-at-the-boundary plan, phase-01): one per new
-// conformance case, and one per existing case whose expectation the gains change. Today's runner
-// ignores the stubbed contract fields, so each case is not held, and each test is expected to
-// fail until phase-02 implements the gains.
+// Acceptance tests of the environment gains: one per new conformance case, and one per existing
+// case whose expectation the gains change. A runner that ignores the gains' contract fields
+// holds none of them.
 const report = await Effect.runPromise(conformance(runner));
 
-const entryOf = (id: string) => report.cases.find((each) => each.id === id);
+/** Whether the case held and why not; `held` is `undefined` when no case has the id. */
+const verdictOf = (id: string) => {
+  const entry = report.cases.find((each) => each.id === id);
+  return { held: entry?.held, why: entry?.why };
+};
 
 describe("Commander's runner holds the environment gains", () => {
-  it("env.program-decoded holds", () => {
-    const entry = entryOf("env.program-decoded");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("env.program-refused holds", () => {
-    const entry = entryOf("env.program-refused");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("program.preflight-order holds", () => {
-    const entry = entryOf("program.preflight-order");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("program.preflight-value holds", () => {
-    const entry = entryOf("program.preflight-value");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("env.program-free holds", () => {
-    const entry = entryOf("env.program-free");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("catalogue.env holds", () => {
-    const entry = entryOf("catalogue.env");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("help.environment holds", () => {
-    const entry = entryOf("help.environment");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("usage.program-env holds", () => {
-    const entry = entryOf("usage.program-env");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("usage.command-env holds", () => {
-    const entry = entryOf("usage.command-env");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("flags.env-backed holds", () => {
-    const entry = entryOf("flags.env-backed");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("program.guard holds", () => {
-    const entry = entryOf("program.guard");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("catalogue.command holds", () => {
-    const entry = entryOf("catalogue.command");
-    expect(entry?.held, entry?.why).toBe(true);
-  });
-
-  it("catalogue.program holds", () => {
-    const entry = entryOf("catalogue.program");
-    expect(entry?.held, entry?.why).toBe(true);
+  test.each([
+    "env.program-decoded",
+    "env.program-refused",
+    "program.preflight-order",
+    "program.preflight-value",
+    "env.program-free",
+    "catalogue.env",
+    "help.environment",
+    "usage.program-env",
+    "usage.command-env",
+    "flags.env-backed",
+    "program.guard",
+    "catalogue.command",
+    "catalogue.program",
+  ])("%s holds", (id) => {
+    expect(verdictOf(id)).toStrictEqual({ held: true, why: undefined });
   });
 });
