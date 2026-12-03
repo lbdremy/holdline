@@ -26,10 +26,19 @@ maintainer, 2026-12-03). The rules of the queue:
       with its protected paths, `AGENTS.md`, Apache-2.0. holdline's own baselines start empty. Settled: `pedantic`,
       `restriction` and `perf` on as a whole with their exceptions in `.oxlintrc.json`, `style` rule by rule; the CI
       runs holdline from source; Node 26 for development. Left to their first use: fast-check, tsx; to
-      `npm-release`: the `release` workflow; to the maintainer: applying `.github/rulesets/main.json` on GitHub.
+      `npm-release`: the `release` workflow.
 - [ ] **`boundaries`** — `docs/briefs/boundaries.md` (2026-12-02), direct. The architecture in two
       configuration files, checked by a gate of `phax.json` on the maintainer's machine, not in CI. Settles the
-      scopes (`contracts`, `core`, `adapters`, `cli`) and where the command library sits.
+      scopes (`contracts`, `core`, `adapters`, `cli`) and where the command library sits. Open: the command
+      library in a scope of its own or inside `cli`; one module of `core` per tool or one; the tests beside the
+      code or under `tests/`, and what they may import.
+
+### Waiting on the maintainer — once `guardrails` has merged
+
+- [ ] **Apply the ruleset** `.github/rulesets/main.json` on GitHub, which requires `ci` and `security-audit` to pass
+      before a merge into `main`.
+- [ ] **`SEMGREP_APP_TOKEN`** as a secret of the repository (and of Dependabot), so that the `semgrep` job scans
+      with the platform's rules and Supply Chain instead of the public rules only.
 
 ### Then — the foundations taken from phax
 
