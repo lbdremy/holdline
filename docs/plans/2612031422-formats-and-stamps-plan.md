@@ -65,7 +65,7 @@ The maintainer dropped these grants in `a15c049` and re-adds them to `security.a
 - The JSON Schema check and the history lock check are tests (`pnpm test`) with their helpers in `src/contracts/testing/`. The `contracts` scope cannot read a file, and the spec asks `pnpm test` to fail. Loss accepted: these checks are not part of the door, and a reader cannot run them.
 - The door's test watches the modules a fresh Node process loads with a synchronous resolve hook (`module.registerHooks`, Node 26). The hook is passed to the child process as `--import data:text/javascript,…` and prints the resolved URLs on exit. The test then asserts that every repository module is under `contracts/` and that the only npm package is `effect`. Loss accepted: the observation relies on a Node API, which mise pins.
 
-## Open questions
+## Arbitrated questions
 
 ### q-digest — What does the history lock digest for a shape at a released stamp: the source of its frozen module, as phax does, or its derived JSON Schema?
 
@@ -73,6 +73,9 @@ The maintainer dropped these grants in `a15c049` and re-adds them to `security.a
 - json-schema — sha256 of the shape's derived JSON Schema in a canonical form, the same for current and frozen shapes, with no source file read — abandons: what the JSON Schema does not express: a refinement Effect cannot render, or an upgrade function from a frozen shape, can change at a released stamp without failing the lock; and an `effect` release that changes its JSON Schema output fails every locked digest with no shape changed
 
 Recommendation: source — The lock exists to catch a frozen shape copied or edited wrong in a pull request about something else. Only the source digest sees every change to what a released shape decodes, including its filters and its upgrade function. The JSON Schemas already have their own freshness check against `json/`. The spec asks to take phax's design where it fits, and this is phax's. The cosmetic edits it fails on are rare and visible.
+
+Decision: source — by operator (Rémy Loubradou), 2026-12-03
+Why: The lock exists to catch a frozen shape copied or edited wrong in a pull request about something else. Only the source digest sees every change to what a released shape decodes, including its filters and its upgrade function. The JSON Schemas already have their own freshness check against `json/`. The spec asks to take phax's design where it fits, and this is phax's. The cosmetic edits it fails on are rare and visible. Advocate: Digesting the derived JSON Schema treats every shape the same way, reads no source file, and never fails on a comment, an import path or a formatter release that changes nothing a reader sees. Principles: C1, C3. Reversibility: costly. Revised: none. Phase: phase-03.
 
 ### q-door-resolve — How does the `ac-door` test import `holdline/schemas` by its name before the compiled build exists?
 
@@ -82,6 +85,9 @@ Recommendation: source — The lock exists to catch a frozen shape copied or edi
 
 Recommendation: build-in-test — Only this option proves what `npm-release` will publish. The name resolves through the real `exports`, the JavaScript is compiled, no loader runs, and the published `package.json` stays clean. A few seconds in one `beforeAll` is the cost, and the full build failing the test is a signal `npm-release` needs anyway.
 
+Decision: build-in-test — by operator (Rémy Loubradou), 2026-12-03
+Why: Only this option proves what `npm-release` will publish. The name resolves through the real `exports`, the JavaScript is compiled, no loader runs, and the published `package.json` stays clean. A few seconds in one `beforeAll` is the cost, and the full build failing the test is a signal `npm-release` needs anyway. Advocate: A source condition would still resolve `holdline/schemas` by its name through `exports`, with no compiler spawned, so the test would stay fast and fail only for reasons that concern the door. Principles: C4, C5. Reversibility: cheap. Revised: none. Phase: phase-04.
+
 ### q-protect — After this run, do `history.lock.json` and the check that reads it become protected paths of `phax.json`? (The spec leaves this to the maintainer. A phase cannot create a protected file, so the change comes after the run.)
 
 - lock-and-check — Protect `history.lock.json`, `src/contracts/history.test.ts` and `src/contracts/testing/history.ts`, and add them to `guardrails.test.ts`'s list. `json/` stays unprotected: it is generated and its freshness test holds it — abandons: a phase's ability to record a release's digests or fix the lock's check: every lock change, `npm-release`'s 0.1.0 entries included, is a maintainer commit
@@ -89,6 +95,15 @@ Recommendation: build-in-test — Only this option proves what `npm-release` wil
 - none — Protect nothing; the lock and its check are ordinary files — abandons: the lock as a guard against an agent: a session that edits a released shape can rewrite its digest in the same change, and the check passes
 
 Recommendation: lock-and-check — The lock is a guardrail against exactly the agent that edits a released shape. Like every other guardrail of holdline, it holds only if neither the record nor the code that checks it can be changed in the same pull request. Recording digests is a release step, which is the maintainer's already.
+
+Decision: lock-and-check — by operator (Rémy Loubradou), 2026-12-03
+Why: The lock is a guardrail against exactly the agent that edits a released shape. Like every other guardrail of holdline, it holds only if neither the record nor the code that checks it can be changed in the same pull request. Recording digests is a release step, which is the maintainer's already. Advocate: Protecting only the lock keeps the recorded digests out of an agent's reach while leaving the check's code open to ordinary phases, so a defect in it can be fixed without a maintainer commit. Principles: C2, C4. Reversibility: cheap. Revised: none. Phase: phase-03.
+
+## Decision log
+
+- 2026-12-03 q-digest decided source — operator (Rémy Loubradou)
+- 2026-12-03 q-door-resolve decided build-in-test — operator (Rémy Loubradou)
+- 2026-12-03 q-protect decided lock-and-check — operator (Rémy Loubradou)
 
 ---
 

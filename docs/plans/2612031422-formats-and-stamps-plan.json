@@ -25,7 +25,8 @@
       "The JSON Schema check and the history lock check are tests (`pnpm test`) with their helpers in `src/contracts/testing/`. The `contracts` scope cannot read a file, and the spec asks `pnpm test` to fail. Loss accepted: these checks are not part of the door, and a reader cannot run them.",
       "The door's test watches the modules a fresh Node process loads with a synchronous resolve hook (`module.registerHooks`, Node 26). The hook is passed to the child process as `--import data:text/javascript,…` and prints the resolved URLs on exit. The test then asserts that every repository module is under `contracts/` and that the only npm package is `effect`. Loss accepted: the observation relies on a Node API, which mise pins."
     ],
-    "openQuestions": [
+    "openQuestions": [],
+    "arbitratedQuestions": [
       {
         "id": "q-digest",
         "question": "What does the history lock digest for a shape at a released stamp: the source of its frozen module, as phax does, or its derived JSON Schema?",
@@ -42,7 +43,29 @@
           }
         ],
         "recommendation": "source",
-        "rationale": "The lock exists to catch a frozen shape copied or edited wrong in a pull request about something else. Only the source digest sees every change to what a released shape decodes, including its filters and its upgrade function. The JSON Schemas already have their own freshness check against `json/`. The spec asks to take phax's design where it fits, and this is phax's. The cosmetic edits it fails on are rare and visible."
+        "rationale": "The lock exists to catch a frozen shape copied or edited wrong in a pull request about something else. Only the source digest sees every change to what a released shape decodes, including its filters and its upgrade function. The JSON Schemas already have their own freshness check against `json/`. The spec asks to take phax's design where it fits, and this is phax's. The cosmetic edits it fails on are rare and visible.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "source",
+          "abandoned": [
+            "json-schema"
+          ],
+          "why": "The lock exists to catch a frozen shape copied or edited wrong in a pull request about something else. Only the source digest sees every change to what a released shape decodes, including its filters and its upgrade function. The JSON Schemas already have their own freshness check against `json/`. The spec asks to take phax's design where it fits, and this is phax's. The cosmetic edits it fails on are rare and visible.",
+          "advocate": "Digesting the derived JSON Schema treats every shape the same way, reads no source file, and never fails on a comment, an import path or a formatter release that changes nothing a reader sees.",
+          "principles": [
+            "C1",
+            "C3"
+          ],
+          "reversibility": "costly",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-03T14:35:44.564Z",
+          "revised": [],
+          "phase": "phase-03"
+        },
+        "history": []
       },
       {
         "id": "q-door-resolve",
@@ -65,7 +88,30 @@
           }
         ],
         "recommendation": "build-in-test",
-        "rationale": "Only this option proves what `npm-release` will publish. The name resolves through the real `exports`, the JavaScript is compiled, no loader runs, and the published `package.json` stays clean. A few seconds in one `beforeAll` is the cost, and the full build failing the test is a signal `npm-release` needs anyway."
+        "rationale": "Only this option proves what `npm-release` will publish. The name resolves through the real `exports`, the JavaScript is compiled, no loader runs, and the published `package.json` stays clean. A few seconds in one `beforeAll` is the cost, and the full build failing the test is a signal `npm-release` needs anyway.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "build-in-test",
+          "abandoned": [
+            "source-condition",
+            "path-import"
+          ],
+          "why": "Only this option proves what `npm-release` will publish. The name resolves through the real `exports`, the JavaScript is compiled, no loader runs, and the published `package.json` stays clean. A few seconds in one `beforeAll` is the cost, and the full build failing the test is a signal `npm-release` needs anyway.",
+          "advocate": "A source condition would still resolve `holdline/schemas` by its name through `exports`, with no compiler spawned, so the test would stay fast and fail only for reasons that concern the door.",
+          "principles": [
+            "C4",
+            "C5"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-03T14:35:44.564Z",
+          "revised": [],
+          "phase": "phase-04"
+        },
+        "history": []
       },
       {
         "id": "q-protect",
@@ -88,10 +134,32 @@
           }
         ],
         "recommendation": "lock-and-check",
-        "rationale": "The lock is a guardrail against exactly the agent that edits a released shape. Like every other guardrail of holdline, it holds only if neither the record nor the code that checks it can be changed in the same pull request. Recording digests is a release step, which is the maintainer's already."
+        "rationale": "The lock is a guardrail against exactly the agent that edits a released shape. Like every other guardrail of holdline, it holds only if neither the record nor the code that checks it can be changed in the same pull request. Recording digests is a release step, which is the maintainer's already.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "lock-and-check",
+          "abandoned": [
+            "lock-only",
+            "none"
+          ],
+          "why": "The lock is a guardrail against exactly the agent that edits a released shape. Like every other guardrail of holdline, it holds only if neither the record nor the code that checks it can be changed in the same pull request. Recording digests is a release step, which is the maintainer's already.",
+          "advocate": "Protecting only the lock keeps the recorded digests out of an agent's reach while leaving the check's code open to ordinary phases, so a defect in it can be fixed without a maintainer commit.",
+          "principles": [
+            "C2",
+            "C4"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-03T14:35:44.564Z",
+          "revised": [],
+          "phase": "phase-03"
+        },
+        "history": []
       }
-    ],
-    "arbitratedQuestions": []
+    ]
   },
   "phases": [
     {
