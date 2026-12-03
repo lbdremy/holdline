@@ -8,9 +8,13 @@
     "holdline": "./dist/cli/main.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "json"
   ],
   "type": "module",
+  "exports": {
+    "./schemas": "./dist/contracts/index.js"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
