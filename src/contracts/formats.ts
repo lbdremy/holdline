@@ -1,7 +1,7 @@
 // The factory behind every stamped format: `defineFormats` turns the definitions of written and
-// read formats into the formats' descriptors, `parseDocument`, a parse function per format and the
-// writer that stamps a document. The door builds it from holdline's own formats (holdline.ts); the
-// tests build theirs from fixture formats.
+// read formats into the formats' descriptors, `parseDocument`, a parse function per format, the
+// writer that stamps a document and each format's JSON Schema. The door builds it from holdline's
+// own formats (holdline.ts); the tests build theirs from fixture formats.
 //
 // The definitions are given through the kit `define` receives, which builds each format: a format
 // is its parse function, carrying its definition, so the registry's `parse` is the formats by name,
@@ -21,6 +21,7 @@ import type {
   WrittenFormat,
   WrittenValues,
 } from "./format.js";
+import { readJsonSchema, writtenJsonSchema } from "./jsonSchema.js";
 import { compareStamps, isFormatName, isStamp, stampUrl } from "./stamp.js";
 
 // A written document is holdline's own: a key its shape does not name is refused. A report is a
@@ -221,18 +222,36 @@ type DefineFormats = <MW extends Record<string, WrittenValues>, MR extends Recor
   readonly parseDocument: (text: string) => DocumentResult<MW>;
   readonly parse: WrittenFormats<MW> & ReadFormats<MR>;
   readonly write: <K extends keyof MW & string>(name: K, value: MW[K]["current"]) => string;
+  readonly jsonSchemas: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 };
 
 /**
  * Builds the formats `define` returns from the kit: their descriptors, `parseDocument` (a written
- * document, its format named by its `$schema`), a parse function per format, by name, and the
- * writer of a written format's current shape. A format registered under another name than its
- * own, two formats of one name, a name or a stamp the grammar refuses, and a frozen stamp not below
- * its format's current stamp are defects, refused here.
+ * document, its format named by its `$schema`), a parse function per format, by name, the writer
+ * of a written format's current shape, and the JSON Schema of every format's current shape, by
+ * name. A format registered under another name than its own, two formats of one name, a name or a
+ * stamp the grammar refuses, a frozen stamp not below its format's current stamp, and a written
+ * current shape that is not an object with named properties are defects, refused here.
  */
 export const defineFormats: DefineFormats = (define) => {
   const { written, read } = define(formatKit);
   const formats = describeFormats(written, read);
+  const jsonSchemas = Object.fromEntries([
+    ...Object.entries<WrittenFormat<string, WrittenValues>>(written).map(
+      ([name, format]) =>
+        [
+          name,
+          writtenJsonSchema(format, () => Schema.toJsonSchemaDocument(format.shape, WRITTEN)),
+        ] as const,
+    ),
+    ...Object.entries<ReadFormat<string, unknown>>(read).map(
+      ([name, format]) =>
+        [
+          name,
+          readJsonSchema(format, () => Schema.toJsonSchemaDocument(format.shape, REPORT)),
+        ] as const,
+    ),
+  ]);
   return {
     formats,
     parseDocument: (text) =>
@@ -255,5 +274,6 @@ export const defineFormats: DefineFormats = (define) => {
       const format = written[name];
       return writeDocument(format, Schema.encodeUnknownResult(format.shape, WRITTEN), value);
     },
+    jsonSchemas,
   };
 };
