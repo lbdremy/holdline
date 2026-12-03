@@ -12,6 +12,11 @@
     "tsconfig.test.json",
     "vitest.config.ts",
     "guardrails.test.ts",
+    "history.lock.json",
+    "src/contracts/history.test.ts",
+    "src/contracts/history.modules.test.ts",
+    "src/contracts/testing/history.ts",
+    "src/contracts/testing/fixtureModules.ts",
     "mise.toml",
     "mise.lock",
     ".gitleaks.toml",
@@ -22,12 +27,7 @@
     ".github/**"
   ],
   "security": {
-    "agentCommands": [
-      "git show refs/sources/phax",
-      "git ls-tree refs/sources/phax",
-      "pnpm gen:usage-spec",
-      "pnpm gen:reference"
-    ]
+    "agentCommands": ["pnpm gen:usage-spec", "pnpm gen:reference"]
   },
   "publish": {
     "auto": true,
