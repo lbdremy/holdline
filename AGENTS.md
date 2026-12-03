@@ -46,6 +46,15 @@ that fails is fixed in the code; the boundaries themselves are the maintainer's.
 - File names in camelCase.
 - Each test sits beside the code it tests, as `<name>.test.ts`.
 
+## Specs and plans
+
+A brief under `docs/briefs/` becomes a spec, then a plan, through phax. Author them headless, never by filling a
+skeleton by hand, unless the maintainer asks for manual authoring:
+
+- `phax artifact new spec <slug> --headless --brief <file|->` writes and commits the spec and its sidecar.
+- `phax artifact decide <spec> --verdicts <file|-> --by operator` records the maintainer's verdicts on the open
+  questions; `phax artifact approve <spec> --by operator` approves it. Each commits.
+
 ## Git
 
 - When the user asks to commit doc-only changes (files under `docs/`) or pure text files (e.g. `AGENTS.md`,
