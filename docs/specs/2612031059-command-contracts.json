@@ -1,0 +1,395 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-document/0.32.0.json",
+  "kind": "spec",
+  "title": "The command line on contracts",
+  "ground": [
+    {
+      "path": "docs/briefs/command-contracts.md",
+      "note": "The brief: holdline's command line built on a copy of phax's command library, kept apart, with effect and commander as runtime dependencies, comments naming no other project, and the usage spec, the reference and the README's summary generated and held fresh by a test. Leaves open what the copy leaves out and whether --json is the default."
+    },
+    {
+      "path": "../phax/src/cli/commandLibrary/",
+      "note": "phax's command library at a5bbcf4: contract/ (commands, programs, flags, messages, catalogue, usage spec) and commander/ (the runner), with its conformance suite. Its size and its Oxlint measurement under holdline's configuration are carried over from the hand-authored spec this document re-authors; the folder was not readable in this session."
+    }
+  ],
+  "context": "holdline has its guardrails and its boundaries, and no code yet. Its architecture gives the command library a scope of its own, `commands`, which may import `effect`, `commander` and a few `node:` modules, and nothing of holdline; `cli` holds holdline's commands, declared on that library.\n\nphax's command library (`src/cli/commandLibrary/` at phax `a5bbcf4`, unchanged since) is about 9,800 lines with its conformance suite. It declares each command once, as a contract (arguments, options, environment variables, the document read on stdin, the answer on stdout, the declared failures and their exit codes), and a runner on commander applies it. Its program-level behaviour is what phax shows today:\n\n    $ phax frobnicate\n    error: unknown command 'frobnicate'\n    Run `phax --help` for usage.\n    $? = 64\n\n    $ phax --json-schema | jq -c '{program, exits, messages: (.messages | keys)}'\n    {\"program\":\"phax\",\"exits\":{\"refused\":64,\"defect\":70},\"messages\":[\"defect\",\"error\",\"note\",\"refused\",\"written\"]}\n\nphax's `docs/json-output.md` states the conventions: answers on stdout, message lines on stderr under `--json`, 64 for a refused call, 70 for a defect. phax generates its usage spec (`phax.usage.kdl`) from the definitions, and its reference (`docs/cli/reference.md`) from the usage spec with the `usage` CLI, which holdline's `mise.toml` already pins; a test fails when either is stale.\n\nThe library is generic: the guard, the preflight and the notice are optional hooks of a program. It is not published yet.\n\nphax's Oxlint configuration enables only the `correctness` and `suspicious` categories; holdline's enables every category but `nursery`. Linted under holdline's configuration, phax's library gives 944 findings in 18 files. About 330 are fixed by `oxlint --fix` (`array-type`, `curly`, most of `consistent-type-specifier-style`); the rest include 183 `prefer-readonly-parameter-types`, 66 missing return types, 45 functions over 50 lines and 19 type assertions (`as`).",
+  "problem": "holdline is called by agents and CI more than by people. An agent reads `--help`, sends a report on stdin, parses the answer and branches on the exit code; each of these has to be stated and to hold from the first command. Written command by command, each adapter would answer its own way. The `oxlint-baseline` and `knip-baseline` specs need a command line to declare their commands on, with these answers already settled.",
+  "productGoal": {
+    "statement": "holdline has a command line before it has a command: the program answers its version, its help, its contracts and its usage spec, refuses what it does not know the way phax does, and gives the adapters a library on which a command is one declaration.",
+    "guidingRule": "holdline answers an agent the way phax does, from its first command."
+  },
+  "terminology": [
+    {
+      "term": "Command library",
+      "definition": "The copy of phax's library, in the `commands` scope: contracts, runner, usage spec."
+    },
+    {
+      "term": "Contract",
+      "definition": "One command's declaration: name words, arguments, options, environment, stdin, answer, failures."
+    },
+    {
+      "term": "Catalogue",
+      "definition": "The JSON Schema of every contract, printed by `holdline --json-schema`."
+    },
+    {
+      "term": "Refused call",
+      "definition": "A call stopped before any command runs (unknown command, undeclared option, input that does not decode); exit 64."
+    },
+    {
+      "term": "Defect",
+      "definition": "A failure no command declared; exit 70."
+    },
+    {
+      "term": "Usage spec",
+      "definition": "The KDL description of the program the `usage` CLI reads: `holdline.usage.kdl`."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "version",
+      "title": "Version",
+      "pattern": "event",
+      "statement": "WHEN `holdline --version` runs THE system SHALL print the version of holdline's `package.json` on stdout and exit 0."
+    },
+    {
+      "id": "help",
+      "title": "Help",
+      "pattern": "event",
+      "statement": "WHEN `holdline --help` runs THE system SHALL print the root help on stdout and exit 0."
+    },
+    {
+      "id": "no-command",
+      "title": "No command",
+      "pattern": "unwanted",
+      "statement": "IF holdline runs with no command THEN the system SHALL print the root help on stderr and exit 64."
+    },
+    {
+      "id": "refused",
+      "title": "Refused calls",
+      "pattern": "unwanted",
+      "statement": "IF a call names an unknown command or an undeclared option THEN the system SHALL refuse it with exit 64 before any command runs, naming what it refused."
+    },
+    {
+      "id": "refused-json",
+      "title": "Refused calls under --json",
+      "pattern": "event",
+      "statement": "WHEN a refused call carries `--json` THE system SHALL write exactly one `refused` message line on stderr and nothing on stdout."
+    },
+    {
+      "id": "contracts",
+      "title": "Contracts",
+      "pattern": "event",
+      "statement": "WHEN `holdline --json-schema` runs THE system SHALL print the catalogue, naming the program `holdline`, its version, its exits `refused` 64 and `defect` 70, its commands and the five message kinds, and run nothing."
+    },
+    {
+      "id": "usage-spec",
+      "title": "Usage spec",
+      "pattern": "event",
+      "statement": "WHEN `holdline --usage` runs THE system SHALL print the usage spec, equal to the committed `holdline.usage.kdl` under its header."
+    },
+    {
+      "id": "fresh",
+      "title": "Generated files held fresh",
+      "pattern": "unwanted",
+      "statement": "IF `holdline.usage.kdl` or `docs/cli/reference.md` differs from what the generators write from the current commands THEN the test suite SHALL fail, naming the stale file and the command that regenerates it."
+    },
+    {
+      "id": "conformance",
+      "title": "The runner applies the contracts",
+      "pattern": "ubiquitous",
+      "statement": "The command library's conformance suite SHALL pass in holdline's test suite: for each case, the runner answers what the contract declares (answers, message lines, exit codes, stdin, refusals, defects)."
+    },
+    {
+      "id": "text",
+      "title": "Answers on request",
+      "pattern": "optional",
+      "statement": "WHERE a command is called without `--json` THE system SHALL answer the text a person reads, with the same arguments, options and exit codes as with `--json`."
+    },
+    {
+      "id": "names",
+      "title": "A copy that names only holdline",
+      "pattern": "ubiquitous",
+      "statement": "The command library's code, comments and messages SHALL name no project other than holdline."
+    },
+    {
+      "id": "epipe",
+      "title": "A reader that stops early",
+      "pattern": "unwanted",
+      "statement": "IF stdout closes before holdline has written its answer (`holdline --usage | head -1`) THEN the system SHALL stop without writing a stack trace on stderr."
+    }
+  ],
+  "surface": [
+    {
+      "surface": "cli: holdline (program level)",
+      "summary": "Running `holdline` answers its version, help, contracts and usage spec, and refuses an unknown call with 64.",
+      "binding": "normative",
+      "before": null,
+      "after": "$ holdline --version\n0.0.0\n\n$ holdline frobnicate\nerror: unknown command 'frobnicate'\nRun `holdline --help` for usage.\n$? = 64\n\n$ holdline frobnicate --json\n{\"kind\":\"refused\",\"source\":\"command\",\"path\":[\"frobnicate\"],\"expected\":\"…\",\"text\":\"error: unknown command 'frobnicate'\",\"exit\":64}\n\n$ holdline --json-schema\n{\n  \"program\": \"holdline\",\n  \"version\": \"0.0.0\",\n  \"exits\": { \"refused\": 64, \"defect\": 70 },\n  \"commands\": [],\n  \"messages\": { \"note\": …, \"written\": …, \"error\": …, \"refused\": …, \"defect\": … }\n}"
+    },
+    {
+      "surface": "cli: holdline --help",
+      "summary": "`holdline --help` lists the program's options and, once the adapters land, its commands.",
+      "binding": "indicative",
+      "before": null,
+      "after": "Usage: holdline [options] [command]\n\nHolds a linter's accepted findings in a file that only shrinks.\n\nOptions:\n  -V, --version            output the version number\n  --usage                  Print the holdline.usage.kdl CLI spec and exit\n  --usage-format <format>  Format for --usage output: kdl (default) or json (requires the usage CLI)\n  --json-schema            Print the program's contracts as JSON Schema, or a command's after its name, and run nothing\n  -h, --help               display help for command\n\nExit codes:\n  64  refused: an unknown command, an undeclared argument or option, an input that does not decode\n  70  defect: what no command declared, a bug"
+    },
+    {
+      "surface": "file: holdline.usage.kdl",
+      "summary": "The repository holds holdline's usage spec, generated from its commands, which the `usage` CLI reads.",
+      "binding": "normative",
+      "before": null,
+      "after": "// Generated from holdline's command definitions — do not edit by hand.\n// Regenerate with: pnpm gen:usage-spec\n\nname holdline\nbin holdline\nversion \"0.0.0\"\nlicense \"Apache-2.0\"\n…"
+    },
+    {
+      "surface": "file: docs/cli/reference.md",
+      "summary": "The repository holds the command reference, generated from the usage spec.",
+      "binding": "indicative",
+      "before": null,
+      "after": "<!-- Generated from holdline.usage.kdl — do not edit by hand. -->\n\n# holdline\n\nHolds a linter's accepted findings in a file that only shrinks.\n\n## Global options\n\n- `--usage`: Print the holdline.usage.kdl CLI spec and exit\n- `--json-schema`: Print the program's contracts as JSON Schema, and run nothing\n…"
+    },
+    {
+      "surface": "package: holdline's runtime dependencies",
+      "summary": "holdline depends at run time on `effect` and `commander`, which the command line needs.",
+      "binding": "normative",
+      "before": "\"dependencies\": {}",
+      "after": "\"dependencies\": { \"commander\": \"^15.1.0\", \"effect\": \"^4.1.4\" }"
+    },
+    {
+      "surface": "cli: holdline from source",
+      "summary": "Until the first release, `pnpm holdline …` runs the command line from source.",
+      "binding": "indicative",
+      "before": null,
+      "after": "$ pnpm holdline --version\n0.0.0"
+    }
+  ],
+  "nonGoals": [
+    "Any command of holdline's own (`oxlint`, `knip`): each adapter's spec declares its commands.",
+    "holdline's formats and their `$schema` stamps (`formats-and-stamps`).",
+    "The README and its generated command summary, the `bin` entry and the build (`npm-release`).",
+    "Shell completions, and the program hooks no holdline command needs yet: no guard, no preflight, no notice, no program variable.",
+    "Any change to what the library does, beyond its names: holdline's copy behaves as phax's.",
+    "Publishing the library, or importing it from phax."
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "ac-version",
+      "name": "Version",
+      "given": "holdline at version 0.0.0",
+      "when": "`holdline --version` runs",
+      "then": "stdout is `0.0.0` and the exit is 0",
+      "refs": [
+        "version"
+      ]
+    },
+    {
+      "id": "ac-help",
+      "name": "Help",
+      "given": "holdline",
+      "when": "`holdline --help` runs",
+      "then": "stdout holds the root help with `--usage` and `--json-schema`, and the exit is 0",
+      "refs": [
+        "help"
+      ]
+    },
+    {
+      "id": "ac-no-command",
+      "name": "No command",
+      "given": "holdline",
+      "when": "`holdline` runs with no argument",
+      "then": "stderr holds the root help, stdout is empty and the exit is 64",
+      "refs": [
+        "no-command"
+      ]
+    },
+    {
+      "id": "ac-unknown",
+      "name": "Unknown command and option",
+      "given": "holdline",
+      "when": "`holdline frobnicate` runs and when `holdline --colour` runs",
+      "then": "each exits 64, stdout is empty and stderr names `frobnicate` and `--colour`",
+      "refs": [
+        "refused"
+      ]
+    },
+    {
+      "id": "ac-refused-json",
+      "name": "Refused under --json",
+      "given": "holdline",
+      "when": "`holdline frobnicate --json` runs",
+      "then": "stderr is one line that parses as an object with `kind` `refused`, `source` `command`, `path` `[\"frobnicate\"]` and `exit` 64, and stdout is empty",
+      "refs": [
+        "refused-json"
+      ]
+    },
+    {
+      "id": "ac-catalogue",
+      "name": "Catalogue",
+      "given": "holdline",
+      "when": "`holdline --json-schema` runs",
+      "then": "stdout parses as JSON with `program` `holdline`, `version` equal to `package.json`'s, `exits` `{ \"refused\": 64, \"defect\": 70 }` and `messages` with the keys `note`, `written`, `error`, `refused`, `defect`, and the exit is 0",
+      "refs": [
+        "contracts"
+      ]
+    },
+    {
+      "id": "ac-usage",
+      "name": "Usage spec",
+      "given": "the committed `holdline.usage.kdl`",
+      "when": "`holdline --usage` runs",
+      "then": "stdout equals the file's content below its header",
+      "refs": [
+        "usage-spec"
+      ]
+    },
+    {
+      "id": "ac-stale",
+      "name": "Stale generated files",
+      "given": "a command definition changed and `holdline.usage.kdl` or `docs/cli/reference.md` not regenerated",
+      "when": "the tests run",
+      "then": "they fail, naming the file and the regenerate command",
+      "refs": [
+        "fresh"
+      ]
+    },
+    {
+      "id": "ac-conformance",
+      "name": "Conformance",
+      "given": "the command library",
+      "when": "the tests run",
+      "then": "every case of its conformance suite passes",
+      "refs": [
+        "conformance"
+      ]
+    },
+    {
+      "id": "ac-text",
+      "name": "Text without --json",
+      "given": "a conformance case's command",
+      "when": "it runs without `--json`",
+      "then": "it answers text with the same exit code as with `--json`",
+      "refs": [
+        "text"
+      ]
+    },
+    {
+      "id": "ac-names",
+      "name": "Only holdline named",
+      "given": "the command library's files",
+      "when": "they are searched for `phax` (any case)",
+      "then": "nothing is found",
+      "refs": [
+        "names"
+      ]
+    },
+    {
+      "id": "ac-epipe",
+      "name": "A reader that stops early",
+      "given": "holdline",
+      "when": "`holdline --usage | head -1` runs",
+      "then": "the first line of the usage spec is printed and stderr holds no stack trace",
+      "refs": [
+        "epipe"
+      ]
+    }
+  ],
+  "openQuestions": [
+    {
+      "id": "q-lint",
+      "question": "Which Oxlint rules the copy answers to",
+      "options": [
+        {
+          "id": "strictest",
+          "label": "the copy brought to every rule of holdline",
+          "abandons": "a copy an import replaces as it is; some 600 findings fixed by hand in 9,800 lines, a review of the swap the day phax publishes the library"
+        },
+        {
+          "id": "phax-rules",
+          "label": "the copy held to phax's rules by an override of `.oxlintrc.json` for its folder, with the type escapes still closed",
+          "abandons": "holdline's strictest rules over 9,800 of its lines while the copy lasts; 19 type assertions are still rewritten, under the conformance suite"
+        },
+        {
+          "id": "phax-rules-whole",
+          "label": "the copy held to phax's rules, type escapes included",
+          "abandons": "the guardrails' settled rule that the type escapes are closed from the start, over the code every command runs through"
+        }
+      ],
+      "recommendation": "phax-rules",
+      "rationale": "The copy is meant to leave; holding it to the rules it was proved under keeps the swap a one-line change, and the one rule the guardrails settled as non-negotiable, no way out of the type checker, still holds everywhere."
+    },
+    {
+      "id": "q-copy",
+      "question": "What the copy leaves out of phax's library",
+      "options": [
+        {
+          "id": "copy-whole",
+          "label": "the whole library and its conformance suite, the optional hooks included",
+          "abandons": "a smaller copy; holdline carries the guard, the preflight and the notice it does not use, and Knip must take the library's door as an entry so their exports pass"
+        },
+        {
+          "id": "copy-trimmed",
+          "label": "the library without the hooks holdline does not use, the suite cut to match",
+          "abandons": "a copy an import replaces as it is; trimming changes the library and its suite, and the day phax publishes it the swap is a behaviour change to review"
+        }
+      ],
+      "recommendation": "copy-whole",
+      "rationale": "The copy exists to be replaced by an import; changed only in its names, the swap is one line and the conformance suite proves the copy as it is."
+    },
+    {
+      "id": "q-json",
+      "question": "--json on request or by default",
+      "options": [
+        {
+          "id": "on-request",
+          "label": "text by default, JSON with `--json`, as phax",
+          "abandons": "the shortest call for an agent, which must pass `--json` on every call"
+        },
+        {
+          "id": "by-default",
+          "label": "JSON by default, text on request",
+          "abandons": "phax's convention and the library unchanged; a person reads JSON, and the runner's default is changed in the copy"
+        }
+      ],
+      "recommendation": "on-request",
+      "rationale": "The library holds this convention and its suite proves it; an agent that already drives phax passes `--json` the same way."
+    },
+    {
+      "id": "q-readme",
+      "question": "When the README's generated command summary lands",
+      "options": [
+        {
+          "id": "with-release",
+          "label": "with the README, which `npm-release` writes",
+          "abandons": "the summary from the first command; until the release, the reference is the only generated documentation"
+        },
+        {
+          "id": "now",
+          "label": "a README created now, holding only the generated summary",
+          "abandons": "one author for the README; it is written in pieces before `npm-release` settles what it says"
+        }
+      ],
+      "recommendation": "with-release",
+      "rationale": "There is no command to summarise before the adapters, and the README is `npm-release`'s."
+    }
+  ],
+  "arbitratedQuestions": [],
+  "planningNote": {
+    "settled": [
+      "Settled by the brief: a copy in a folder of its own, its conformance suite with it, changed only where holdline needs it; `effect` and `commander` as runtime dependencies; the comments name no other project; the usage spec, the reference and the README's summary generated, never written by hand, each held fresh by a test.",
+      "Settled by the boundaries: the library lives in the `commands` scope and imports nothing of holdline; holdline's program lives in `cli`; the tests sit beside the code.",
+      "At the program level, the flags, the exit codes, the `refused` line's keys and the catalogue's keys are normative; the sentences, the `expected` text and `-V` as the version's short form are indicative.",
+      "For `holdline.usage.kdl`, the file at the root and its being generated are normative; the header's wording and the regenerate script's name are indicative."
+    ],
+    "open": [
+      "How the tests run the program (from source, in process or as a child process)."
+    ],
+    "constraints": [
+      "Every guardrail holds with an empty baseline: Oxlint type-aware, and Knip in both modes.",
+      "Which Oxlint rules the copy answers to is `q-lint`'s; whatever is decided, the override (if any) is written in `.oxlintrc.json` by the maintainer, with its reason, and holdline's own code in `cli` answers to every rule.",
+      "`tsx` comes back as a development dependency, for running from source."
+    ]
+  },
+  "docsPage": {
+    "kind": "none",
+    "why": "The command reference, `docs/cli/reference.md`, is generated from the usage spec and held fresh by a test; the README and its command summary are `npm-release`'s."
+  }
+}
