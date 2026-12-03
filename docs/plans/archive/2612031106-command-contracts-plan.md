@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612031059-command-contracts.md
 completes-spec: true
 approved:
