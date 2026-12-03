@@ -150,15 +150,22 @@ describe("holdline's program", () => {
     expect(ran.stderr).toContain("--json-schema");
   });
 
-  test.each([{ word: "frobnicate" }, { word: "--colour" }])(
-    "refuses $word with 64, naming it",
-    ({ word }) => {
-      const ran = runHoldline([word]);
-      expect(ran.code).toBe(64);
-      expect(ran.stdout).toBe("");
-      expect(ran.stderr).toContain(word);
-    },
-  );
+  // `--usage` beside any other word is the runner's to refuse, as any undeclared word is.
+  test.each([
+    { args: ["frobnicate"], named: "frobnicate" },
+    { args: ["--colour"], named: "--colour" },
+    { args: ["frobnicate", "--usage"], named: "frobnicate" },
+    { args: ["--usage", "--colour"], named: "--usage is answered alone" },
+    { args: ["--usage", "--json"], named: "--usage is answered alone" },
+    { args: ["--", "--usage"], named: "'--'" },
+    { args: ["--usage-format", "json"], named: "--usage-format is given without --usage" },
+    { args: ["--usage", "--usage-format", "yaml"], named: "--usage-format yaml" },
+  ])("refuses $args with 64, naming $named", ({ args, named }) => {
+    const ran = runHoldline(args);
+    expect(ran.code).toBe(64);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toContain(named);
+  });
 
   test("writes one refused line on stderr for a refused call under --json", () => {
     const ran = runHoldline(["frobnicate", "--json"]);
@@ -280,8 +287,12 @@ describe("a stale generated file", () => {
 const UsageJson = Schema.Struct({ bin: Schema.String });
 
 describe("holdline --usage --usage-format json", () => {
-  test("answers the usage CLI's JSON for the spec, naming the program holdline", () => {
-    const ran = runHoldline(["--usage", "--usage-format", "json"]);
+  test.each([
+    { args: ["--usage", "--usage-format", "json"] },
+    { args: ["--usage", "--usage-format=json"] },
+    { args: ["--usage-format", "json", "--usage"] },
+  ])("answers the usage CLI's JSON for $args, naming the program holdline", ({ args }) => {
+    const ran = runHoldline(args);
     expect(ran.code).toBe(0);
     expect(Schema.decodeUnknownSync(UsageJson)(JSON.parse(ran.stdout)).bin).toBe("holdline");
   });
