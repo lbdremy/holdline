@@ -29,20 +29,22 @@ This repo uses **pnpm** (the `packageManager` field of `package.json`) and the t
 Every check starts at its strictest and holdline carries no debt: no finding is accepted.
 
 - A failing check is fixed in the code. The files that hold the checks are protected paths of `phax.json` (the
-  tools' configurations, the tsconfigs, `vitest.config.ts`, `tests/guardrails.test.ts`, `mise.*`, the security
-  scripts, `.github/`); loosening one is the maintainer's decision, never a phase's.
+  tools' configurations, the tsconfigs, `vitest.config.ts`, `guardrails.test.ts`, `mise.*`, the security scripts,
+  the boundaries, `.github/`); loosening one is the maintainer's decision, never a phase's.
 - No comment that silences a checker: no `oxlint-disable`, no `@ts-expect-error` or `@ts-ignore`. Once holdline
   holds itself, its own baselines list the accepted exceptions, and they start empty.
 - No way out of the type checker: no `as`, no `!`, no `any`. Decode what comes from outside instead.
 
 ## Architecture
 
-Settled by the `boundaries` brief, which lands before any code.
+Which part of the code may import which is checked by a gate of `phax.json`, on the maintainer's machine. A boundary
+that fails is fixed in the code; the boundaries themselves are the maintainer's.
 
 ## Conventions
 
 - TypeScript 7 (native compiler), ESM only, relative imports with their `.js` extension.
 - File names in camelCase.
+- Each test sits beside the code it tests, as `<name>.test.ts`.
 
 ## Git
 

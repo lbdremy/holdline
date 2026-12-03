@@ -27,11 +27,12 @@ maintainer, 2026-12-03). The rules of the queue:
       `restriction` and `perf` on as a whole with their exceptions in `.oxlintrc.json`, `style` rule by rule; the CI
       runs holdline from source; Node 26 for development. Left to their first use: fast-check, tsx; to
       `npm-release`: the `release` workflow.
-- [ ] **`boundaries`** — `docs/briefs/boundaries.md` (2026-12-02), direct. The architecture in two
-      configuration files, checked by a gate of `phax.json` on the maintainer's machine, not in CI. Settles the
-      scopes (`contracts`, `core`, `adapters`, `cli`) and where the command library sits. Open: the command
-      library in a scope of its own or inside `cli`; one module of `core` per tool or one; the tests beside the
-      code or under `tests/`, and what they may import.
+- [x] **`boundaries`** — `docs/briefs/boundaries.md` (2026-12-02), direct. The architecture in steme's
+      configuration, checked by a gate of `phax.json` on the maintainer's machine, not in CI. Settled (the
+      maintainer, 2026-12-03): the command library is a scope of its own, `commands`, which imports nothing of
+      holdline; `core` is cut in one module per tool beside the shared `baseline`, reached through its facade;
+      the tests sit beside the code, a scope of their own that nothing imports. steme also needs
+      `steme.workspace.json`, a third file, and a `tooling` scope for the repository's own files.
 
 ### Waiting on the maintainer — once `guardrails` has merged
 

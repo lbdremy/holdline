@@ -1,0 +1,73 @@
+{
+  "$schema": "https://docs.steme.dev/schemas/standard/0.1.0.json",
+  "kind": "standard",
+  "id": "@holdline/standard",
+  "languages": ["typescript"],
+  "vocabulary": {
+    "scopes": {
+      "contracts": {
+        "what": "holdline's formats and the tools' reports, as schemas: what the holdline/schemas door exports, which loads without the command line, its parser or its runner.",
+        "imports": ["npm:effect"]
+      },
+      "core": {
+        "what": "The baseline, the comparison, prune and the counts: pure, one module per tool beside the shared baseline.",
+        "imports": ["contracts", "npm:effect"],
+        "modules": {
+          "exports": ["core.facade"]
+        }
+      },
+      "adapters": {
+        "what": "holdline's side effects: stdin, files, git and oxc-parser.",
+        "imports": [
+          "core",
+          "contracts",
+          "npm:effect",
+          "npm:oxc-parser",
+          "node:fs",
+          "node:path",
+          "node:process",
+          "node:child_process"
+        ]
+      },
+      "commands": {
+        "what": "phax's command library, copied until it can be imported: contracts, runner, usage spec; it knows nothing of holdline.",
+        "imports": ["npm:effect", "npm:commander", "node:fs", "node:path", "node:process"]
+      },
+      "cli": {
+        "what": "holdline's commands, declared on the command library, each wiring the adapters to the core.",
+        "imports": ["commands", "adapters", "core", "contracts", "npm:effect"]
+      },
+      "tests": {
+        "what": "The tests, each beside the code it tests; nothing imports them.",
+        "imports": [
+          "contracts",
+          "core",
+          "adapters",
+          "commands",
+          "cli",
+          "npm:effect",
+          "npm:vitest",
+          "npm:fast-check",
+          "node:fs",
+          "node:path",
+          "node:os",
+          "node:url"
+        ]
+      },
+      "tooling": {
+        "what": "The repository's tooling, outside the code: the tools' configurations, the workflows, the guardrails' test.",
+        "imports": ["npm:vitest", "node:fs", "node:path"]
+      }
+    },
+    "concepts": {
+      "core.facade": {
+        "what": "What a module of the core lets the other modules import: its index.ts."
+      },
+      "core.internal": {
+        "what": "The rest of a module of the core, which only its own module reaches."
+      }
+    }
+  },
+  "packs": [],
+  "apply": []
+}

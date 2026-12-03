@@ -9,6 +9,7 @@
     }
   ],
   "ignorePatterns": [
+    ".steme",
     "node_modules",
     "dist",
     "docs",
