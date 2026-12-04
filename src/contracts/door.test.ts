@@ -1,9 +1,12 @@
 // The holdline/schemas door as a dependent tool meets it: the compiled build, imported by its name in
 // a fresh Node process, with every module that process resolves recorded. The build goes to a
 // temporary package carrying this package.json's name, type and exports, so the name resolves by
-// self-reference through the real `exports`, to the JavaScript a release publishes.
+// self-reference through the real `exports`, to the JavaScript a release publishes, and to the
+// JSON Schemas of json/ it ships beside.
 import { spawnSync } from "node:child_process";
 import {
+  cpSync,
+  existsSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -38,15 +41,32 @@ process.on("exit", () => {
 });
 `;
 
-/** What a dependent tool does: it imports the door by its name and reads a broken document. */
+/** The formats whose JSON Schema a dependent resolves by name, as `holdline/json/<format>.schema.json`. */
+const FORMATS = ["oxlint-baseline", "check-answer", "oxlint-report"];
+
+/** What a dependent tool does: it imports the door by its name, reads a broken document, and
+ *  resolves each format's JSON Schema by name. */
 const DEPENDENT = `
-const { parseDocument } = await import("holdline/schemas");
-console.log(JSON.stringify({ type: typeof parseDocument, broken: parseDocument("{oops") }));
+const { parseDocument, formats } = await import("holdline/schemas");
+const schemas = ${JSON.stringify(FORMATS)}.map((format) =>
+  import.meta.resolve("holdline/json/" + format + ".schema.json"),
+);
+console.log(JSON.stringify({
+  type: typeof parseDocument,
+  broken: parseDocument("{oops"),
+  formats: formats.map((format) => format.kind + " " + format.name),
+  schemas,
+}));
 `;
 
 /** The two lines the child process prints: the dependent's answer, then the hook's URLs. */
 const Printed = Schema.Tuple([
-  Schema.Struct({ type: Schema.String, broken: Schema.Unknown }),
+  Schema.Struct({
+    type: Schema.String,
+    broken: Schema.Unknown,
+    formats: Schema.Array(Schema.String),
+    schemas: Schema.Array(Schema.String),
+  }),
   Schema.Array(Schema.String),
 ]);
 
@@ -67,7 +87,8 @@ function run(command: string, args: readonly string[], cwd: string): string {
   return stdout;
 }
 
-/** Makes `dir` the package: src/ compiled into `dist/`, the manifest's door, the dependencies. */
+/** Makes `dir` the package: src/ compiled into `dist/`, the manifest's doors, json/, the
+ *  dependencies. */
 function buildPackage(dir: string): void {
   run(
     path.join(ROOT, "node_modules/.bin/tsc"),
@@ -79,6 +100,7 @@ function buildPackage(dir: string): void {
   );
   writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
   symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"), "dir");
+  cpSync(path.join(ROOT, "json"), path.join(dir, "json"), { recursive: true });
 }
 
 /** Imports the door from a fresh Node process in `dir`: what it answered, and what it loaded. */
@@ -142,11 +164,30 @@ describe("the holdline/schemas door in a fresh Node process", () => {
     expect(answer?.type).toBe("function");
     expect(loaded).toContain(pathToFileURL(path.join(contracts, "index.js")).href);
 
-    expect(offendingModules(loaded, contracts)).toStrictEqual([]);
+    // The JSON Schemas are resolved by `import.meta.resolve`, never loaded.
+    const schemas = new Set(answer?.schemas);
+    const modules = loaded?.filter((url) => !schemas.has(url));
+    expect(offendingModules(modules, contracts)).toStrictEqual([]);
   });
 
   test("parses as the source does", () => {
     const [[answer] = []] = printed;
     expect(answer?.broken).toMatchObject({ ok: false, failure: { kind: "not-json" } });
+  });
+
+  test("lists the two written formats and the read one", () => {
+    const [[answer] = []] = printed;
+    expect(answer?.formats).toStrictEqual([
+      "written oxlint-baseline",
+      "written check-answer",
+      "read oxlint-report",
+    ]);
+  });
+
+  test("resolves each format's JSON Schema by name, to a file the package holds", () => {
+    const [[answer] = []] = printed;
+    const files = FORMATS.map((format) => path.join(dir, "json", `${format}.schema.json`));
+    expect(answer?.schemas).toStrictEqual(files.map((file) => pathToFileURL(file).href));
+    expect(files.filter((file) => !existsSync(file))).toStrictEqual([]);
   });
 });

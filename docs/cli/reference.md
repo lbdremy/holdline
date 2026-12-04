@@ -6,11 +6,34 @@
 Holds a linter's accepted findings in a file that only shrinks.
 
 
-- **Usage:** `holdline [FLAGS]`
+- **Usage:** `holdline [FLAGS] [SUBCOMMAND]`
+
+## Global Flags
+- **`--json-schema`** — Print the program's contracts as JSON Schema, or a command's after its name, and run nothing
 
 ## Flags
 - **`--usage`** — Print the holdline.usage.kdl CLI spec and exit
 - **`--usage-format <format>`** — Format for --usage output: kdl (default, no external dependency) or json (requires the usage CLI)
 
   **Default:** `kdl`
-- **`--json-schema`** — Print the program's contracts as JSON Schema, or a command's after its name, and run nothing
+
+## `holdline oxlint`
+
+- **Usage:** `holdline oxlint [SUBCOMMAND]`
+
+Holds Oxlint's findings against oxlint-baseline.json
+
+## `holdline oxlint init`
+
+- **Usage:** `holdline oxlint init [--json]`
+
+Reads Oxlint's JSON report on stdin and writes oxlint-baseline.json: one entry per file, rule and kind the code has today, with its count and the reason `debt`, or the reason its directives give after ` -- `. Exits 0 once written; 1 when a directive names no rule, which no entry accepts; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the baseline exists, and nothing is written then.
+
+### Flags
+- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+
+### Examples
+
+```
+{ oxlint -f json . || true; } | holdline oxlint init
+```

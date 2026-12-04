@@ -3,9 +3,15 @@
 For the author of a tool that reads holdline's files (a dashboard of the debt left, a review bot), and for anyone who
 wants to know what a baseline's `$schema` promises across upgrades.
 
-holdline is not released yet. Its formats are added by its adapters (Oxlint and Knip first), and the list is empty
-until then: `formats` holds no entry, and `parseDocument` reads no document. This page says what holds for each format
-once it is there.
+holdline is not released yet. Its formats are added by its adapters, Oxlint first:
+
+| Format            | Kind    | Stamp or versions accepted | What it is                                                                 |
+| ----------------- | ------- | -------------------------- | -------------------------------------------------------------------------- |
+| `oxlint-baseline` | written | 0.1.0                      | `oxlint-baseline.json`, the Oxlint exceptions a project accepts: a baseline, with its `$comment` |
+| `check-answer`    | written | 0.1.0                      | What `holdline oxlint` answers under `--json`, a refusal included          |
+| `oxlint-report`   | read    | Oxlint 1.93.0 to 1.96.0    | Oxlint's JSON report (`oxlint -f json`), piped into `holdline oxlint`       |
+
+Each format's JSON Schema is reachable by import path as `holdline/json/<format>.schema.json`.
 
 ## Reading a file
 
