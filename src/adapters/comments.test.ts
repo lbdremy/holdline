@@ -60,10 +60,21 @@ describe("readComments", () => {
     ]);
   });
 
-  test("counts lines after text that is not ASCII", () => {
-    const text = "const s = 'é 🎉 中文';\n\n// oxlint-disable-line no-console\n";
+  test("counts lines in UTF-16 indexes, after text that is not ASCII", () => {
+    // 40 CJK characters are 80 bytes more in UTF-8 than in UTF-16: an offset in bytes would land
+    // past the directive's line, which is shorter, and on a later one.
+    const text = [
+      `const s = '${"中".repeat(40)}';`,
+      "// oxlint-disable-next-line no-console",
+      "console.log(s);",
+      "export const a = 1;",
+      "export const b = 2;",
+      "export const c = 3; // é 🎉",
+      "",
+    ].join("\n");
     expect(commentsOf("a.ts", text)).toStrictEqual([
-      { value: " oxlint-disable-line no-console", line: 3 },
+      { value: " oxlint-disable-next-line no-console", line: 2 },
+      { value: " é 🎉", line: 6 },
     ]);
   });
 
