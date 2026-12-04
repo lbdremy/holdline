@@ -2,9 +2,9 @@
 // files; a file without `lint-disable` is not parsed.
 import { Effect } from "effect";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { readComments } from "./engines/comments.js";
-import { fixtureRepository } from "./testing/fixtureRepository.js";
-import type { FixtureRepository } from "./testing/fixtureRepository.js";
+import { readComments } from "./comments.js";
+import { fixtureRepository } from "../testing/fixtureRepository.js";
+import type { FixtureRepository } from "../testing/fixtureRepository.js";
 
 let repository: FixtureRepository;
 

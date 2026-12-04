@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import * as Schema from "effect/Schema";
 import { describe, expect, test } from "vitest";
-import { packageVersion } from "./system/packageVersion.js";
+import { packageVersion } from "./packageVersion.js";
 
 const Manifest = Schema.Struct({ version: Schema.String });
 
 /** holdline's package.json, read here directly rather than through the adapter. */
 const manifest = Schema.decodeUnknownSync(Manifest)(
-  JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")),
+  JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")),
 );
 
 describe("packageVersion", () => {
