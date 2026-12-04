@@ -41,7 +41,7 @@ Taking that logic out of phax changes how it gets its input: the report comes fr
 
 ## 3. Product goal
 
-A project pipes Oxlint's JSON report into `holdline oxlint check` and gets, for every file and rule, the diagnostics and the disable directives its code has, compared with the exceptions its committed baseline accepts, each with its reason: anything past the baseline, any entry the code no longer reaches, any entry without a reason and any directive that names no rule fails the check. `prune` lowers the baseline to what the code has, `init` writes it once, and nothing else writes it. A report holdline cannot trust is refused, never read as zero findings.
+A project pipes Oxlint's JSON report into `holdline oxlint check` and gets, for every file and rule, the diagnostics and the disable directives its code has, compared with the exceptions its committed baseline accepts, each with its reason: anything past the baseline, any entry the code no longer reaches, any entry without a reason and any directive that names no rule fails the check. `prune` rewrites the baseline from the one committed at a base, lowered by what the code no longer reaches, `init` writes it once, and nothing else writes it. A report holdline cannot trust is refused, never read as zero findings.
 
 > An exception stands only because an entry with its reason accepts it, and nothing holdline is given can make the baseline grow.
 
@@ -49,6 +49,7 @@ A project pipes Oxlint's JSON report into `holdline oxlint check` and gets, for 
 
 - **Report** — Oxlint's JSON report (`oxlint -f json`), piped on stdin. holdline reads its diagnostics' file and rule and its `number_of_files`, and ignores every other field.
 - **Baseline** — `oxlint-baseline.json`, committed at the root of the project: the Oxlint exceptions the project accepts, as entries.
+- **Base** — The commit whose committed `oxlint-baseline.json` `prune` starts from: `HEAD` by default, or the commit named by `--base <ref>`. The working copy of the file is never the base.
 - **Entry** — One accepted exception in the baseline: a file, a rule, a kind, a count and a reason. There is at most one entry per file, rule and kind.
 - **Kind** — `diagnostic` (a finding in the report), `line` (a directive that turns a rule off for one line: `…-disable-next-line`, `…-disable-line`) or `file` (a directive that turns a rule off from where it stands: `…-disable`).
 - **Directive** — A comment in the code that starts with `oxlint-disable` or `eslint-disable`, names the rules it turns off, and may carry its own reason after ` -- `.
@@ -103,11 +104,11 @@ IF an entry's reason is empty or only whitespace THEN `check` SHALL exit 1, nami
 
 ### 5.11 A ruleless directive fails
 
-IF a listed file holds a ruleless directive THEN the system SHALL exit 1, naming the file and the line, whatever the baseline holds.
+IF a listed file holds a ruleless directive THEN `check` and `init` SHALL exit 1, naming the file and the line, whatever the baseline holds.
 
 ### 5.12 Every failure in one answer
 
-The system shall report every past count, stale entry, entry without a reason and ruleless directive of a run in one answer, not the first one only.
+The system shall report every past count, stale entry, entry without a reason and ruleless directive of a `check` run in one answer, not the first one only.
 
 ### 5.13 Nothing past passes
 
@@ -117,51 +118,55 @@ WHEN no count is past, no entry is stale or without a reason, and no directive i
 
 The `check` command shall never write a file.
 
-### 5.15 prune lowers and drops
+### 5.15 prune starts from the base
 
-WHEN `prune` runs THE system SHALL lower each stale entry to its found count, drop the entries lowered to 0, keep every reason, and add or raise no entry.
+WHEN `prune` runs THE system SHALL read the baseline committed at the base, `HEAD` unless `--base <ref>` names another commit, and never the working copy of the file.
 
-### 5.16 prune's exit
+### 5.16 prune lowers and drops
 
-WHEN `prune` has written the baseline THE system SHALL exit 0 if `check` would now pass, and 1 otherwise, naming what still fails.
+WHEN `prune` runs THE system SHALL lower each entry of the base's baseline that is stale to its found count, drop the entries lowered to 0, keep every reason, and add or raise no entry.
 
-### 5.17 Nothing stale, nothing written
+### 5.17 prune overwrites the file
 
-WHEN `prune` runs and no entry is stale THE system SHALL leave the baseline's bytes unchanged.
+WHEN `prune` has its result THE system SHALL overwrite the baseline file with it, whatever the file holds or whether it exists, so that an entry or an edit absent from the base is erased.
 
-### 5.18 init writes the baseline once
+### 5.18 prune's exit
+
+WHEN `prune` has written the baseline THE system SHALL exit 0, whether or not it lowered anything and whatever is past, without a reason or ruleless, and report none of these.
+
+### 5.19 init writes the baseline once
 
 WHEN `init` runs and no baseline exists THE system SHALL write one entry per file, rule and kind whose found count is above 0, with that count and the reason `debt`.
 
-### 5.19 init refuses an existing baseline
+### 5.20 init refuses an existing baseline
 
 IF `init` runs and the baseline exists THEN the system SHALL exit 2, naming `holdline oxlint prune`, and leave the baseline's bytes unchanged.
 
-### 5.20 No baseline to compare with
+### 5.21 No baseline to compare with
 
-IF `check` or `prune` runs and no baseline exists THEN the system SHALL exit 2, naming `holdline oxlint init`.
+IF `check` finds no baseline file, or `prune` finds no baseline committed at the base or cannot resolve the base, THEN the system SHALL exit 2, naming what is missing and `holdline oxlint init`, and write no file.
 
-### 5.21 A baseline that does not parse
+### 5.22 A baseline that does not parse
 
-IF the baseline fails to parse as `oxlint-baseline` THEN the system SHALL exit 2, naming the failure's kind and message, and write no file.
+IF the baseline that `check` reads from the file, or `prune` reads from the base, fails to parse as `oxlint-baseline` THEN the system SHALL exit 2, naming the failure's kind and message, and write no file.
 
-### 5.22 One entry per file, rule and kind
+### 5.23 One entry per file, rule and kind
 
-IF the baseline holds two entries with the same file, rule and kind THEN the system SHALL exit 2, naming them.
+IF the baseline read holds two entries with the same file, rule and kind THEN the system SHALL exit 2, naming them, and write no file.
 
-### 5.23 The baseline as written
+### 5.24 The baseline as written
 
 The system shall write the baseline in the current shape of `oxlint-baseline`, with its `$schema` and `$comment` first and its entries ordered by file, rule and kind.
 
-### 5.24 The answer under --json
+### 5.25 The answer under --json
 
 WHERE `--json` is given THE system SHALL answer `check`, `prune` and `init` with one `check-answer` document on stdout, with the exit code it gives without `--json`.
 
-### 5.25 phax's tests on the port
+### 5.26 phax's tests on the port
 
 The comparison, the prune and the initial baseline shall pass phax's `lintBaseline` tests, adapted only where the input moves from a spawned process to stdin.
 
-### 5.26 The formats in the door
+### 5.27 The formats in the door
 
 The system shall expose `oxlint-baseline` and `check-answer` as written formats and `oxlint-report` as a read format through `holdline/schemas`, each with its JSON Schema under `json/`, reachable as `holdline/json/<format>.schema.json`.
 
@@ -171,11 +176,11 @@ The system shall expose `oxlint-baseline` and `check-answer` as written formats 
 
 Summary: Piping Oxlint's JSON report into `holdline oxlint check` fails the build on any exception the baseline does not accept, and on any entry the code no longer needs.
 
-    $ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | holdline oxlint check
+    $ { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check
     ✓ oxlint: nothing past the baseline (42 entries, 30 debt)
     $? = 0
 
-    $ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | holdline oxlint check
+    $ { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check
     ✗ past the baseline
       src/cli/run.ts      eslint/no-console           line        0 → 1
       src/core/parse.ts   typescript/no-explicit-any  diagnostic  2 → 3
@@ -191,29 +196,42 @@ Summary: Piping Oxlint's JSON report into `holdline oxlint check` fails the buil
     ✗ no Oxlint report on stdin: pipe `oxlint -f json .` into `holdline oxlint check`
     $? = 2
 
-    $ oxlint -f json src | holdline oxlint check
+    $ { oxlint -f json src || true; } | holdline oxlint check
     ✗ Oxlint linted 118 files; holdline reads the directives of 164. Lint the whole project (`oxlint -f json .`).
     $? = 2
 
+    # `|| true`: under `pipefail` (GitHub Actions' `shell: bash`), Oxlint's own exit 1 would fail
+    # the pipeline even when the baseline accepts everything. holdline judges; a crashed Oxlint
+    # gives no valid report, which holdline refuses with 2.
+
 ### cli: holdline oxlint prune — normative
 
-Summary: After fixing code, `holdline oxlint prune` lowers or drops the entries the code no longer reaches, and never adds one.
+Summary: After fixing code, `holdline oxlint prune` rewrites the baseline from the committed one, lowering or dropping what the code no longer reaches and erasing anything added since.
 
-    $ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | holdline oxlint prune
-    ✓ pruned oxlint-baseline.json: 1 lowered, 1 dropped
+    $ { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune
+    ✓ pruned oxlint-baseline.json from HEAD: 1 lowered, 1 dropped
       src/legacy/old.ts   unicorn/no-process-exit     line        2 → 1
       src/core/parse.ts   typescript/no-explicit-any  diagnostic  1 → 0, dropped
     $? = 0
+
+    # start from another commit's baseline
+    $ { oxlint -f json . || true; } | holdline oxlint prune --base origin/main
+    ✓ pruned oxlint-baseline.json from origin/main: 0 lowered, 0 dropped
+    $? = 0
+
+    $ printf '' | holdline oxlint prune
+    ✗ no Oxlint report on stdin: pipe `oxlint -f json .` into `holdline oxlint prune`
+    $? = 2
 
 ### cli: holdline oxlint init — normative
 
 Summary: A project adopting holdline writes its baseline once with `holdline oxlint init`, every exception it has today recorded as `debt`.
 
-    $ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | holdline oxlint init
+    $ { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint init
     ✓ wrote oxlint-baseline.json: 42 entries, each with the reason `debt`
     $? = 0
 
-    $ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | holdline oxlint init
+    $ { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint init
     ✗ oxlint-baseline.json exists; `init` writes it once. Run `holdline oxlint prune` to lower it.
     $? = 2
 
@@ -235,7 +253,7 @@ Summary: The committed baseline lists each accepted Oxlint exception by file, ru
 
 Summary: A script or an agent reads the verdict as one stamped `check-answer` document listing every failure by file, rule and kind.
 
-    $ oxlint --type-aware -f json . | holdline oxlint check --json
+    $ { oxlint --type-aware -f json . || true; } | holdline oxlint check --json
     {
       "$schema": "https://unpkg.com/holdline@0.1.0/json/check-answer.schema.json",
       "tool": "oxlint",
@@ -290,7 +308,7 @@ after:
 
     Commands:
       oxlint check   Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing
-      oxlint prune   Lower or drop the entries the code no longer reaches; add nothing
+      oxlint prune   Rewrite oxlint-baseline.json from the base's, lowered to what the code has
       oxlint init    Write oxlint-baseline.json from Oxlint's report, once
 
 ### package: holdline — indicative
@@ -312,8 +330,10 @@ after:
 
 ## 7. Non-goals
 
-- Running Oxlint, or choosing its flags: the user pipes the report; the documentation recommends `--type-aware --report-unused-disable-directives-severity=error -f json .`.
-- The check against the git base (`shrink-against-base`): this spec compares the baseline with the code only.
+- Running Oxlint, or choosing its flags: the user pipes the report; the documentation recommends `--type-aware --report-unused-disable-directives-severity=error -f json .`, wrapped as `{ … || true; }` so that holdline judges, not Oxlint's exit.
+- Guarding Oxlint's configuration: holdline holds Oxlint's output against the baseline and does not read which rules the configuration turns on (only the root `ignorePatterns`, to list files), so a rule turned off makes its findings vanish and `prune` drops their entries. The configuration is held elsewhere: phax's protected paths today, a strictest Oxlint configuration check later.
+- The check against the git base (`shrink-against-base`): `check` compares the baseline file with the code only; only `prune` reads the baseline at a base.
+- Reading a gate request (phax's `base`): holdline takes the report on stdin and the base from `--base`.
 - A command that adds or raises an entry (an `accept`): only the maintainer adds an entry, by hand, with its reason.
 - Knip's baseline (`knip-baseline`) and any other tool's.
 - Reading phax's `lint-baseline.json` or Oxlint's own baseline file (oxc #25093): the 'phax uses holdline' item, after the first release.
@@ -334,7 +354,7 @@ Given a fixture project whose baseline has no entry for `src/a.ts`, `eslint/no-c
 
 ### Every directive form counted, once per rule
 
-Given a file holding `// eslint-disable-line no-console`, `/* oxlint-disable no-debugger, no-alert */` and `// oxlint-disable-next-line typescript/no-explicit-any`, when `holdline oxlint init` writes the baseline from its report, then the baseline holds `no-console` under `line`, `no-debugger` and `no-alert` each under `file` with count 1, and `typescript/no-explicit-any` under `line`. (refs §5.6, §5.18)
+Given a file holding `// eslint-disable-line no-console`, `/* oxlint-disable no-debugger, no-alert */` and `// oxlint-disable-next-line typescript/no-explicit-any`, when `holdline oxlint init` writes the baseline from its report, then the baseline holds `no-console` under `line`, `no-debugger` and `no-alert` each under `file` with count 1, and `typescript/no-explicit-any` under `line`. (refs §5.6, §5.19)
 
 ### Diagnostics counted per file and rule, never by line
 
@@ -350,15 +370,15 @@ Given a baseline matching the code, one of whose entries has the reason `"  "`, 
 
 ### A directive that names no rule fails, whatever the baseline
 
-Given `src/adapters/git.ts` holding `// oxlint-disable-next-line` on line 14, with no rule, and a baseline otherwise matching, when `holdline oxlint check`, `holdline oxlint prune` and `holdline oxlint init` (on a project without a baseline) each run, then each exits 1 and names `src/adapters/git.ts` and line 14. (refs §5.11)
+Given `src/adapters/git.ts` holding `// oxlint-disable-next-line` on line 14, with no rule, and a baseline otherwise matching, when `holdline oxlint check` and `holdline oxlint init` (on a project without a baseline) each run, then each exits 1 and names `src/adapters/git.ts` and line 14. (refs §5.11)
 
 ### Every failure in one answer
 
-Given a project with one count past the baseline, one stale entry, one entry without a reason and one ruleless directive, when `holdline oxlint check --json` runs, then the exit is 1 and the one answer lists all four, each under its own heading. (refs §5.12, §5.24)
+Given a project with one count past the baseline, one stale entry, one entry without a reason and one ruleless directive, when `holdline oxlint check --json` runs, then the exit is 1 and the one answer lists all four, each under its own heading. (refs §5.12, §5.25)
 
 ### No report is never zero findings
 
-Given a project with a baseline, when `holdline oxlint check` and `holdline oxlint prune` each read empty stdin, `{oops`, `{"files":[]}` (Knip-like JSON), and run with stdin a terminal, then each exits 2, naming an empty input, text that is not JSON, JSON that is not an Oxlint report, or no pipe, and the baseline's bytes are unchanged. (refs §5.2, §5.1)
+Given a project with a committed baseline, when `holdline oxlint check` and `holdline oxlint prune` each read empty stdin, `{oops`, `{"files":[]}` (Knip-like JSON), and run with stdin a terminal, then each exits 2, naming an empty input, text that is not JSON, JSON that is not an Oxlint report, or no pipe, and the baseline's bytes are unchanged. (refs §5.2, §5.1)
 
 ### A moved field is named
 
@@ -374,45 +394,53 @@ Given a fixture git repository with a tracked `.ts` file, an untracked `.ts` fil
 
 ### prune lowers, drops and keeps reasons
 
-Given an entry of count 3 with a written reason whose code now has 1, and an entry of count 2 with the reason `debt` whose code now has 0, when `holdline oxlint prune` runs, then `holdline oxlint check`, then prune exits 0, the first entry has count 1 and its reason unchanged, the second is gone, and check exits 0. (refs §5.15, §5.16)
+Given a baseline committed at `HEAD` with an entry of count 3 with a written reason whose code now has 1, and an entry of count 2 with the reason `debt` whose code now has 0, when `holdline oxlint prune` runs, then `holdline oxlint check`, then prune exits 0, the first entry has count 1 and its reason unchanged, the second is gone, and check exits 0. (refs §5.15, §5.16, §5.18)
 
-### prune never grows the baseline
+### prune never grows the baseline and never reports
 
-Given a stale entry, and a count past the baseline for a file and rule the baseline has no entry for, when `holdline oxlint prune` runs, then the stale entry is lowered, no entry is added or raised, and the exit is 1 naming the count still past. (refs §5.15, §5.16)
+Given a committed stale entry, a count past the baseline for a file and rule it has no entry for, and a ruleless directive, when `holdline oxlint prune` runs, then the stale entry is lowered, no entry is added or raised, the exit is 0, and the answer reports neither the count past nor the ruleless directive. (refs §5.16, §5.18)
 
-### Nothing stale, nothing written
+### prune erases what the base does not have
 
-Given a baseline with no stale entry, its `$comment` edited by hand, when `holdline oxlint prune` runs, then the exit is 0 and the baseline's bytes are unchanged. (refs §5.17)
+Given a working copy of `oxlint-baseline.json` that differs from `HEAD`'s by an entry added by hand, a raised count and an edited `$comment`, and then a working copy that is not JSON, and then none, when `holdline oxlint prune` runs on each, with nothing stale, then each exits 0 and the file holds `HEAD`'s entries, with the `$schema` and `$comment` holdline writes; the added entry and the raised count are gone. (refs §5.15, §5.17, §5.18, §5.24)
+
+### prune starts from the named commit
+
+Given a baseline at a branch `main` with a count of 3, a baseline at `HEAD` with a count of 2 for the same entry, and code that has 3, when `holdline oxlint prune --base main` runs, then `holdline oxlint prune`, then each exits 0; the first writes the count 3 and the second the count 2. (refs §5.15, §5.16)
 
 ### init writes the baseline once
 
-Given a fixture project without a baseline, with diagnostics and directives in three files, when `holdline oxlint init` reads its report, then `holdline oxlint check` reads the same report, then init exits 0 and writes `oxlint-baseline.json` with `$schema` `https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json` first, `$comment` second, one entry per file, rule and kind ordered by file, rule and kind, each with its found count and the reason `debt`; and check exits 0. (refs §5.18, §5.23)
+Given a fixture project without a baseline, with diagnostics and directives in three files, when `holdline oxlint init` reads its report, then `holdline oxlint check` reads the same report, then init exits 0 and writes `oxlint-baseline.json` with `$schema` `https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json` first, `$comment` second, one entry per file, rule and kind ordered by file, rule and kind, each with its found count and the reason `debt`; and check exits 0. (refs §5.19, §5.24)
 
 ### init refuses an existing baseline
 
-Given a project with a baseline, when `holdline oxlint init` runs, then the exit is 2, the message names `holdline oxlint prune`, and the baseline's bytes are unchanged. (refs §5.19)
+Given a project with a baseline, when `holdline oxlint init` runs, then the exit is 2, the message names `holdline oxlint prune`, and the baseline's bytes are unchanged. (refs §5.20)
 
 ### check and prune without a baseline
 
-Given a project without `oxlint-baseline.json`, when `holdline oxlint check` and `holdline oxlint prune` each run, then each exits 2, naming `holdline oxlint init`, and no file is written. (refs §5.20)
+Given a project with no `oxlint-baseline.json` in its working copy or at `HEAD`, when `holdline oxlint check`, `holdline oxlint prune` and `holdline oxlint prune --base no-such-ref` each run, then each exits 2, naming what is missing and `holdline oxlint init`, and no file is written. (refs §5.21)
 
 ### A baseline holdline cannot read
 
-Given a baseline stamped `https://unpkg.com/holdline@0.5.0/json/oxlint-baseline.schema.json`, one whose second entry's `count` is `"2"`, and one with two entries for the same file, rule and kind, when `holdline oxlint check` runs on each, then each exits 2: the first naming `newer-release` and asking to upgrade holdline, the second naming `invalid` and `entries[1].count`, the third naming the duplicated file, rule and kind. (refs §5.21, §5.22)
+Given a baseline stamped `https://unpkg.com/holdline@0.5.0/json/oxlint-baseline.schema.json`, one whose second entry's `count` is `"2"`, and one with two entries for the same file, rule and kind, each in the working copy and committed at `HEAD`, when `holdline oxlint check` and `holdline oxlint prune` run on each, then each exits 2 and writes nothing: the first naming `newer-release` and asking to upgrade holdline, the second naming `invalid` and `entries[1].count`, the third naming the duplicated file, rule and kind. (refs §5.22, §5.23)
 
 ### The same verdict as JSON
 
-Given each of a passing, a failing and a refused run, when it runs with and without `--json`, then the exit codes are the same, and with `--json` stdout is one document whose first key is `$schema` with the value `https://unpkg.com/holdline@0.1.0/json/check-answer.schema.json`, which `parseDocument` reads. (refs §5.24)
+Given each of a passing, a failing and a refused run, when it runs with and without `--json`, then the exit codes are the same, and with `--json` stdout is one document whose first key is `$schema` with the value `https://unpkg.com/holdline@0.1.0/json/check-answer.schema.json`, which `parseDocument` reads. (refs §5.25)
 
 ### phax's tests pass on the port
 
-Given phax's `tests/unit/lintBaseline.test.ts` at `a5bbcf4`, adapted only where its input moves from a spawned process to stdin, when `pnpm test` runs, then every one of its cases passes. (refs §5.25)
+Given phax's `tests/unit/lintBaseline.test.ts` at `a5bbcf4`, adapted only where its input moves from a spawned process to stdin, when `pnpm test` runs, then every one of its cases passes. (refs §5.26)
 
 ### The formats in the door
 
-Given holdline built from source, when `formats` is read from `holdline/schemas` and `parseDocument` reads a baseline written by `init`, then `formats` lists `oxlint-baseline` and `check-answer` as written and `oxlint-report` as read, the read succeeds with format `oxlint-baseline` and stamp 0.1.0, `json/<format>.schema.json` exists for all three and is reachable as `holdline/json/<format>.schema.json`, and the formats-and-stamps criteria pass on them. (refs §5.26, §5.23)
+Given holdline built from source, when `formats` is read from `holdline/schemas` and `parseDocument` reads a baseline written by `init`, then `formats` lists `oxlint-baseline` and `check-answer` as written and `oxlint-report` as read, the read succeeds with format `oxlint-baseline` and stamp 0.1.0, `json/<format>.schema.json` exists for all three and is reachable as `holdline/json/<format>.schema.json`, and the formats-and-stamps criteria pass on them. (refs §5.27, §5.24)
 
 ## 9. Open questions
+
+None.
+
+## 9b. Arbitrated questions
 
 ### q-files — Which files does holdline list, to read their directives and to match the report's `number_of_files`? Oxlint's report carries a count, not a list, and this session found no Oxlint flag that prints the list.
 
@@ -422,12 +450,18 @@ Given holdline built from source, when `formats` is read from `holdline/schemas`
 
 Recommendation: git-rule — It is phax's rule, proved since November 2026, and the brief ports it unchanged; the count check makes any guess wrong loudly (exit 2, both counts) and never silently. A project it refuses is visible and can be served by a later option without changing this one.
 
+Decision: git-rule — by operator (Rémy Loubradou), 2026-12-04
+Why: It is phax's rule, proved since November 2026, and the brief ports it unchanged; the count check makes any guess wrong loudly (exit 2, both counts) and never silently. A project it refuses is visible and can be served by a later option without changing this one. Advocate: The strongest case for files-flag: the user knows what they gave Oxlint, so a list from them serves every layout without holdline guessing at a configuration. Principles: S1, C1. Reversibility: cheap. Revised: none.
+
 ### q-prune — Does `prune` write while something is still past the baseline, or only once nothing is past?
 
 - prune-always — `prune` lowers what is stale whatever else the report holds, then exits 1 naming what is still past — abandons: the guarantee that a pruned baseline came from a run that passed: a change still red writes a lowered file
 - prune-after-pass — `prune` writes nothing and exits 1 while any count is past or any directive is ruleless — abandons: lowering a fixed file while another is being worked on: an agent must clear every past count before the baseline may shrink
 
 Recommendation: prune-always — Lowering never loosens the baseline, and the same-files check already stops a partial report from emptying it; a lower file from a red change only makes the next check stricter. Holding the shrink behind unrelated red findings delays the clean-up the tool exists to encourage.
+
+Decision: other — by operator (Rémy Loubradou), 2026-12-04
+Why: prune only shrinks, from a base, and never reports what is past. It reads the baseline as it is at a base (the file committed at HEAD by default, never the working copy; `--base <ref>` names another commit, which phax could pass from a gate request's `base` once holdline can take the report and the request from two places), subtracts what the report shows the code no longer reaches (an entry dropped, a count lowered), and overwrites the baseline file with the result, whatever the file's current state: an entry added by hand in the working copy, an agent's included, is erased. It exits 0 whether or not it lowered anything, and whatever is still past: reporting is check's job. Its one failure is a report it cannot trust (no report, one that does not decode, one that does not cover the same files): it writes nothing and exits 2, so an empty report can never empty the baseline. check keeps failing on a stale entry (5.9, an allowance above what the code has, which would let new findings in), and names `holdline oxlint prune`. Also carry into the spec: (1) under a shell with pipefail (GitHub Actions' `shell: bash`), oxlint's own exit 1 on errors fails the pipeline even when the baseline accepts everything; holdline judges, not oxlint, so the surface documents `{ oxlint -f json . || true; } | holdline oxlint check`, safe because a crashed oxlint gives holdline no valid report and holdline refuses it with 2; (2) a non-goal: holdline reads Oxlint's output and the baseline, never its configuration, so a rule turned off makes its findings vanish and prune drops their entries; the configuration is held elsewhere (phax's protected paths today, a strictest Oxlint configuration check later). Advocate: The strongest case for prune-always: one run both lowers the file and says what is still past, working on the file in front of the user without needing a commit to start from. Principles: S2, S4, C4. Reversibility: costly. Revised: productGoal, terminology, requirements, surface, nonGoals, acceptanceCriteria, planningNote, docsPage.
 
 ### q-versions — Which Oxlint versions does the report schema accept, and say it accepts?
 
@@ -437,6 +471,9 @@ Recommendation: prune-always — Lowering never loosens the baseline, and the sa
 
 Recommendation: recorded — A version is named only when a recorded report proves it; a newer one is never refused for its number (the report carries none), only for a field that moved, which `invalid` names with its path.
 
+Decision: recorded — by operator (Rémy Loubradou), 2026-12-04
+Why: A version is named only when a recorded report proves it; a newer one is never refused for its number (the report carries none), only for a field that moved, which `invalid` names with its path. Advocate: The strongest case for major: users on any 1.x read one plain promise that needs no new fixture at each Oxlint release. Principles: S1, C3. Reversibility: cheap. Revised: none.
+
 ### q-repo-exception — How does a project accept a rule that is wrong for a whole kind of file (every test file, every script)?
 
 - per-file — As phax: an entry per file (a directive per file with its reason, or a diagnostic entry), or the rule turned off for those files in Oxlint's own `overrides` — abandons: one line for a hundred files: a project that keeps the rule on carries a hundred directives and entries
@@ -444,17 +481,18 @@ Recommendation: recorded — A version is named only when a recorded report prov
 
 Recommendation: per-file — A rule wrong for a kind of file is a configuration decision, and Oxlint's `overrides` already say it with a comment, as holdline's own configuration does; a glob in the baseline would let it grow without an edit.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: per-file — by operator (Rémy Loubradou), 2026-12-04
+Why: A rule wrong for a kind of file is a configuration decision, and Oxlint's `overrides` already say it with a comment, as holdline's own configuration does; a glob in the baseline would let it grow without an edit. Advocate: The strongest case for glob: one reviewed line with one reason is easier to read than a hundred identical entries. Principles: S1, C2. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
 Settled:
 
-- The commands `holdline oxlint check`, `prune` and `init`, the file `oxlint-baseline.json` in the directory Oxlint ran in, and the exit codes 0, 1 and 2 (with the program's 64 and 70) are normative; the sentences of the text answers are indicative.
+- The commands `holdline oxlint check`, `prune` and `init`, `prune`'s option `--base <ref>`, the file `oxlint-baseline.json` in the directory Oxlint ran in, and the exit codes 0, 1 and 2 (with the program's 64 and 70) are normative; the sentences of the text answers are indicative.
 - The entry's keys `file`, `rule`, `kind`, `count`, `reason` and the kinds `diagnostic`, `line`, `file` are normative; the rule's spelling (`eslint/no-console` against the report's `eslint(no-console)`) follows phax's port.
 - Every refusal of the report, the baseline or the file count writes no file.
+- `prune` reads the baseline at the base, never the working copy, overwrites the file, exits 0 whatever is past, and reports nothing past; `check` alone judges. An empty or untrusted report writes nothing and exits 2.
+- `prune` with no baseline at the base, an unresolvable base or an unreadable base baseline has nothing to start from: it exits 2 and writes nothing.
 - This spec registers the first real formats: `oxlint-baseline` and `check-answer` (written, stamped 0.1.0) and `oxlint-report` (read). `check-answer`'s fields are indicative and shared with `knip-baseline`, which may add to them.
 - `package.json` gains the `./json/*` export now (formats-and-stamps review, C3), and `oxc-parser` joins the runtime dependencies.
 - Ported from phax's `scripts/lintBaseline.ts` and `scripts/lint-baseline.ts` at `a5bbcf4`, with phax's tests.
@@ -465,13 +503,14 @@ Left open:
 - How the comparison is split between a shared baseline module and the Oxlint module of `core`, ready for `knip-baseline` and `strictest-tsconfig`.
 - How the tests get Oxlint reports: recorded fixtures per accepted version, or Oxlint run in a fixture repository.
 - The text answer's layout, and what `prune` and `init` add to `check-answer`.
+- The roadmap's `prune-from-base` item overlaps `prune --base`: what remains of it is the maintainer's to settle.
 
 Constraints:
 
 - A report or a baseline that does not decode is a declared failure with exit 2, never the command library's 64 refusal for a stdin that does not decode.
-- The comparison is pure; git, the file system, stdin and `oxc-parser` are reached from `adapters`. The boundaries are the maintainer's.
+- The comparison is pure; git (the base's baseline included), the file system, stdin and `oxc-parser` are reached from `adapters`. The boundaries are the maintainer's.
 - No `as`, `!` or `any`: the report and the baseline are decoded with Effect Schema. The ported code answers to every rule of `.oxlintrc.json`; the command library's override does not extend to it.
-- Where this spec and phax's tests disagree on a behaviour the brief ports unchanged (the reason `init` writes for a directive, a diagnostic's severity, the unused-directive diagnostics), phax's tests win and the plan names the difference for the maintainer.
+- Where this spec and phax's tests disagree on a behaviour the brief ports unchanged (the reason `init` writes for a directive, a diagnostic's severity, the unused-directive diagnostics), phax's tests win and the plan names the difference for the maintainer. `prune`'s base, overwrite and exit are this spec's, not phax's.
 - `holdline.usage.kdl` and `docs/cli/reference.md` are regenerated; `docs/formats.md` lists the three formats.
 - Knip in both modes and every other check pass with empty baselines.
 
@@ -481,11 +520,18 @@ Page: docs/oxlint.md
 
 Reader: A maintainer adding holdline to a project linted by Oxlint, and the agent working in it: how to write the baseline once, check it in CI, prune it after a clean-up, and accept an exception.
 
-Example: oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | holdline oxlint init
+Example: { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint init
 git add oxlint-baseline.json
 
 # in CI, and before every commit
-oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | holdline oxlint check
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check
 
-# after fixing code
-oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | holdline oxlint prune
+# after fixing code: starts from the baseline committed at HEAD, so commit an entry added by hand first
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune
+
+## 12. Decision log
+
+- 2026-12-04 q-files decided git-rule — operator (Rémy Loubradou)
+- 2026-12-04 q-prune decided other — operator (Rémy Loubradou) — revised 8 sections
+- 2026-12-04 q-versions decided recorded — operator (Rémy Loubradou)
+- 2026-12-04 q-repo-exception decided per-file — operator (Rémy Loubradou)
