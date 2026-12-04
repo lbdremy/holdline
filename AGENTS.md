@@ -44,7 +44,11 @@ that fails is fixed in the code; the boundaries themselves are the maintainer's.
 
 - TypeScript 7 (native compiler), ESM only, relative imports with their `.js` extension.
 - File names in camelCase.
-- Each test sits beside the code it tests, as `<name>.test.ts`.
+- A file's suffix names its role: `.command.ts`, `.query.ts`, `.reader.ts`, `.logic.ts` in `src/core/`;
+  `.command.ts`, `.render.ts`, `.contract.ts`, `.composition.ts` in `src/cli/`; adapters under
+  `src/adapters/system/` or `src/adapters/engines/`.
+- Each test sits beside the code it tests, as `<name>.test.ts` (`found.logic.test.ts`); an adapter's test and its
+  `testing/` helpers sit in `src/adapters/`, beside the adapters' folders.
 
 ## Specs and plans
 
