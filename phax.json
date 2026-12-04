@@ -53,25 +53,29 @@
     },
     "autoPush": true
   },
+  "beforeGate": [{ "id": "format", "command": "pnpm format" }],
   "gateProfiles": {
-    "standard": [
-      { "command": "pnpm format", "surface": "local", "firing": "every-phase" },
-      { "command": "pnpm typecheck", "surface": "local", "firing": "every-phase" },
-      { "command": "pnpm lint", "surface": "local", "firing": "every-phase" },
-      { "command": "pnpm format:check", "surface": "local", "firing": "every-phase" },
-      {
-        "command": "pnpm test",
-        "surface": "local",
-        "firing": "every-phase",
-        "partial": { "files": "pnpm test <files>", "diff": "pnpm test --changed" }
-      },
-      { "command": "pnpm knip", "surface": "structural", "firing": "every-phase" },
-      {
-        "command": "steme audit --format phax",
-        "surface": "structural",
-        "firing": "every-phase",
-        "output": "gate-report"
-      }
-    ]
+    "standard": {
+      "protectedPaths": [],
+      "beforeGate": [],
+      "steps": [
+        { "command": "pnpm typecheck", "surface": "local", "firing": "every-phase" },
+        { "command": "pnpm lint", "surface": "local", "firing": "every-phase" },
+        { "command": "pnpm format:check", "surface": "local", "firing": "every-phase" },
+        {
+          "command": "pnpm test",
+          "surface": "local",
+          "firing": "every-phase",
+          "partial": { "files": "pnpm test <files>", "diff": "pnpm test --changed" }
+        },
+        { "command": "pnpm knip", "surface": "structural", "firing": "every-phase" },
+        {
+          "command": "steme audit --format phax",
+          "surface": "structural",
+          "firing": "every-phase",
+          "output": "gate-report"
+        }
+      ]
+    }
   }
 }
