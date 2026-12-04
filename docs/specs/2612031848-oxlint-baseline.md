@@ -1,8 +1,11 @@
 ---
-status: Draft
+status: Approved
 date: 2026-12-03
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
+approved:
+  date: 2026-12-04
+  baseline: c5b02ef
 ---
 # The Oxlint baseline: holdline oxlint check, prune and init
 

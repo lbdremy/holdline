@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-approval-record/0.25.0.json",
+  "artifact": "docs/specs/2612031848-oxlint-baseline.md",
+  "specFingerprint": "0a950e66833e5f64ac24c7f6f5369400fd437629d31f6cfee06df46d9bc2cf72",
+  "approvedAt": "2026-12-04T09:25:21.885Z",
+  "baseline": "c5b02ef555b4d17dbf724bcf279825dc66cb46b3",
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
