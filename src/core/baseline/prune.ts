@@ -1,6 +1,7 @@
 // The lowering of a baseline to what the code has, whatever the tool: every entry above its found
 // count is brought down to it, and dropped when that is 0. An entry is never added or raised, and
-// every reason is kept. Ported from phax's `prune` (scripts/lintBaseline.ts at a5bbcf4).
+// every reason is kept. Ported from phax's `prune` (scripts/lintBaseline.ts at a5bbcf4). The counts
+// found may first be capped by another baseline, so that the result never goes past it either.
 import { compare } from "./compare.js";
 import { ordered, textOf } from "./entries.js";
 import type { Entry, Found } from "./entries.js";
@@ -37,4 +38,17 @@ export function prune<K extends string>(
     lowered: stale.filter((item) => item.found > 0),
     dropped: stale.filter((item) => item.found === 0),
   };
+}
+
+/** The counts `found`, each capped by the count `entries` accept for its file, rule and kind, and
+ *  0 where they have no entry: lowering a baseline to them never leaves it above `entries`. */
+export function cappedBy<K extends string>(
+  found: readonly Found<K>[],
+  entries: readonly Entry<K>[],
+): readonly Found<K>[] {
+  const accepted = new Map(entries.map((entry) => [textOf(entry), entry.count]));
+  return found.map((item) => ({
+    ...item,
+    count: Math.min(item.count, accepted.get(textOf(item)) ?? 0),
+  }));
 }

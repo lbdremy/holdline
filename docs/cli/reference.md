@@ -42,10 +42,10 @@ Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-b
 
 - **Usage:** `holdline oxlint prune [--base <ref>] [--json]`
 
-Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base, never the working copy: lowers each entry above what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit or holds no baseline that can be read, and nothing is written then.
+Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base and at HEAD, never the working copy: lowers each entry of the base's to the least of its count, HEAD's (0 when HEAD has no such entry) and what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit, or the base or HEAD holds no baseline that can be read, and nothing is written then.
 
 ### Flags
-- **`--base <ref>`** — The commit whose committed oxlint-baseline.json is lowered
+- **`--base <ref>`** — The commit whose committed oxlint-baseline.json is lowered. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts
 
   **Default:** `HEAD`
 - **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr

@@ -74,14 +74,15 @@ const checkCommand = defineCommand({
 const PruneFlags = Schema.Struct({
   base: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("HEAD"))).annotateKey({
     identifier: "ref",
-    description: "The commit whose committed oxlint-baseline.json is lowered",
+    description:
+      "The commit whose committed oxlint-baseline.json is lowered. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
   }),
 });
 
 const pruneCommand = defineCommand({
   name: "prune",
   summary: "Rewrite oxlint-baseline.json from the base's, lowered to what the code has",
-  help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base, never the working copy: lowers each entry above what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit or holds no baseline that can be read, and nothing is written then.",
+  help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base and at HEAD, never the working copy: lowers each entry of the base's to the least of its count, HEAD's (0 when HEAD has no such entry) and what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit, or the base or HEAD holds no baseline that can be read, and nothing is written then.",
   examples: [`${PIPE} prune`],
   input: { flags: reject(PruneFlags) },
   output: reject(Answer),
@@ -94,6 +95,7 @@ const pruneCommand = defineCommand({
         stdin: readStdin,
         listed: () => listedFiles(),
         baselineAtBase: () => baselineAt(input.flags.base),
+        baselineAtHead: () => baselineAt("HEAD"),
         comments: (files) => readComments(files),
       }),
       answered,
