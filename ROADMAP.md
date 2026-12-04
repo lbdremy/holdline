@@ -65,11 +65,14 @@ maintainer, 2026-12-03). The rules of the queue:
       Landed 2026-12-04 (#14): `holdline oxlint init`, `check` and `prune`, holdline's first formats
       (`oxlint-baseline`, `check-answer`, `oxlint-report`) with their JSON Schemas and the `./json/*` export; `prune`
       lowers from a base, capped by `HEAD`'s baseline, and never writes more than either.
-- [ ] **`boundaries-from-steme`** — `docs/briefs/boundaries-from-steme.md` (2026-12-04), direct or spec. The
+- [x] **`boundaries-from-steme`** — `docs/briefs/boundaries-from-steme.md` (2026-12-04), direct or spec. The
       vocabulary of steme's TypeScript standards (`standard-core`, `standard-cli`, `standard-library`) copied where it
       fits, without packs, applications or `extends`: ports in the core and its composition, the command line as
       commands, renderers and composition, adapters by what they drive, `config` and `build`, the door as an `api`.
       Not the domain-driven concepts. Once `oxlint-baseline` has merged, before `knip-baseline` repeats its pattern.
+      Landed 2026-12-04 (#16), direct: the core's facades, commands, queries, readers and logic, the adapters'
+      system and engines, the command line's commands, renderers, contracts and composition, bound by suffix; steme
+      went from 35 findings to 0 with no change of behaviour.
 - [ ] **`strictest-tsconfig`** — `docs/briefs/strictest-tsconfig.md` (2026-12-03), spec. `tsc --showConfig` piped
       to `holdline tsconfig check`: every option of the strictest set (phax's, steme's `tsconfig.strict`, the
       `type-escapes` and `typescript-soundness-holes` briefs) on, or an exception in a baseline that only shrinks;
