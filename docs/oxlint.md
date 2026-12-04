@@ -91,6 +91,11 @@ the code has, drops the entries that reach 0, keeps every reason, adds or raises
 { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune --base origin/main
 ```
 
+The baseline committed at `HEAD` still caps the result. Each count is the least of the base's, `HEAD`'s and what the
+code has, an entry `HEAD` no longer has stays dropped, and an entry the base does not have is not written. So a base
+other than `HEAD` can only lower the file further, never restore what `HEAD` no longer accepts. With no baseline
+committed at `HEAD`, `prune` exits 2 and writes nothing.
+
 `prune` exits 0 once it has written, whatever is still past. Run `check` to know where you stand.
 
 ## Accept an exception
@@ -139,7 +144,7 @@ holdline exits 2 when:
   type;
 - the report covers another number of files than holdline lists, or git cannot list them;
 - `init` finds a baseline already there;
-- `check` finds none, or `prune` finds none committed at the base, or the base names no commit;
+- `check` finds none, or `prune` finds none committed at the base or at `HEAD`, or the base names no commit;
 - the baseline cannot be read, comes from a newer holdline, or has two entries for one file, rule and kind.
 
 ## `--json`
@@ -162,7 +167,8 @@ code:
 ```
 
 A refused run has `refused: { reason, message }`. `prune` adds `pruned`, `init` adds `written`, and `prune` leaves the
-four failure lists empty. See [formats](formats.md).
+four failure lists empty. In `pruned`, `found` is the count written: what the code has, capped by `HEAD`'s count. See
+[formats](formats.md).
 
 ## The files holdline reads
 

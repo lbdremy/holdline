@@ -1,7 +1,7 @@
 // The lowering of a baseline to the found counts, on plain values.
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { prune } from "./index.js";
+import { cappedBy, prune } from "./index.js";
 import type { Entry, Found } from "./index.js";
 
 type Kind = "diagnostic" | "line";
@@ -76,6 +76,36 @@ describe("prune", () => {
           expect(kept.count).toBeGreaterThanOrEqual(1);
           // NaN, so a failure, when the base has no such entry.
           expect(kept.count).toBeLessThanOrEqual(Number(before?.count));
+        }
+      }),
+      { seed: 20_261_204 },
+    );
+  });
+});
+
+describe("cappedBy", () => {
+  test("caps each count by the entry's, and counts 0 where there is none", () => {
+    const had = [found("a", 3), found("b", 1), found("c", 2)];
+    expect(cappedBy(had, [entry("a", 2), entry("c", 5)])).toStrictEqual([
+      found("a", 2),
+      found("b", 0),
+      found("c", 2),
+    ]);
+  });
+
+  test("lowering a base to counts capped by a second baseline never goes past either", () => {
+    const entries = fc.uniqueArray(fc.record({ ...key, reason: fc.string() }), {
+      selector: keyOf,
+    });
+    const had = fc.uniqueArray(fc.record({ ...key, reasons: fc.constant([]) }), {
+      selector: keyOf,
+    });
+    fc.assert(
+      fc.property(had, entries, entries, (counts, base, head) => {
+        const capped = new Map(head.map((item) => [keyOf(item), item.count]));
+        for (const kept of prune(cappedBy(counts, head), base).entries) {
+          // NaN, so a failure, when the second baseline has no such entry.
+          expect(kept.count).toBeLessThanOrEqual(Number(capped.get(keyOf(kept))));
         }
       }),
       { seed: 20_261_204 },

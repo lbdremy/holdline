@@ -128,7 +128,7 @@ describe("holdline oxlint prune lowers the base's baseline", () => {
     expect(repository.read(BASELINE)).toBe(HELD);
   });
 
-  test("starts from the commit --base names, and from HEAD without it", () => {
+  test("starts from the commit --base names, capped by HEAD's, and from HEAD without it", () => {
     const counted = (count: number): string =>
       baselineOf(entry("no-console", "line", { count, reason: "why" }));
     project(counted(3), SOURCE.repeat(3));
@@ -136,14 +136,52 @@ describe("holdline oxlint prune lowers the base's baseline", () => {
     repository.write({ [BASELINE]: counted(2) });
     repository.commit();
 
-    expect(prune(CLEAN, ["--base", "main"])).toMatchObject({
+    expect(prune(CLEAN, ["--base", "main"])).toStrictEqual({
       code: 0,
-      stdout: "✓ pruned oxlint-baseline.json from main: 0 lowered, 0 dropped\n",
+      stdout: [
+        "✓ pruned oxlint-baseline.json from main: 1 lowered, 0 dropped",
+        "  src/a.ts  no-console  line  3 → 2",
+        "",
+      ].join("\n"),
+      stderr: "",
     });
-    expect(repository.read(BASELINE)).toBe(counted(3));
+    expect(repository.read(BASELINE)).toBe(counted(2));
 
     expect(prune().code).toBe(0);
     expect(repository.read(BASELINE)).toBe(counted(2));
+  });
+
+  test("keeps dropped an entry the base has and HEAD dropped, the code still having it", () => {
+    const debugged = `${SOURCE}// oxlint-disable-next-line no-debugger\ndebugger;\n`;
+    const stopped = entry("no-debugger", "line", { reason: "why" });
+    project(baselineOf(entry("no-console", "line"), stopped), debugged);
+    git(repository.dir, ["switch", "--quiet", "--create", "work"]);
+    repository.write({ [BASELINE]: HELD });
+    repository.commit();
+
+    expect(prune(CLEAN, ["--base", "main"])).toStrictEqual({
+      code: 0,
+      stdout: [
+        "✓ pruned oxlint-baseline.json from main: 0 lowered, 1 dropped",
+        "  src/a.ts  no-debugger  line  1 → 0, dropped",
+        "",
+      ].join("\n"),
+      stderr: "",
+    });
+    expect(repository.read(BASELINE)).toBe(HELD);
+    expect(oxlint("check", CLEAN).code).toBe(1);
+  });
+
+  test("writes no entry the base does not have, HEAD having it", () => {
+    project(HELD, `${SOURCE}// oxlint-disable-next-line no-debugger\ndebugger;\n`);
+    git(repository.dir, ["switch", "--quiet", "--create", "work"]);
+    repository.write({
+      [BASELINE]: baselineOf(entry("no-console", "line"), entry("no-debugger", "line")),
+    });
+    repository.commit();
+
+    expect(prune(CLEAN, ["--base", "main"]).code).toBe(0);
+    expect(repository.read(BASELINE)).toBe(HELD);
   });
 });
 
@@ -157,6 +195,17 @@ describe("holdline oxlint prune refuses with 2, writing nothing", () => {
     expect(ran).toMatchObject({ code: 2, stdout: "" });
     expect(ran.stderr).toContain(names);
     expect(ran.stderr).toContain("`holdline oxlint init`");
+    expect(present()).toBe(false);
+  });
+
+  test("with no baseline at HEAD to cap the base's with, the base holding one", () => {
+    project(HELD);
+    git(repository.dir, ["switch", "--quiet", "--create", "work"]);
+    rmSync(path.join(repository.dir, BASELINE));
+    repository.commit();
+    const ran = prune(CLEAN, ["--base", "main"]);
+    expect(ran).toMatchObject({ code: 2, stdout: "" });
+    expect(ran.stderr).toContain("no oxlint-baseline.json committed at `HEAD`");
     expect(present()).toBe(false);
   });
 

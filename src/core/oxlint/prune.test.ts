@@ -9,12 +9,14 @@ import type { BaselineAtBase, Decision, Stdin } from "./index.js";
 type Entry = Parameters<typeof holdline.write<"oxlint-baseline">>[1]["entries"][number];
 
 /** What the inputs were asked, in order. */
-type Asked = "stdin" | "listed" | "baselineAtBase" | "comments";
+type Asked = "stdin" | "listed" | "baselineAtBase" | "baselineAtHead" | "comments";
 
 /** A project as the inputs answer it. */
 interface Project {
   readonly stdin?: Stdin;
   readonly committed: BaselineAtBase;
+  /** The baseline at HEAD: the base's unless given. */
+  readonly head?: BaselineAtBase;
 }
 
 const diagnostic = (code: string): unknown => ({ filename: "src/a.ts", code, message: "m" });
@@ -51,6 +53,7 @@ function run(project: Project): Decision & { readonly asked: readonly Asked[] } 
       stdin: () => answer("stdin", project.stdin ?? report()),
       listed: () => answer("listed", { ok: true as const, files: ["src/a.ts"] }),
       baselineAtBase: () => answer("baselineAtBase", project.committed),
+      baselineAtHead: () => answer("baselineAtHead", project.head ?? project.committed),
       comments: () =>
         answer("comments", [
           { file: "src/a.ts", comments: [{ value: " eslint-disable", line: 1 }] },
@@ -94,11 +97,46 @@ describe("prune refuses, in order, writing nothing and asking nothing after a re
       names: ["src/a.ts no-console diagnostic"],
     },
   ])("$reason, before reading any comment", ({ at, reason, names }) => {
-    const ran = run({ committed: at });
+    const ran = run({ committed: at, head: committed(baselineOf()) });
     expect(ran).toMatchObject({
       answer: { command: "prune", ok: false, refused: { reason } },
       write: null,
       asked: ["stdin", "listed", "baselineAtBase"],
+    });
+    for (const name of names) {
+      expect(ran).toHaveProperty("answer.refused.message", expect.stringContaining(name));
+    }
+  });
+});
+
+describe("prune refuses a HEAD it cannot cap the result with, after the base", () => {
+  test.each([
+    {
+      head: { kind: "missing" as const },
+      reason: "no-baseline",
+      names: ["oxlint-baseline.json committed at `HEAD`", "caps", "`main`"],
+    },
+    {
+      head: { kind: "unresolved" as const },
+      reason: "no-baseline",
+      names: ["oxlint-baseline.json committed at `HEAD`", "caps", "`main`"],
+    },
+    {
+      head: committed("{oops"),
+      reason: "baseline-unreadable",
+      names: ["oxlint-baseline.json at `HEAD`", "not-json"],
+    },
+    {
+      head: committed(baselineOf(entry("no-console", 1), entry("no-console", 2))),
+      reason: "duplicate-entries",
+      names: ["oxlint-baseline.json at `HEAD`", "src/a.ts no-console diagnostic"],
+    },
+  ])("$reason at HEAD, before reading any comment", ({ head, reason, names }) => {
+    const ran = run({ committed: committed(baselineOf(entry("no-console", 1))), head });
+    expect(ran).toMatchObject({
+      answer: { command: "prune", ok: false, refused: { reason } },
+      write: null,
+      asked: ["stdin", "listed", "baselineAtBase", "baselineAtHead"],
     });
     for (const name of names) {
       expect(ran).toHaveProperty("answer.refused.message", expect.stringContaining(name));
@@ -140,5 +178,44 @@ describe("prune lowers", () => {
     });
     expect(ran.write).toBe(base);
     expect(ran.answer).toMatchObject({ ok: true, pruned: { lowered: [], dropped: [] } });
+  });
+
+  test("caps each entry by HEAD's count, and keeps dropped what HEAD no longer has", () => {
+    const base = baselineOf(
+      entry("no-alert", 1, "kept"),
+      entry("no-console", 3, "why"),
+      entry("no-debugger", 2),
+    );
+    const head = baselineOf(entry("no-console", 2, "why"), entry("no-var", 4));
+    const ran = run({
+      stdin: report(
+        ["no-alert", "no-console", "no-console", "no-console", "no-debugger", "no-var"].map(
+          (rule) => diagnostic(`eslint(${rule})`),
+        ),
+      ),
+      committed: committed(base),
+      head: committed(head),
+    });
+    expect(ran.write).toBe(baselineOf(entry("no-console", 2, "why")));
+    const key = { file: "src/a.ts", kind: "diagnostic" };
+    expect(ran.answer).toMatchObject({
+      ok: true,
+      baseline: { entries: 3, debt: 1 },
+      pruned: {
+        base: "main",
+        lowered: [{ ...key, rule: "no-console", baseline: 3, found: 2 }],
+        dropped: [
+          { ...key, rule: "no-alert", baseline: 1, found: 0 },
+          { ...key, rule: "no-debugger", baseline: 2, found: 0 },
+        ],
+      },
+    });
+    expect(ran.asked).toStrictEqual([
+      "stdin",
+      "listed",
+      "baselineAtBase",
+      "baselineAtHead",
+      "comments",
+    ]);
   });
 });
