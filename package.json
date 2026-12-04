@@ -32,7 +32,8 @@
   },
   "dependencies": {
     "commander": "^15.1.0",
-    "effect": "^4.1.6"
+    "effect": "^4.1.6",
+    "oxc-parser": "^0.156.0"
   },
   "devDependencies": {
     "@holdline/standard": "link:standard",

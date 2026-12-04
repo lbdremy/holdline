@@ -172,6 +172,9 @@ importers:
       effect:
         specifier: ^4.1.6
         version: 4.1.6
+      oxc-parser:
+        specifier: ^0.156.0
+        version: 0.156.0
     devDependencies:
       '@holdline/standard':
         specifier: link:standard
