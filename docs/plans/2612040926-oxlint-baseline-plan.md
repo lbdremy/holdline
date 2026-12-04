@@ -1,10 +1,7 @@
 ---
-status: Approved
+status: Draft
 source-spec: docs/specs/2612031848-oxlint-baseline.md
 completes-spec: true
-approved:
-  date: 2026-12-04
-  baseline: a334a78
 ---
 # oxlint-baseline
 
