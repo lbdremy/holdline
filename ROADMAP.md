@@ -62,6 +62,11 @@ maintainer, 2026-12-03). The rules of the queue:
       the files Oxlint linted without reading its configuration.
       It adds the first real format, so `json/` exists: add `package.json`'s `./json/*` export then (deferred from the
       `formats-and-stamps` review, C3), since Knip refuses an export path that matches no file.
+- [ ] **`boundaries-from-steme`** — `docs/briefs/boundaries-from-steme.md` (2026-12-04), direct or spec. The
+      vocabulary of steme's TypeScript standards (`standard-core`, `standard-cli`, `standard-library`) copied where it
+      fits, without packs, applications or `extends`: ports in the core and its composition, the command line as
+      commands, renderers and composition, adapters by what they drive, `config` and `build`, the door as an `api`.
+      Not the domain-driven concepts. Once `oxlint-baseline` has merged, before `knip-baseline` repeats its pattern.
 - [ ] **`strictest-tsconfig`** — `docs/briefs/strictest-tsconfig.md` (2026-12-03), spec. `tsc --showConfig` piped
       to `holdline tsconfig check`: every option of the strictest set (phax's, steme's `tsconfig.strict`, the
       `type-escapes` and `typescript-soundness-holes` briefs) on, or an exception in a baseline that only shrinks;
