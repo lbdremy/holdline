@@ -71,6 +71,20 @@
       },
       "core.internal": {
         "what": "The rest of a module of the core, which only its own module reaches."
+      },
+      "core.tests": {
+        "what": "The core's tests and their helpers, beside the code they test; they read fixtures from disk and run the test runner.",
+        "imports": [
+          "npm:vitest",
+          "npm:fast-check",
+          "node:fs",
+          "node:path",
+          "node:os",
+          "node:url",
+          "node:util",
+          "node:crypto",
+          "node:child_process"
+        ]
       }
     }
   },
