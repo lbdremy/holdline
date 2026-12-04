@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const MAIN = fileURLToPath(new URL("../main.ts", import.meta.url));
 const TSX = import.meta.resolve("tsx");
+/** Makes the child's stdin say it is a terminal, which a test has none of to give. */
+const AS_TERMINAL = "data:text/javascript,process.stdin.isTTY=true";
 
 /** How long one call may run: a tsx start takes about half a second. */
 const CALL_TIMEOUT_MS = 30_000;
@@ -17,12 +19,15 @@ export interface Ran {
   readonly stderr: string;
 }
 
-/** Runs holdline with `args` in `cwd`, `input` on its stdin. */
+/** Runs holdline with `args` in `cwd`, `input` on its stdin; with `terminal`, its stdin says it is
+ *  one. */
 export function runHoldline(
   args: readonly string[],
-  call: { readonly cwd: string; readonly input: string },
+  call: { readonly cwd: string; readonly input: string; readonly terminal?: boolean },
 ): Ran {
-  const { status, stdout, stderr } = spawnSync(process.execPath, ["--import", TSX, MAIN, ...args], {
+  const terminal = call.terminal === true ? ["--import", AS_TERMINAL] : [];
+  const node = ["--import", TSX, ...terminal, MAIN, ...args];
+  const { status, stdout, stderr } = spawnSync(process.execPath, node, {
     cwd: call.cwd,
     encoding: "utf8",
     input: call.input,
