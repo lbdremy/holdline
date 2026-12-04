@@ -104,6 +104,22 @@ describe("holdline on the installed Oxlint's report", () => {
     expect(repository.read(BASELINE)).toBe(HELD);
   });
 
+  test("writes a non-eslint plugin's rule as `plugin/rule`, the spelling directives use", () => {
+    repository.write({
+      ".oxlintrc.json":
+        '{ "rules": { "typescript/no-explicit-any": "error", "unicorn/no-process-exit": "error" } }\n',
+      "a.ts": "export const stop = (code: any): void => {\n  process.exit(code);\n};\n",
+    });
+    repository.commit();
+    expect(holdlineOxlint("init", oxlintReport()).code).toBe(0);
+    expect(repository.read(BASELINE)).toBe(
+      baselineOf(
+        entry("a.ts", "typescript/no-explicit-any", "diagnostic"),
+        entry("a.ts", "unicorn/no-process-exit", "diagnostic"),
+      ),
+    );
+  });
+
   test("counts an unused directive Oxlint reports under its own rule", () => {
     repository.write({
       "a.ts": "// oxlint-disable-next-line no-debugger\nexport const one = 1;\n",
@@ -140,6 +156,29 @@ describe("the files holdline lists", () => {
         entry("untracked.ts", "no-console", "line"),
       ),
     );
+  });
+});
+
+describe("hidden files and folders", () => {
+  test("are listed as Oxlint lints them, and init writes their entries", () => {
+    repository.write({
+      ".hidden.ts": "debugger;\n",
+      ".github/scripts/release.js": "debugger;\n",
+      ".storybook/main.ts": DIRECTIVE,
+      "visible.ts": "export const one = 1;\n",
+    });
+    repository.commit();
+    const report = oxlintReport();
+    expect(linted(report)).toBe(4);
+    expect(holdlineOxlint("init", report)).toMatchObject({ code: 0, stderr: "" });
+    expect(repository.read(BASELINE)).toBe(
+      baselineOf(
+        entry(".github/scripts/release.js", "no-debugger", "diagnostic"),
+        entry(".hidden.ts", "no-debugger", "diagnostic"),
+        entry(".storybook/main.ts", "no-console", "line"),
+      ),
+    );
+    expect(holdlineOxlint("check", oxlintReport()).code).toBe(0);
   });
 });
 

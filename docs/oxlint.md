@@ -174,7 +174,8 @@ four failure lists empty. In `pruned`, `found` is the count written: what the co
 
 holdline reads the directives of:
 
-- the files git tracks, and the untracked files git does not ignore;
+- the files git tracks, and the untracked files git does not ignore, hidden files and folders included (Oxlint lints
+  them too);
 - with the extension `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts` or `.tsx`;
 - outside the `ignorePatterns` of the `.oxlintrc.json` in the folder it runs in.
 
@@ -186,7 +187,8 @@ clean one:
 ```
 
 Lint the whole project (`.`). If the numbers still differ, Oxlint walks another set of files than the rule above, for
-example because of a nested configuration's `ignorePatterns`, `--ignore-path`, or files of another extension.
+example because of `--ignore-path`, or files of another extension. holdline reads `ignorePatterns` only from the
+`.oxlintrc.json` at the root of the folder it runs in: not from `oxlint.config.ts`, nor from a nested configuration.
 holdline does not support such a layout yet.
 
 ## Oxlint versions
