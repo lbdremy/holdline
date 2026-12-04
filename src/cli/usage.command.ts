@@ -1,8 +1,7 @@
 // `holdline --usage`: the usage spec the command library renders from the program's definitions,
 // in KDL, or as JSON through the `usage` CLI. The entry answers it when the call is the usage flag
-// alone, with or without its format; the runner answers, or refuses, any other call.
-import { writeStderr, writeStdout } from "../adapters/stdout.js";
-import { usageJson } from "../adapters/usageCli.js";
+// alone, with or without its format; the runner answers, or refuses, any other call. The `usage`
+// CLI, stdout and stderr are what the composition (main.ts) gives it.
 
 const USAGE_FLAG = "--usage";
 const FORMAT_OPTION = "--usage-format";
@@ -52,9 +51,26 @@ const NOT_INSTALLED =
   "See https://usage.jdx.dev/cli/ for other install options.\n" +
   "Tip: Run `holdline --usage` (without --usage-format) for the KDL format, which has no external dependency.\n";
 
+/** What the `usage` CLI answered for a spec: its JSON, or why there is none. */
+type UsageJson =
+  | { readonly tag: "Json"; readonly json: string }
+  | { readonly tag: "NotInstalled" }
+  | { readonly tag: "Failed"; readonly status: number | null; readonly output: string };
+
+/** What `--usage` writes with and reads the `usage` CLI through. */
+export interface UsageIo {
+  readonly writeStdout: (text: string) => Promise<void>;
+  readonly writeStderr: (text: string) => Promise<void>;
+  readonly usageJson: (kdl: string) => UsageJson;
+}
+
 /** Answers `--usage` with the KDL usage spec `spec` in `format`, and the code the call exits with,
  *  once the answer is handed off. */
-export async function answerUsage(spec: string, format: UsageFormat): Promise<number> {
+export async function answerUsage(
+  spec: string,
+  format: UsageFormat,
+  { writeStdout, writeStderr, usageJson }: UsageIo,
+): Promise<number> {
   if (format === "kdl") {
     await writeStdout(spec);
     return 0;

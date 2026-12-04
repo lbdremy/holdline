@@ -1,9 +1,9 @@
 // holdline's version: the `version` of its package.json, read beside the code. The path is
-// resolved from this module's own URL, two folders up, so it is the same from src/adapters/ and
-// from a built dist/adapters/.
+// resolved from this module's own URL, three folders up, so it is the same from src/adapters/system/ and
+// from a built dist/adapters/system/.
 import { readFileSync } from "node:fs";
 
-const PACKAGE_JSON = new URL("../../package.json", import.meta.url);
+const PACKAGE_JSON = new URL("../../../package.json", import.meta.url);
 
 /** The `version` of holdline's package.json; a package.json without one is a defect. */
 export function packageVersion(): string {

@@ -1,7 +1,7 @@
 // What the Oxlint commands say without `--json`: the verdict's lines on stdout, and a refusal's
 // sentence on stderr, so that a refused run writes nothing on stdout.
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
-import { BASELINE_FILE, counted } from "../core/oxlint/index.js";
+import { counted } from "../core/oxlint/index.js";
 
 /** The line of a baseline written: its file, its entries and their reasons. */
 function writtenLine(written: NonNullable<CheckAnswer["written"]>): string {
@@ -79,9 +79,9 @@ function passedLines({ command, ok, baseline }: CheckAnswer): readonly string[] 
   ];
 }
 
-/** The lines of a baseline pruned: its base and how much changed, then each lowered and dropped
- *  entry, their columns aligned together. */
-function prunedLines({ pruned }: CheckAnswer): readonly string[] {
+/** The lines of a baseline pruned, `baselineFile` by its name: its base and how much changed, then
+ *  each lowered and dropped entry, their columns aligned together. */
+function prunedLines({ pruned }: CheckAnswer, baselineFile: string): readonly string[] {
   if (pruned === undefined) {
     return [];
   }
@@ -91,19 +91,19 @@ function prunedLines({ pruned }: CheckAnswer): readonly string[] {
     ...dropped.map((item) => [...countedRow(item).slice(0, -1), `${countsText(item)}, dropped`]),
   ];
   return [
-    `✓ pruned ${BASELINE_FILE} from ${base}: ${String(lowered.length)} lowered, ${String(dropped.length)} dropped`,
+    `✓ pruned ${baselineFile} from ${base}: ${String(lowered.length)} lowered, ${String(dropped.length)} dropped`,
     ...rows.map(columns(rows)),
   ];
 }
 
-/** The answer's lines on stdout; none for a refused run. */
-export function renderAnswer(answer: CheckAnswer): string {
+/** The answer's lines on stdout, the baseline named `baselineFile`; none for a refused run. */
+export function renderAnswer(answer: CheckAnswer, baselineFile: string): string {
   if (answer.refused !== undefined) {
     return "";
   }
   return [
     ...passedLines(answer),
-    ...prunedLines(answer),
+    ...prunedLines(answer, baselineFile),
     ...(answer.written === undefined ? [] : [writtenLine(answer.written)]),
     ...entryLines(answer),
     ...rulelessLines(answer.ruleless),

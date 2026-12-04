@@ -1,0 +1,100 @@
+// `holdline oxlint`: the commands that hold Oxlint's findings against oxlint-baseline.json, each
+// calling its use case of the core with the inputs the composition (main.ts) gives it. A command
+// reads Oxlint's report on stdin through its input, not the runner's stdin source, so that a missing
+// or broken report is refused with 2, its own code, and never with the program's 64. Each answers
+// one `check-answer` for every outcome: the stamped document under `--json`, the verdict's lines and
+// a refusal's sentence without; the exit is derived from it in verdicts.contract.ts, the same for
+// every command.
+import { Effect, Schema } from "effect";
+import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
+import type { Command, Group } from "../commands/contract/index.js";
+import type { CheckAnswer } from "../contracts/checkAnswer.js";
+import { BASELINE_FILE, check, init, prune } from "../core/oxlint/index.js";
+import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/oxlint/index.js";
+import { refusalNote, renderAnswer } from "./oxlint.render.js";
+import { Answer, stamped, verdicts } from "./verdicts.contract.js";
+
+/** What the composition gives the `oxlint` commands: each use case's inputs, `prune`'s for the base
+ *  its call names, and how a decided baseline is written. */
+export interface OxlintInputs {
+  readonly check: CheckInputs;
+  readonly init: InitInputs;
+  readonly prune: (base: string) => PruneInputs;
+  readonly writeBaseline: (text: string) => Effect.Effect<void>;
+}
+
+/** How the commands are called, the report piped from Oxlint. */
+const PIPE =
+  "{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint";
+
+/** The stamped answer of a decision, once `writeBaseline` has written its baseline, when it has
+ *  one. */
+const answeredWith =
+  ({ writeBaseline }: Pick<OxlintInputs, "writeBaseline">) =>
+  ({ answer, write }: Decision): Effect.Effect<typeof Answer.Type> =>
+    Effect.as(write === null ? Effect.void : writeBaseline(write), stamped(answer));
+
+/** The answer's lines on stdout, the baseline named as the commands hold it. */
+const render = (answer: CheckAnswer): string => renderAnswer(answer, BASELINE_FILE);
+
+const initCommand = (inputs: OxlintInputs): Command<never, unknown> =>
+  defineCommand({
+    name: "init",
+    summary: "Write oxlint-baseline.json from Oxlint's report, once",
+    help: "Reads Oxlint's JSON report on stdin and writes oxlint-baseline.json: one entry per file, rule and kind the code has today, with its count and the reason `debt`, or the reason its directives give after ` -- `. Exits 0 once written; 1 when a directive names no rule, which no entry accepts; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the baseline exists, and nothing is written then.",
+    examples: [`${PIPE} init`],
+    input: {},
+    output: reject(Answer),
+    exits: {},
+    verdicts,
+    run: () => Effect.flatMap(init(inputs.init), answeredWith(inputs)),
+    render,
+    notes: refusalNote,
+  });
+
+const checkCommand = (inputs: OxlintInputs): Command<never, unknown> =>
+  defineCommand({
+    name: "check",
+    summary: "Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing",
+    help: "Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the baseline is missing or cannot be read. Never writes a file.",
+    examples: [`${PIPE} check`],
+    input: {},
+    output: reject(Answer),
+    exits: {},
+    verdicts,
+    run: () => Effect.flatMap(check(inputs.check), answeredWith(inputs)),
+    render,
+    notes: refusalNote,
+  });
+
+/** `prune`'s options. */
+const PruneFlags = Schema.Struct({
+  base: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("HEAD"))).annotateKey({
+    identifier: "ref",
+    description:
+      "The commit whose committed oxlint-baseline.json is lowered. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
+  }),
+});
+
+const pruneCommand = (inputs: OxlintInputs): Command<never, unknown> =>
+  defineCommand({
+    name: "prune",
+    summary: "Rewrite oxlint-baseline.json from the base's, lowered to what the code has",
+    help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base and at HEAD, never the working copy: lowers each entry of the base's to the least of its count, HEAD's (0 when HEAD has no such entry) and what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit, or the base or HEAD holds no baseline that can be read, and nothing is written then.",
+    examples: [`${PIPE} prune`],
+    input: { flags: reject(PruneFlags) },
+    output: reject(Answer),
+    exits: {},
+    verdicts,
+    run: ({ input }) => Effect.flatMap(prune(inputs.prune(input.flags.base)), answeredWith(inputs)),
+    render,
+    notes: refusalNote,
+  });
+
+/** The `oxlint` group, its commands run with the inputs the composition gives. */
+export const oxlintGroup = (inputs: OxlintInputs): Group<never, unknown> =>
+  defineGroup({
+    name: "oxlint",
+    summary: "Holds Oxlint's findings against oxlint-baseline.json",
+    commands: [checkCommand(inputs), pruneCommand(inputs), initCommand(inputs)],
+  });

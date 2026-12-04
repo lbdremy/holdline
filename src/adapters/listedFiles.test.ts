@@ -5,7 +5,7 @@ import { rmSync } from "node:fs";
 import path from "node:path";
 import { Effect } from "effect";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { listedFiles } from "./listedFiles.js";
+import { listedFiles } from "./system/listedFiles.js";
 import { fixtureRepository } from "./testing/fixtureRepository.js";
 import type { FixtureRepository } from "./testing/fixtureRepository.js";
 

@@ -1,20 +1,23 @@
 // The holdline command line: its program, declared on the command library, and its entry. The
-// program holds the `oxlint` group (src/cli/oxlint.ts); it answers its version, its help, its
-// contracts (`--json-schema`) and its usage spec, and refuses any other call with 64. Every side
-// effect goes through src/adapters/.
+// program holds the `oxlint` group (src/cli/oxlint.command.ts, wired in oxlint.composition.ts); it
+// answers its version, its help, its contracts (`--json-schema`) and its usage spec, and refuses any
+// other call with 64. Every side effect goes through src/adapters/, chosen here and in the
+// compositions beside this file, never in a command's definition.
 import { Effect } from "effect";
-import { packageVersion } from "../adapters/packageVersion.js";
+import { packageVersion } from "../adapters/system/packageVersion.js";
 import {
   endQuietlyOnClosedStdout,
   endWith,
   processArguments,
   runningProcess,
   writeStderr,
-} from "../adapters/stdout.js";
+  writeStdout,
+} from "../adapters/system/stdout.js";
+import { usageJson } from "../adapters/system/usageCli.js";
 import { processIo, runner } from "../commands/commander/index.js";
 import { defineProgram, usageSpec } from "../commands/contract/index.js";
-import { oxlint } from "./oxlint.js";
-import { answerUsage, usageAsked } from "./usage.js";
+import { oxlint } from "./oxlint.composition.js";
+import { answerUsage, usageAsked } from "./usage.command.js";
 
 /** holdline's program: its two exit codes, its `--usage` flags and its commands. */
 const holdline = defineProgram({
@@ -47,7 +50,7 @@ async function answer(args: readonly string[]): Promise<number> {
   // other call that names it.
   const format = usageAsked(args);
   if (format !== undefined) {
-    return answerUsage(usageSpec(holdline), format);
+    return answerUsage(usageSpec(holdline), format, { writeStdout, writeStderr, usageJson });
   }
   // The runner answers every other call: a refusal exits 64, a defect 70.
   try {

@@ -87,7 +87,7 @@ describe("parseDirective", () => {
 });
 
 describe("directivesOf", () => {
-  // The comment's line comes from the parser (src/adapters/comments.ts); its text is its word.
+  // The comment's line comes from the parser (src/adapters/engines/comments.ts); its text is its word.
   test("gives each directive its line and its text", () => {
     const comments = [{ value: " oxlint-disable-next-line no-explicit-any -- test", line: 3 }];
     expect(directivesOf("src/b.ts", comments)).toStrictEqual([

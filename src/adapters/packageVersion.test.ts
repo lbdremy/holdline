@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as Schema from "effect/Schema";
 import { describe, expect, test } from "vitest";
-import { packageVersion } from "./packageVersion.js";
+import { packageVersion } from "./system/packageVersion.js";
 
 const Manifest = Schema.Struct({ version: Schema.String });
 

@@ -6,7 +6,7 @@
 //   its entry's count as `baseline`;
 // - holdline answers counts, not occurrences: phax's lines, "[gives no reason]" and advice texts
 //   (`renderFailure`) are not part of the answer. The lines and the `holdline oxlint prune` advice
-//   are src/cli/oxlintText.ts, tested by the process tests;
+//   are src/cli/oxlint.render.ts, tested by the process tests;
 // - phax's case on a count going down also prunes: that half is ported with `prune`;
 // - phax's parseBaseline throws; holdline's format fails with a path, and a repeated entry is
 //   found by `repeatedKeys`.

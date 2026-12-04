@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { Effect } from "effect";
-import { BASELINE_FILE } from "../core/oxlint/index.js";
+import { BASELINE_FILE } from "../../core/oxlint/index.js";
 
 /** Whether the baseline exists in `cwd`. */
 export const baselineExists = (cwd: string = process.cwd()): Effect.Effect<boolean> =>
