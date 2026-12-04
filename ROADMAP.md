@@ -82,6 +82,12 @@ maintainer, 2026-12-03). The rules of the queue:
       authority, whatever it held on disk. Raised by phax's `gate-tolerances`. Open: the flag's form, no file
       at the revision, whether `check` needs it beside `shrink-against-base`.
 
+- [ ] **`phax-protected-writer`** — `docs/briefs/phax-protected-writer.md` (2026-12-04), spec. What
+      `holdline … prune` needs to run as a phax 0.45.0 protected writer: a command with no shell (no pipe, so
+      holdline may run the tool itself) and a `runsFrom` of tracked files, when holdline's code lives in
+      `node_modules`. Open: who spawns the tool, a configuration file, the `runsFrom` to recommend. Before
+      "phax uses holdline".
+
 ### Then — the first release
 
 - [ ] **`npm-release`** — `docs/briefs/npm-release.md` (2026-12-02), spec. `holdline` on npm, compiled
