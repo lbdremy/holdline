@@ -57,11 +57,14 @@ maintainer, 2026-12-03). The rules of the queue:
 
 ### Then — the adapters, one at a time
 
-- [ ] **`oxlint-baseline`** — `docs/briefs/oxlint-baseline.md` (2026-12-02), spec. phax's lint baseline
+- [x] **`oxlint-baseline`** — `docs/briefs/oxlint-baseline.md` (2026-12-02), spec. phax's lint baseline
       ported, reading Oxlint's report on stdin; `check`, `prune`, `init`; the file-count guard. Open: how to know
       the files Oxlint linted without reading its configuration.
       It adds the first real format, so `json/` exists: add `package.json`'s `./json/*` export then (deferred from the
       `formats-and-stamps` review, C3), since Knip refuses an export path that matches no file.
+      Landed 2026-12-04 (#14): `holdline oxlint init`, `check` and `prune`, holdline's first formats
+      (`oxlint-baseline`, `check-answer`, `oxlint-report`) with their JSON Schemas and the `./json/*` export; `prune`
+      lowers from a base, capped by `HEAD`'s baseline, and never writes more than either.
 - [ ] **`boundaries-from-steme`** — `docs/briefs/boundaries-from-steme.md` (2026-12-04), direct or spec. The
       vocabulary of steme's TypeScript standards (`standard-core`, `standard-cli`, `standard-library`) copied where it
       fits, without packs, applications or `extends`: ports in the core and its composition, the command line as
