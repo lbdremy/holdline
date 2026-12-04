@@ -31,7 +31,8 @@
       "git show refs/sources/phax",
       "git ls-tree refs/sources/phax",
       "pnpm gen:usage-spec",
-      "pnpm gen:reference"
+      "pnpm gen:reference",
+      "pnpm gen:json-schemas"
     ]
   },
   "publish": {
