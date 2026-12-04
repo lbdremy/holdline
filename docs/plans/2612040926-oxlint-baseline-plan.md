@@ -55,7 +55,7 @@ Add these to `security.agentCommands` in `phax.json` before running:
 - **phax's tests are split across three files by what they test:** `src/core/oxlint/phaxInit.test.ts` (reading directives and diagnostics, the initial baseline), `phaxCompare.test.ts` (compare) and `phaxPrune.test.ts` (prune). One file would pass Oxlint's `max-lines`. Each phase ports the cases for what it lands. phase-05 checks that every case of phax's file has its port.
 - **Refusal codes.** A cwd where git cannot list files (not a repository) is refused with 2 and the reason `no-file-list`, and writes nothing. `--base` reaches git only as `git rev-parse --verify --quiet --end-of-options <ref>^{commit}`, then `git show <sha>:./oxlint-baseline.json`, so a ref spelled like an option is never read as one.
 
-## Open questions
+## Arbitrated questions
 
 ### q-reports — q-versions decided `recorded`: name the versions from the lockfile's to the latest at landing. Where do the tests' Oxlint reports come from, and which versions does `oxlint-report`'s `accepts` name? A phase can neither install another Oxlint release nor run Oxlint outside a test, and the lockfile holds Oxlint 1.95.0, not the 1.93 the spec assumes.
 
@@ -63,6 +63,13 @@ Add these to `security.agentCommands` in `phax.json` before running:
 - installed-only — The tests use only the Oxlint the lockfile installs (1.95.0), run on fixture repositories by phase-05 and written by hand in the small tests. `accepts` names `Oxlint 1.95` until a later change records another release. — abandons: the range q-versions promised at landing: 1.93, 1.94 and any newer release are read the same way but not named, so a user on one of them is told nothing
 
 Recommendation: maintainer-recorded — It keeps the decided q-versions: a release is named because a recorded report proves it. The cost is a few `pnpm dlx` runs before the run, on a project this plan gives byte for byte. `installed-only` would quietly narrow a promise the maintainer has already made.
+
+Decision: maintainer-recorded — by operator (Rémy Loubradou), 2026-12-04
+Why: It keeps the decided q-versions: a release is named because a recorded report proves it. The cost is a few `pnpm dlx` runs before the run, on a project this plan gives byte for byte. `installed-only` would quietly narrow a promise the maintainer has already made. Advocate: The strongest case for installed-only: the run starts from the plan alone, with no hand-recorded files to get wrong, and names only the release the tests actually run. Principles: C1, C3, E0. Reversibility: cheap. Revised: none. Phase: phase-01.
+
+## Decision log
+
+- 2026-12-04 q-reports decided maintainer-recorded — operator (Rémy Loubradou)
 
 ---
 
