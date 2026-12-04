@@ -28,9 +28,6 @@
   ],
   "security": {
     "agentCommands": [
-      "git show refs/sources/phax",
-      "git ls-tree refs/sources/phax",
-      "git show refs/attempts/oxlint-baseline",
       "pnpm gen:usage-spec",
       "pnpm gen:reference",
       "pnpm gen:json-schemas"
