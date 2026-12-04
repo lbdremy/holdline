@@ -17,7 +17,7 @@ export interface CheckInputs extends CodeInputs {
   readonly baselineText: () => Effect.Effect<string | null>;
 }
 
-/** The baseline's entries, or why `check` cannot compare with them. */
+/** The baseline's entries, or why a command cannot start from them. */
 type BaselineRead =
   | { readonly ok: true; readonly entries: readonly Entry<OxlintKind>[] }
   | { readonly ok: false; readonly refusal: Refusal };
@@ -27,28 +27,41 @@ const refuse = (reason: Refusal["reason"], message: string): BaselineRead => ({
   refusal: { reason, message },
 });
 
-function readEntries(text: string | null): BaselineRead {
-  if (text === null) {
-    return refuse(
-      "no-baseline",
-      `no ${BASELINE_FILE} to compare with: write it once with \`holdline oxlint init\` (${pipeInto("init")}).`,
-    );
-  }
+/** Reads a baseline's text, refusing one that cannot be read or that holds two entries for a file,
+ *  rule and kind; `named` is how the refusal names it. */
+export function entriesOf(text: string, named: string): BaselineRead {
   const read = holdline.parse["oxlint-baseline"](text);
   if (!read.ok) {
     const { kind, message } = read.failure;
-    return refuse("baseline-unreadable", `${BASELINE_FILE} cannot be read (${kind}): ${message}`);
+    return refuse("baseline-unreadable", `${named} cannot be read (${kind}): ${message}`);
   }
   const { entries } = read.value;
   const repeated = repeatedKeys(entries);
   if (repeated.length > 0) {
-    const named = repeated.map(({ file, rule, kind }) => `${file} ${rule} ${kind}`).join(", ");
+    const keys = repeated.map(({ file, rule, kind }) => `${file} ${rule} ${kind}`).join(", ");
     return refuse(
       "duplicate-entries",
-      `${BASELINE_FILE} holds more than one entry for ${named}: keep one entry per file, rule and kind.`,
+      `${named} holds more than one entry for ${keys}: keep one entry per file, rule and kind.`,
     );
   }
   return { ok: true, entries };
+}
+
+/** What an answer says of the baseline it read: its entries and how many of them carry `debt`. */
+export const sizeOf = (
+  entries: readonly Entry<OxlintKind>[],
+): { readonly entries: number; readonly debt: number } => ({
+  entries: entries.length,
+  debt: entries.filter(({ reason }) => reason === DEBT).length,
+});
+
+function readEntries(text: string | null): BaselineRead {
+  return text === null
+    ? refuse(
+        "no-baseline",
+        `no ${BASELINE_FILE} to compare with: write it once with \`holdline oxlint init\` (${pipeInto("init")}).`,
+      )
+    : entriesOf(text, BASELINE_FILE);
 }
 
 /** Decides `check`: the answer; nothing is ever written. */
@@ -70,10 +83,7 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
         command: "check",
         ...compare(found, entries),
         ruleless,
-        baseline: {
-          entries: entries.length,
-          debt: entries.filter(({ reason }) => reason === DEBT).length,
-        },
+        baseline: sizeOf(entries),
       }),
       write: null,
     } satisfies Decision;
