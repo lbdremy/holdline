@@ -49,6 +49,8 @@ const CheckAnswerShape = Schema.Struct({
       directive: Schema.String,
     }),
   ),
+  /** The baseline the run read: its entries and how many of them carry `debt`. */
+  baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
   pruned: Schema.optionalKey(
     Schema.Struct({
       base: Schema.String,

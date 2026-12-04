@@ -20,19 +20,28 @@ export interface Decision {
   readonly write: string | null;
 }
 
+/** The answer of a run, `ok` derived here and nowhere else: not refused, and nothing past, stale,
+ *  without a reason or ruleless. */
+export function answerWith(body: Omit<CheckAnswer, "ok">): CheckAnswer {
+  const { tool, command, ...rest } = body;
+  const ok =
+    body.refused === undefined &&
+    [body.past, body.stale, body.unreasoned, body.ruleless].every((list) => list.length === 0);
+  return { tool, command, ok, ...rest };
+}
+
 /** The decision of a refused run: the refusal, no failure listed, nothing written. */
 export function refused(command: OxlintCommand, refusal: Refusal): Decision {
   return {
-    answer: {
+    answer: answerWith({
       tool: "oxlint",
       command,
-      ok: false,
       refused: refusal,
       past: [],
       stale: [],
       unreasoned: [],
       ruleless: [],
-    },
+    }),
     write: null,
   };
 }

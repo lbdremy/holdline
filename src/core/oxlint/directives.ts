@@ -1,7 +1,8 @@
 // The disable directives among a file's comments: what each turns off, for a line or from where it
 // stands, and why it says so. Ported from phax's scripts/lintBaseline.ts at a5bbcf4: a directive is
 // a comment that starts with `oxlint-disable…` or `eslint-disable…`, names its rules separated by
-// commas, and may give its reason after ` -- `; an `-enable` turns nothing off and is none.
+// commas, and may give its reason after ` -- `; an `-enable` turns nothing off and is none. A rule
+// written `eslint/<rule>` is read as `<rule>`.
 
 /** A comment of a file, as the parser gives it: its text without `//` or `/* *\/`, and the line it
  *  starts on, from 1. */
@@ -34,6 +35,9 @@ const DIRECTIVE =
 
 const SEPARATOR = /\s-{2,}(?:\s|$)/u;
 
+/** A rule as its diagnostics are counted: the `eslint` plugin's is written bare. */
+const bare = (rule: string): string => rule.replace(/^eslint\//u, "");
+
 /** Reads one comment's text; `undefined` when it is no disable directive. */
 function parseDirective(value: string): Parsed | undefined {
   const { word = "", keyword = "", rest = "" } = DIRECTIVE.exec(value.trim())?.groups ?? {};
@@ -45,7 +49,7 @@ function parseDirective(value: string): Parsed | undefined {
   const reason = separator === null ? "" : rest.slice(separator.index + separator[0].length).trim();
   const rules = named
     .split(",")
-    .map((rule) => rule.trim())
+    .map((rule) => bare(rule.trim()))
     .filter((rule) => rule !== "");
   return { word, kind: keyword === "disable" ? "file" : "line", rules, reason };
 }

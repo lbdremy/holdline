@@ -35,5 +35,5 @@ Reads Oxlint's JSON report on stdin and writes oxlint-baseline.json: one entry p
 ### Examples
 
 ```
-{ oxlint -f json . || true; } | holdline oxlint init
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint init
 ```
