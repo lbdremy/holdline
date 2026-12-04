@@ -38,6 +38,24 @@ Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-b
 { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check
 ```
 
+## `holdline oxlint prune`
+
+- **Usage:** `holdline oxlint prune [--base <ref>] [--json]`
+
+Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base, never the working copy: lowers each entry above what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit or holds no baseline that can be read, and nothing is written then.
+
+### Flags
+- **`--base <ref>`** — The commit whose committed oxlint-baseline.json is lowered
+
+  **Default:** `HEAD`
+- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+
+### Examples
+
+```
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune
+```
+
 ## `holdline oxlint init`
 
 - **Usage:** `holdline oxlint init [--json]`

@@ -3,3 +3,4 @@
 export { compare } from "./compare.js";
 export { DEBT, foundCounts, initialEntries, repeatedKeys } from "./entries.js";
 export type { Entry, Found, Occurrence } from "./entries.js";
+export { prune } from "./prune.js";

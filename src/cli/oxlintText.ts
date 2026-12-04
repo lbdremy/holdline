@@ -1,7 +1,7 @@
 // What the Oxlint commands say without `--json`: the verdict's lines on stdout, and a refusal's
 // sentence on stderr, so that a refused run writes nothing on stdout.
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
-import { counted } from "../core/oxlint/index.js";
+import { BASELINE_FILE, counted } from "../core/oxlint/index.js";
 
 /** The line of a baseline written: its file, its entries and their reasons. */
 function writtenLine(written: NonNullable<CheckAnswer["written"]>): string {
@@ -36,12 +36,16 @@ function rulelessLines(ruleless: CheckAnswer["ruleless"]): readonly string[] {
   return ["✗ a directive that names no rule", ...rows.map(columns(rows))];
 }
 
-/** The cells of a count past the baseline or above what the code has. */
+/** An entry's count and the count found. */
+const countsText = ({ baseline, found }: CheckAnswer["past"][number]): string =>
+  `${String(baseline)} → ${String(found)}`;
+
+/** The cells of an entry's count beside the one found: past, stale, lowered or dropped. */
 const countedRow = (item: CheckAnswer["past"][number]): readonly string[] => [
   item.file,
   item.rule,
   item.kind,
-  `${String(item.baseline)} → ${String(item.found)}`,
+  countsText(item),
 ];
 
 /** The lines of the past counts, the stale entries and the entries without a reason, their columns
@@ -75,6 +79,23 @@ function passedLines({ command, ok, baseline }: CheckAnswer): readonly string[] 
   ];
 }
 
+/** The lines of a baseline pruned: its base and how much changed, then each lowered and dropped
+ *  entry, their columns aligned together. */
+function prunedLines({ pruned }: CheckAnswer): readonly string[] {
+  if (pruned === undefined) {
+    return [];
+  }
+  const { base, lowered, dropped } = pruned;
+  const rows = [
+    ...lowered.map((item) => countedRow(item)),
+    ...dropped.map((item) => [...countedRow(item).slice(0, -1), `${countsText(item)}, dropped`]),
+  ];
+  return [
+    `✓ pruned ${BASELINE_FILE} from ${base}: ${String(lowered.length)} lowered, ${String(dropped.length)} dropped`,
+    ...rows.map(columns(rows)),
+  ];
+}
+
 /** The answer's lines on stdout; none for a refused run. */
 export function renderAnswer(answer: CheckAnswer): string {
   if (answer.refused !== undefined) {
@@ -82,6 +103,7 @@ export function renderAnswer(answer: CheckAnswer): string {
   }
   return [
     ...passedLines(answer),
+    ...prunedLines(answer),
     ...(answer.written === undefined ? [] : [writtenLine(answer.written)]),
     ...entryLines(answer),
     ...rulelessLines(answer.ruleless),

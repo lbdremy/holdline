@@ -1,12 +1,20 @@
 // git, as the Oxlint commands ask it: the files of the working directory it tracks, and the
 // untracked ones it does not ignore, each once, relative to that directory with `/` between
-// folders. git is spawned with an argument list and no shell.
+// folders; and that directory's baseline as a commit holds it. git is spawned with an argument
+// list and no shell.
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
+import process from "node:process";
 import { Effect } from "effect";
-import type { Listing } from "../core/oxlint/index.js";
+import { BASELINE_FILE } from "../core/oxlint/index.js";
+import type { BaselineAtBase, Listing } from "../core/oxlint/index.js";
 
 /** git's output may be long in a large repository. */
 const MAX_BUFFER = 256 * 1024 * 1024;
+
+/** git run in `cwd` with `args`. */
+const run = (cwd: string, args: readonly string[]): SpawnSyncReturns<string> =>
+  spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: MAX_BUFFER });
 
 /** The first line git wrote on stderr. */
 function whyNot(stderr: string): string {
@@ -18,11 +26,13 @@ function whyNot(stderr: string): string {
  *  cannot list them (`cwd` is not in a repository or does not exist, git is not installed). */
 export const gitFiles = (cwd: string): Effect.Effect<Listing> =>
   Effect.sync((): Listing => {
-    const { status, stdout, stderr, error } = spawnSync(
-      "git",
-      ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-      { cwd, encoding: "utf8", maxBuffer: MAX_BUFFER },
-    );
+    const { status, stdout, stderr, error } = run(cwd, [
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+    ]);
     // git did not run: stdout and stderr hold nothing then.
     if (error !== undefined) {
       return { ok: false, message: error.message };
@@ -32,4 +42,27 @@ export const gitFiles = (cwd: string): Effect.Effect<Listing> =>
     }
     const files = new Set(stdout.split("\0").filter((file) => file !== ""));
     return { ok: true, files: [...files].toSorted() };
+  });
+
+/** The baseline of `cwd` in the commit `ref` names: its text, missing at that commit, or no such
+ *  commit. The ref follows `--end-of-options`, so one spelled like an option is never read as one,
+ *  and only the commit it resolves to is read. The path is relative to `cwd`, so a project in a
+ *  subfolder of its repository reads its own baseline. */
+export const baselineAt = (
+  ref: string,
+  cwd: string = process.cwd(),
+): Effect.Effect<BaselineAtBase> =>
+  Effect.sync((): BaselineAtBase => {
+    const commit = run(cwd, [
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "--end-of-options",
+      `${ref}^{commit}`,
+    ]);
+    if (commit.status !== 0) {
+      return { kind: "unresolved" };
+    }
+    const shown = run(cwd, ["show", `${commit.stdout.trim()}:./${BASELINE_FILE}`]);
+    return shown.status === 0 ? { kind: "text", text: shown.stdout } : { kind: "missing" };
   });

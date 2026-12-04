@@ -4,17 +4,17 @@
 // its own code, and never with the program's 64. Each answers one `check-answer` for every outcome:
 // the stamped document under `--json`, the verdict's lines and a refusal's sentence without; the
 // exit is derived from it in verdicts.ts, the same for every command.
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { baselineExists, readBaseline, writeBaseline } from "../adapters/baselineFile.js";
 import { readComments } from "../adapters/comments.js";
+import { baselineAt } from "../adapters/git.js";
 import { listedFiles } from "../adapters/listedFiles.js";
 import { readStdin } from "../adapters/stdin.js";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
-import { holdline } from "../contracts/holdline.js";
-import { check, init } from "../core/oxlint/index.js";
+import { check, init, prune } from "../core/oxlint/index.js";
 import type { Decision } from "../core/oxlint/index.js";
 import { refusalNote, renderAnswer } from "./oxlintText.js";
-import { Answer, verdicts } from "./verdicts.js";
+import { Answer, stamped, verdicts } from "./verdicts.js";
 
 /** How the commands are called, the report piped from Oxlint. */
 const PIPE =
@@ -22,10 +22,7 @@ const PIPE =
 
 /** The stamped answer of a decision, once its baseline is written, when it has one. */
 const answered = ({ answer, write }: Decision): Effect.Effect<typeof Answer.Type> =>
-  Effect.as(write === null ? Effect.void : writeBaseline(write), {
-    $schema: holdline.parse["check-answer"].url,
-    ...answer,
-  });
+  Effect.as(write === null ? Effect.void : writeBaseline(write), stamped(answer));
 
 const initCommand = defineCommand({
   name: "init",
@@ -73,9 +70,41 @@ const checkCommand = defineCommand({
   notes: refusalNote,
 });
 
+/** `prune`'s options. */
+const PruneFlags = Schema.Struct({
+  base: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("HEAD"))).annotateKey({
+    identifier: "ref",
+    description: "The commit whose committed oxlint-baseline.json is lowered",
+  }),
+});
+
+const pruneCommand = defineCommand({
+  name: "prune",
+  summary: "Rewrite oxlint-baseline.json from the base's, lowered to what the code has",
+  help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base, never the working copy: lowers each entry above what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit or holds no baseline that can be read, and nothing is written then.",
+  examples: [`${PIPE} prune`],
+  input: { flags: reject(PruneFlags) },
+  output: reject(Answer),
+  exits: {},
+  verdicts,
+  run: ({ input }) =>
+    Effect.flatMap(
+      prune({
+        base: input.flags.base,
+        stdin: readStdin,
+        listed: () => listedFiles(),
+        baselineAtBase: () => baselineAt(input.flags.base),
+        comments: (files) => readComments(files),
+      }),
+      answered,
+    ),
+  render: renderAnswer,
+  notes: refusalNote,
+});
+
 /** The `oxlint` group. */
 export const oxlint = defineGroup({
   name: "oxlint",
   summary: "Holds Oxlint's findings against oxlint-baseline.json",
-  commands: [checkCommand, initCommand],
+  commands: [checkCommand, pruneCommand, initCommand],
 });

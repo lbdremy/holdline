@@ -1,11 +1,11 @@
 // git's files in a fixture repository: tracked and untracked unignored, each once, relative to the
-// folder asked; and the failure outside a repository.
+// folder asked; the failure outside a repository; and the baseline as a commit holds it.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Effect } from "effect";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { gitFiles } from "./git.js";
+import { baselineAt, gitFiles } from "./git.js";
 import { fixtureRepository, git } from "./testing/fixtureRepository.js";
 import type { FixtureRepository } from "./testing/fixtureRepository.js";
 
@@ -83,5 +83,48 @@ describe("gitFiles", () => {
       ok: true,
       files: ["0.ts", "a.ts", "b.ts", "c.ts"],
     });
+  });
+});
+
+describe("baselineAt", () => {
+  const BASELINE = "oxlint-baseline.json";
+  const at = (ref: string, folder = "."): unknown =>
+    Effect.runSync(baselineAt(ref, path.join(repository.dir, folder)));
+
+  test("reads the file as the commit holds it, never the working copy", () => {
+    repository.write({ [BASELINE]: "first\n" });
+    repository.commit();
+    git(repository.dir, ["branch", "first"]);
+    repository.write({ [BASELINE]: "second\n" });
+    repository.commit();
+    repository.write({ [BASELINE]: "working copy\n" });
+    expect(at("HEAD")).toStrictEqual({ kind: "text", text: "second\n" });
+    expect(at("first")).toStrictEqual({ kind: "text", text: "first\n" });
+    expect(at("HEAD~1")).toStrictEqual({ kind: "text", text: "first\n" });
+  });
+
+  test("says missing at a commit without it", () => {
+    repository.commit();
+    repository.write({ [BASELINE]: "not committed\n" });
+    expect(at("HEAD")).toStrictEqual({ kind: "missing" });
+  });
+
+  test.each(["no-such-ref", "--all", "--output=written", "-h", "", "HEAD:oxlint-baseline.json"])(
+    "says unresolved for %j",
+    (ref) => {
+      repository.write({ [BASELINE]: "text\n" });
+      repository.commit();
+      expect(at(ref)).toStrictEqual({ kind: "unresolved" });
+    },
+  );
+
+  test("says unresolved for HEAD before the first commit", () => {
+    expect(at("HEAD")).toStrictEqual({ kind: "unresolved" });
+  });
+
+  test("reads the baseline of the folder asked, not the repository's root", () => {
+    repository.write({ [BASELINE]: "root\n", [`packages/app/${BASELINE}`]: "app\n" });
+    repository.commit();
+    expect(at("HEAD", "packages/app")).toStrictEqual({ kind: "text", text: "app\n" });
   });
 });
