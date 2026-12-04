@@ -7,13 +7,11 @@
 // of a diagnostic without a code, and the filename as Oxlint writes it.
 import { holdline } from "../../contracts/holdline.js";
 import type { Failure } from "../../contracts/failure.js";
-import { pipeInto } from "./answer.js";
-import type { OxlintCommand, Refusal } from "./answer.js";
+import { pipeInto } from "./answer.logic.js";
+import type { OxlintCommand, Refusal } from "./answer.logic.js";
 
-/** What stdin holds: a terminal, never read, or the text piped in. */
-export type Stdin =
-  | { readonly kind: "terminal" }
-  | { readonly kind: "text"; readonly text: string };
+/** What the report is read from: a terminal, never read, or the text piped in. */
+type Piped = { readonly kind: "terminal" } | { readonly kind: "text"; readonly text: string };
 
 /** One diagnostic Oxlint reports, as the baseline counts it. */
 export interface Diagnostic {
@@ -93,7 +91,7 @@ function movedField(failure: Failure): string {
 }
 
 /** Reads the report stdin holds, for `command`. */
-export function readReport(stdin: Stdin, command: OxlintCommand): ReportRead {
+export function readReport(stdin: Piped, command: OxlintCommand): ReportRead {
   if (stdin.kind === "terminal") {
     return refuse("stdin-terminal", `stdin is a terminal, not a pipe: ${pipeInto(command)}`);
   }

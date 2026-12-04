@@ -11,10 +11,10 @@
 import { describe, expect, test } from "vitest";
 import { compare, foundCounts, initialEntries, prune } from "../baseline/index.js";
 import type { Entry } from "../baseline/index.js";
-import type { Directive } from "./directives.js";
-import { occurrencesOf } from "./found.js";
-import type { OxlintKind } from "./found.js";
-import type { Diagnostic } from "./report.js";
+import type { Directive } from "./directives.logic.js";
+import { occurrencesOf } from "./found.logic.js";
+import type { OxlintKind } from "./found.logic.js";
+import type { Diagnostic } from "./report.logic.js";
 
 const directive = (overrides: Partial<Directive> = {}): Directive => ({
   file: "src/a.ts",

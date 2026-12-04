@@ -10,17 +10,13 @@
 import { Effect } from "effect";
 import { holdline } from "../../contracts/holdline.js";
 import { cappedBy, prune as lower } from "../baseline/index.js";
-import { answerWith, BASELINE_FILE, pipeInto, refused } from "./answer.js";
-import type { Decision, Refusal } from "./answer.js";
-import { entriesOf, sizeOf } from "./check.js";
-import { foundIn, readReportAndFiles } from "./read.js";
-import type { CodeInputs } from "./read.js";
-
-/** The baseline as the base holds it: its text, none at that commit, or no such commit. */
-export type BaselineAtBase =
-  | { readonly kind: "text"; readonly text: string }
-  | { readonly kind: "missing" }
-  | { readonly kind: "unresolved" };
+import { answerWith, pipeInto, refused } from "./answer.logic.js";
+import type { Refusal } from "./answer.logic.js";
+import { entriesOf, sizeOf } from "./baseline.logic.js";
+import { BASELINE_FILE } from "./baseline.reader.js";
+import type { BaselineAtBase, Decision } from "./baseline.reader.js";
+import { foundIn, readReportAndFiles } from "./code.reader.js";
+import type { CodeInputs } from "./code.reader.js";
 
 /** What `prune` gathers: the code, the base as the call names it, the baseline there, and the
  *  baseline at HEAD, which caps the result. */

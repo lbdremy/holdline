@@ -3,8 +3,8 @@
 // their own; and the listed files' number against the report's.
 import { describe, expect, test } from "vitest";
 import { foundCounts } from "../baseline/index.js";
-import { directivesOf } from "./directives.js";
-import { fileCountRefusal, occurrencesOf, rulelessOf } from "./found.js";
+import { directivesOf } from "./directives.logic.js";
+import { fileCountRefusal, occurrencesOf, rulelessOf } from "./found.logic.js";
 
 /** The counts of the directives of `src/a.ts`'s comments and of `diagnostics`, without reasons. */
 function countsOf(

@@ -3,10 +3,10 @@
 // `file`, all per file, rule and kind and never by line. A directive that names no rule is counted
 // under none: it is listed on its own. The listed files must be the files Oxlint linted.
 import type { Occurrence } from "../baseline/index.js";
-import { counted } from "./answer.js";
-import type { Refusal } from "./answer.js";
-import type { Directive } from "./directives.js";
-import type { Diagnostic } from "./report.js";
+import { counted } from "./answer.logic.js";
+import type { Refusal } from "./answer.logic.js";
+import type { Directive } from "./directives.logic.js";
+import type { Diagnostic } from "./report.logic.js";
 
 /** What an Oxlint entry counts. */
 export type OxlintKind = "diagnostic" | Directive["kind"];

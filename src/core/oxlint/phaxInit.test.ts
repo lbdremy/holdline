@@ -13,11 +13,11 @@
 import { describe, expect, test } from "vitest";
 import { foundCounts, initialEntries } from "../baseline/index.js";
 import { holdline } from "../../contracts/holdline.js";
-import { directivesOf } from "./directives.js";
-import type { Directive } from "./directives.js";
-import { occurrencesOf } from "./found.js";
-import { readReport } from "./report.js";
-import type { Diagnostic } from "./report.js";
+import { directivesOf } from "./directives.logic.js";
+import type { Directive } from "./directives.logic.js";
+import { occurrencesOf } from "./found.logic.js";
+import { readReport } from "./report.logic.js";
+import type { Diagnostic } from "./report.logic.js";
 import { parseDirective } from "./testing/parseDirective.js";
 
 const DEBT = "debt";

@@ -1,7 +1,7 @@
 // The disable directives among a file's comments: each form's kind, the rules it names, its reason,
 // and the comments that are none.
 import { describe, expect, test } from "vitest";
-import { directivesOf } from "./directives.js";
+import { directivesOf } from "./directives.logic.js";
 import { parseDirective } from "./testing/parseDirective.js";
 
 describe("a comment read as a directive", () => {

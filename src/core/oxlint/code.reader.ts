@@ -4,13 +4,24 @@
 import { Effect } from "effect";
 import { foundCounts } from "../baseline/index.js";
 import type { Found } from "../baseline/index.js";
-import type { OxlintCommand, Refusal } from "./answer.js";
-import { directivesOf } from "./directives.js";
-import type { Comment } from "./directives.js";
-import { fileCountRefusal, occurrencesOf, rulelessOf } from "./found.js";
-import type { OxlintKind, Ruleless } from "./found.js";
-import { readReport } from "./report.js";
-import type { Report, Stdin } from "./report.js";
+import type { OxlintCommand, Refusal } from "./answer.logic.js";
+import { directivesOf } from "./directives.logic.js";
+import { fileCountRefusal, occurrencesOf, rulelessOf } from "./found.logic.js";
+import type { OxlintKind, Ruleless } from "./found.logic.js";
+import { readReport } from "./report.logic.js";
+import type { Report } from "./report.logic.js";
+
+/** What stdin holds: a terminal, never read, or the text piped in. */
+export type Stdin =
+  | { readonly kind: "terminal" }
+  | { readonly kind: "text"; readonly text: string };
+
+/** A comment of a file, as the parser gives it: its text without `//` or `/* *\/`, and the line it
+ *  starts on, from 1. */
+export interface Comment {
+  readonly value: string;
+  readonly line: number;
+}
 
 /** The files holdline reads the directives of, or why git could not list them. */
 export type Listing =
