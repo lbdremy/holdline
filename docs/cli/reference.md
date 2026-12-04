@@ -23,6 +23,21 @@ Holds a linter's accepted findings in a file that only shrinks.
 
 Holds Oxlint's findings against oxlint-baseline.json
 
+## `holdline oxlint check`
+
+- **Usage:** `holdline oxlint check [--json]`
+
+Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the baseline is missing or cannot be read. Never writes a file.
+
+### Flags
+- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+
+### Examples
+
+```
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check
+```
+
 ## `holdline oxlint init`
 
 - **Usage:** `holdline oxlint init [--json]`

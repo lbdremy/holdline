@@ -5,13 +5,13 @@
 // the stamped document under `--json`, the verdict's lines and a refusal's sentence without; the
 // exit is derived from it in verdicts.ts, the same for every command.
 import { Effect } from "effect";
-import { baselineExists, writeBaseline } from "../adapters/baselineFile.js";
+import { baselineExists, readBaseline, writeBaseline } from "../adapters/baselineFile.js";
 import { readComments } from "../adapters/comments.js";
 import { listedFiles } from "../adapters/listedFiles.js";
 import { readStdin } from "../adapters/stdin.js";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import { holdline } from "../contracts/holdline.js";
-import { init } from "../core/oxlint/index.js";
+import { check, init } from "../core/oxlint/index.js";
 import type { Decision } from "../core/oxlint/index.js";
 import { refusalNote, renderAnswer } from "./oxlintText.js";
 import { Answer, verdicts } from "./verdicts.js";
@@ -50,9 +50,32 @@ const initCommand = defineCommand({
   notes: refusalNote,
 });
 
+const checkCommand = defineCommand({
+  name: "check",
+  summary: "Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing",
+  help: "Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the baseline is missing or cannot be read. Never writes a file.",
+  examples: [`${PIPE} check`],
+  input: {},
+  output: reject(Answer),
+  exits: {},
+  verdicts,
+  run: () =>
+    Effect.flatMap(
+      check({
+        stdin: readStdin,
+        listed: () => listedFiles(),
+        baselineText: () => readBaseline(),
+        comments: (files) => readComments(files),
+      }),
+      answered,
+    ),
+  render: renderAnswer,
+  notes: refusalNote,
+});
+
 /** The `oxlint` group. */
 export const oxlint = defineGroup({
   name: "oxlint",
   summary: "Holds Oxlint's findings against oxlint-baseline.json",
-  commands: [initCommand],
+  commands: [checkCommand, initCommand],
 });

@@ -3,7 +3,7 @@
 // the first baseline is one entry per count above 0.
 
 /** What an entry is named by: there is at most one entry per file, rule and kind. */
-interface Key<K extends string> {
+export interface Key<K extends string> {
   readonly file: string;
   readonly rule: string;
   readonly kind: K;
@@ -32,7 +32,7 @@ export interface Entry<K extends string> extends Key<K> {
 export const DEBT = "debt";
 
 /** The text two keys share when they name the same file, rule and kind. */
-const textOf = (key: Key<string>): string => `${key.file}\u0000${key.rule}\u0000${key.kind}`;
+export const textOf = (key: Key<string>): string => `${key.file}\u0000${key.rule}\u0000${key.kind}`;
 
 /** Which of two keys comes first: by file, then rule, then kind, each compared as plain strings,
  *  so that the order is the same on every machine. */
@@ -46,8 +46,22 @@ function byKey(a: Key<string>, b: Key<string>): number {
 }
 
 /** `items` ordered by file, rule and kind. */
-function ordered<T extends Key<string>>(items: readonly T[]): readonly T[] {
+export function ordered<T extends Key<string>>(items: readonly T[]): readonly T[] {
   return items.toSorted(byKey);
+}
+
+/** The files, rules and kinds more than one entry names, each once, ordered. */
+export function repeatedKeys<K extends string>(entries: readonly Key<K>[]): readonly Key<K>[] {
+  const met = new Set<string>();
+  const repeated = new Map<string, Key<K>>();
+  for (const { file, rule, kind } of entries) {
+    const text = textOf({ file, rule, kind });
+    if (met.has(text)) {
+      repeated.set(text, { file, rule, kind });
+    }
+    met.add(text);
+  }
+  return ordered([...repeated.values()]);
 }
 
 /** The counts of `occurrences`, one per file, rule and kind, ordered. */

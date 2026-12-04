@@ -36,13 +36,54 @@ function rulelessLines(ruleless: CheckAnswer["ruleless"]): readonly string[] {
   return ["✗ a directive that names no rule", ...rows.map(columns(rows))];
 }
 
+/** The cells of a count past the baseline or above what the code has. */
+const countedRow = (item: CheckAnswer["past"][number]): readonly string[] => [
+  item.file,
+  item.rule,
+  item.kind,
+  `${String(item.baseline)} → ${String(item.found)}`,
+];
+
+/** The lines of the past counts, the stale entries and the entries without a reason, their columns
+ *  aligned together, each list under its heading when it holds anything. */
+function entryLines({ past, stale, unreasoned }: CheckAnswer): readonly string[] {
+  const sections = [
+    { heading: "✗ past the baseline", rows: past.map((item) => countedRow(item)) },
+    {
+      heading: "✗ above what the code has — run `holdline oxlint prune`",
+      rows: stale.map((item) => countedRow(item)),
+    },
+    {
+      heading: "✗ without a reason",
+      rows: unreasoned.map(({ file, rule, kind }) => [file, rule, kind]),
+    },
+  ];
+  const line = columns(sections.flatMap(({ rows }) => rows));
+  return sections.flatMap(({ heading, rows }) =>
+    rows.length === 0 ? [] : [heading, rows.map((row) => line(row))].flat(),
+  );
+}
+
+/** The line of a check that passed, with the entries of the baseline it read. */
+function passedLines({ command, ok, baseline }: CheckAnswer): readonly string[] {
+  if (command !== "check" || !ok || baseline === undefined) {
+    return [];
+  }
+  const { entries, debt } = baseline;
+  return [
+    `✓ oxlint: nothing past the baseline (${counted(entries, "entry", "entries")}, ${String(debt)} debt)`,
+  ];
+}
+
 /** The answer's lines on stdout; none for a refused run. */
 export function renderAnswer(answer: CheckAnswer): string {
   if (answer.refused !== undefined) {
     return "";
   }
   return [
+    ...passedLines(answer),
     ...(answer.written === undefined ? [] : [writtenLine(answer.written)]),
+    ...entryLines(answer),
     ...rulelessLines(answer.ruleless),
   ].join("\n");
 }
