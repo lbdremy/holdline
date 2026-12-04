@@ -37,6 +37,12 @@ describe("a comment read as a directive", () => {
     });
   });
 
+  test("reads `eslint/<rule>` as `<rule>`, and keeps any other plugin", () => {
+    expect(
+      parseDirective(" oxlint-disable eslint/no-console, no-alert, typescript/no-explicit-any"),
+    ).toHaveProperty("rules", ["no-console", "no-alert", "typescript/no-explicit-any"]);
+  });
+
   test("reads a block comment written on several lines", () => {
     expect(
       parseDirective("\n  eslint-disable-next-line\n    no-console,\n    no-alert\n"),

@@ -1,6 +1,6 @@
 // The Oxlint module of the core, its facade: one use case per command, each a function from the
 // inputs it gathers to `{ answer, write }`, and the types its adapters answer with.
-export { BASELINE_FILE } from "./answer.js";
+export { BASELINE_FILE, counted } from "./answer.js";
 export type { Decision } from "./answer.js";
 export type { Comment } from "./directives.js";
 export { init } from "./init.js";

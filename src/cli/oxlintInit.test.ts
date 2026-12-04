@@ -6,24 +6,11 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { fixtureRepository } from "../adapters/testing/fixtureRepository.js";
 import type { FixtureRepository } from "../adapters/testing/fixtureRepository.js";
-import type { CheckAnswer } from "../contracts/checkAnswer.js";
 import { holdline } from "../contracts/holdline.js";
+import { answerOf, diagnostic, reportOf } from "./testing/oxlintReports.js";
 import { runHoldline } from "./testing/runHoldline.js";
 
 const BASELINE = "oxlint-baseline.json";
-
-/** A diagnostic as Oxlint writes it, with the fields holdline ignores. */
-const diagnostic = (filename: string, code: string, severity: string): unknown => ({
-  message: "a finding",
-  code,
-  severity,
-  filename,
-  labels: [{ span: { offset: 0, length: 1, line: 1, column: 1 } }],
-});
-
-/** Oxlint's report of `files` files with `diagnostics`. */
-const reportOf = (files: number, diagnostics: readonly unknown[] = []): string =>
-  JSON.stringify({ diagnostics, number_of_files: files, number_of_rules: 96, threads_count: 4 });
 
 /** Two files with directives of every form, and diagnostics of two severities. */
 const PROJECT = {
@@ -64,15 +51,6 @@ function entry(
 
 /** A JSON text's value. */
 const jsonOf = (text: string): unknown => JSON.parse(text);
-
-/** The body of the check-answer `text` holds; a text that is none fails the test. */
-function answerOf(text: string): CheckAnswer {
-  const read = holdline.parse["check-answer"](text);
-  if (!read.ok) {
-    throw new Error(`not a check-answer: ${read.failure.message}`);
-  }
-  return read.value;
-}
 
 let repository: FixtureRepository;
 

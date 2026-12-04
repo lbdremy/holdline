@@ -2,26 +2,23 @@
 // wiring the adapters to its use case of the core. A command reads Oxlint's report on stdin through
 // its adapter, not the runner's stdin source, so that a missing or broken report is refused with 2,
 // its own code, and never with the program's 64. Each answers one `check-answer` for every outcome:
-// the stamped document under `--json`, the verdict's lines and a refusal's sentence without; its
-// verdicts pick the exit, 1 for a failure found and 2 for a refusal.
-import { Effect, Schema } from "effect";
+// the stamped document under `--json`, the verdict's lines and a refusal's sentence without; the
+// exit is derived from it in verdicts.ts, the same for every command.
+import { Effect } from "effect";
 import { baselineExists, writeBaseline } from "../adapters/baselineFile.js";
 import { readComments } from "../adapters/comments.js";
 import { listedFiles } from "../adapters/listedFiles.js";
 import { readStdin } from "../adapters/stdin.js";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
-import { checkAnswer } from "../contracts/checkAnswer.js";
-import type { CheckAnswer } from "../contracts/checkAnswer.js";
 import { holdline } from "../contracts/holdline.js";
 import { init } from "../core/oxlint/index.js";
 import type { Decision } from "../core/oxlint/index.js";
 import { refusalNote, renderAnswer } from "./oxlintText.js";
-
-/** The answer as the commands print it: a `check-answer`, `$schema` first. */
-const Answer = Schema.Struct({ $schema: Schema.String, ...checkAnswer.shape.fields });
+import { Answer, verdicts } from "./verdicts.js";
 
 /** How the commands are called, the report piped from Oxlint. */
-const PIPE = "{ oxlint -f json . || true; } | holdline oxlint";
+const PIPE =
+  "{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint";
 
 /** The stamped answer of a decision, once its baseline is written, when it has one. */
 const answered = ({ answer, write }: Decision): Effect.Effect<typeof Answer.Type> =>
@@ -29,17 +26,6 @@ const answered = ({ answer, write }: Decision): Effect.Effect<typeof Answer.Type
     $schema: holdline.parse["check-answer"].url,
     ...answer,
   });
-
-/** Whether a run that was not refused found a failure: something past, stale, without a reason or
- *  ruleless. False on a refused run, so that the verdict 1, tried first, leaves it to 2. */
-const failed = (answer: CheckAnswer): boolean =>
-  answer.refused === undefined &&
-  [answer.past, answer.stale, answer.unreasoned, answer.ruleless].some((list) => list.length > 0);
-
-const verdicts = {
-  1: failed,
-  2: (answer: CheckAnswer): boolean => answer.refused !== undefined,
-};
 
 const initCommand = defineCommand({
   name: "init",

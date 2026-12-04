@@ -6,7 +6,7 @@
 import { Effect } from "effect";
 import { holdline } from "../../contracts/holdline.js";
 import { DEBT, initialEntries } from "../baseline/index.js";
-import { BASELINE_FILE, refused } from "./answer.js";
+import { answerWith, BASELINE_FILE, refused } from "./answer.js";
 import type { Decision } from "./answer.js";
 import { foundIn, readReportAndFiles } from "./read.js";
 import type { CodeInputs } from "./read.js";
@@ -31,10 +31,9 @@ export function init(inputs: InitInputs): Effect.Effect<Decision> {
     const { found, ruleless } = yield* foundIn(inputs, read.report, read.files);
     const entries = initialEntries(found);
     return {
-      answer: {
+      answer: answerWith({
         tool: "oxlint",
         command: "init",
-        ok: ruleless.length === 0,
         past: [],
         stale: [],
         unreasoned: [],
@@ -44,7 +43,7 @@ export function init(inputs: InitInputs): Effect.Effect<Decision> {
           entries: entries.length,
           debt: entries.filter(({ reason }) => reason === DEBT).length,
         },
-      },
+      }),
       write: holdline.write("oxlint-baseline", { entries }),
     } satisfies Decision;
   });
