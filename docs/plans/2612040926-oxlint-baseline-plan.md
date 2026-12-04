@@ -33,6 +33,7 @@ Port phax's lint baseline into holdline as `holdline oxlint init`, `check` and `
 - `pnpm gen:reference`
 - `git show refs/sources/phax`
 - `git ls-tree refs/sources/phax`
+- `git show refs/attempts/oxlint-baseline`
 
 ## Required PHAX security configuration changes
 
@@ -40,6 +41,7 @@ Add these to `security.agentCommands` in `phax.json` before running:
 
 - `pnpm gen:json-schemas`: regenerates `json/` from the formats. phase-01 needs it, and phase-03 and phase-04 need it if they touch `check-answer`. The brief names it as the one generator not granted yet.
 - `git show refs/sources/phax` and `git ls-tree refs/sources/phax`: read phax `a5bbcf4` from the local ref, as the brief allows, and nothing else. This is the spelling the `command-contracts` run used.
+- `git show refs/attempts/oxlint-baseline`: phase-01 reads its paused attempt (commit `ac6ca38`) from this local ref and restores its files. `phax.json` already grants it.
 
 `pnpm gen:usage-spec` and `pnpm gen:reference` are already granted. Without the new grants, the preflight fails before any agent starts.
 
@@ -83,7 +85,9 @@ A project pipes Oxlint's JSON report into `holdline oxlint init` and gets `oxlin
 
 ### Detailed instructions
 
-- Read phax first, through the ref only: `git show refs/sources/phax:scripts/lintBaseline.ts`, `git show refs/sources/phax:scripts/lint-baseline.ts` and `git show refs/sources/phax:tests/unit/lintBaseline.test.ts`. Take their behaviour, not their layout. holdline's formats, commands, answers and exit codes are the spec's (docs/specs/2612031848-oxlint-baseline.md) and this plan's preamble.
+- Start from the paused attempt, not from scratch. The plan's first run paused in this phase on `steme audit --format phax`, for two reasons in the maintainer's configuration, not in the phase's code. First, the core's concept `core.internal`, bound by folder, took the core's test files, so they could import neither `vitest` nor the `node:` modules their fixtures read. Second, the JSON Schemas under `json/` were in no scope. The maintainer fixed both in commit `0c28993`: a concept `core.tests` binds `src/core/**/*.test.ts` and `src/core/**/testing/**/*.ts` with the imports the tests scope allows, and the `tooling` scope takes `json/**`. With that fix, the paused attempt passes every gate (`pnpm check:full`, 1079 tests, and steme with no finding). The attempt's working tree is saved, as it was when it paused, in the local ref `refs/attempts/oxlint-baseline` (commit `ac6ca38`, on top of the plan's approval commit `91da9cd`).
+- List what the attempt changed with `git show refs/attempts/oxlint-baseline --stat` (or `--name-status`). Restore each of its files exactly as it is there, creating the folder first, for example `git show refs/attempts/oxlint-baseline:src/core/oxlint/index.ts > src/core/oxlint/index.ts`. If the redirect is refused, read the file with `git show` and write it unchanged with the editing tools. Restore no protected path: the attempt changed none. Then run every gate, check the restored work against the instructions below and the expected handoff content, and finish only what is missing.
+- Read phax through the ref only: `git show refs/sources/phax:scripts/lintBaseline.ts`, `git show refs/sources/phax:scripts/lint-baseline.ts` and `git show refs/sources/phax:tests/unit/lintBaseline.test.ts`. Take their behaviour, not their layout. holdline's formats, commands, answers and exit codes are the spec's (docs/specs/2612031848-oxlint-baseline.md) and this plan's preamble.
 - Formats (`src/contracts/`, importing only `effect`). In `oxlintBaseline.ts`, declare the written format `oxlint-baseline` at stamp `0.1.0` with no frozen shape. Its body is `{ entries: Array<{ file: string, rule: string, kind: "diagnostic" | "line" | "file", count: integer >= 1, reason: string }> }`. Its `comment` is the spec's `$comment` text, exactly: "Written by holdline: the Oxlint findings and disable directives this repository accepts, each with its reason. Fix the code and run `holdline oxlint prune` to remove an entry; only the maintainer adds one, by hand, with its reason."
 - In `checkAnswer.ts`, declare the written format `check-answer` at `0.1.0` with `comment: null`, holding the body described in the preamble's Technical arbitrations, every refusal reason included.
 - In `oxlintReport.ts`, declare the read format `oxlint-report`: `{ diagnostics: Array<{ filename: string, code: string, severity: string }>, number_of_files: number }`, with extra keys ignored. If phax reads a diagnostic that has no `code`, make `code` an optional key. `accepts` follows the q-reports decision: either "Oxlint <lowest> to <highest>" from the recorded reports, or "Oxlint 1.95". Its JSON Schema's `description` then reads as in the spec's indicative example.
@@ -176,12 +180,14 @@ cli → core: the cli needs, per command, a decision from gathered inputs. `src/
 
 ### Implementation order
 
-1. Read phax's three files through the ref.
-2. Formats in src/contracts/, then `pnpm gen:json-schemas`, the export, the door test and docs/formats.md.
-3. src/core/baseline/ (entries), then src/core/oxlint/ (report, directives, found, init), with their tests and phaxInit.test.ts.
-4. Adapters (stdin, git, listedFiles, comments, baselineFile) and the fixture-repository helper, with their tests.
-5. src/cli/oxlint.ts and oxlintText.ts, registered in main.ts, then the process tests.
-6. `pnpm gen:usage-spec`, then `pnpm gen:reference`.
+1. List the attempt's files with `git show refs/attempts/oxlint-baseline --stat`, restore each exactly as it is there, and run every gate.
+2. Check the restored work against this phase's instructions and expected handoff content; finish only what is missing, in the order below.
+3. Read phax's three files through the ref.
+4. Formats in src/contracts/, then `pnpm gen:json-schemas`, the export, the door test and docs/formats.md.
+5. src/core/baseline/ (entries), then src/core/oxlint/ (report, directives, found, init), with their tests and phaxInit.test.ts.
+6. Adapters (stdin, git, listedFiles, comments, baselineFile) and the fixture-repository helper, with their tests.
+7. src/cli/oxlint.ts and oxlintText.ts, registered in main.ts, then the process tests.
+8. `pnpm gen:usage-spec`, then `pnpm gen:reference`.
 
 ### Excluded scope
 
@@ -196,7 +202,7 @@ In a fixture repository holding a tracked `.ts` file with diagnostics and direct
 
 ### Expected handoff content
 
-The exact exports of `src/core/oxlint/index.ts` and `src/core/baseline/index.ts` with their signatures. The `check-answer` shape as implemented. The refusal reasons and their messages. How the output contract, `verdicts`, `render` and `notes` are wired in `src/cli/oxlint.ts`. The helpers' signatures (`fixtureRepository.ts`, `runHoldline.ts`). Phax's linted extensions, rule spelling and filename normalisation as ported. Every point where phax's tests and the spec disagree, and what phax's tests made the port do, including whether `init` writes when a directive names no rule. Which phax test cases went into phaxInit.test.ts, by title. Every file created or edited beyond the planned lists, and every change to code the phase did not plan to touch, each with its reason.
+The files restored from `refs/attempts/oxlint-baseline`, and anything finished or changed after restoring, each with its reason. The exact exports of `src/core/oxlint/index.ts` and `src/core/baseline/index.ts` with their signatures. The `check-answer` shape as implemented. The refusal reasons and their messages. How the output contract, `verdicts`, `render` and `notes` are wired in `src/cli/oxlint.ts`. The helpers' signatures (`fixtureRepository.ts`, `runHoldline.ts`). Phax's linted extensions, rule spelling and filename normalisation as ported. Every point where phax's tests and the spec disagree, and what phax's tests made the port do, including whether `init` writes when a directive names no rule. Which phax test cases went into phaxInit.test.ts, by title. Every file created or edited beyond the planned lists, and every change to code the phase did not plan to touch, each with its reason.
 
 ### Commit subject
 
