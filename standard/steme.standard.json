@@ -10,14 +10,14 @@
         "imports": ["npm:effect"]
       },
       "core": {
-        "what": "The baseline, the comparison, prune and the counts: pure, one module per tool beside the shared baseline.",
+        "what": "What holdline decides, pure, cut into one module per tool beside the shared baseline: use cases, the ports they read through, and pure logic.",
         "imports": ["contracts", "npm:effect"],
         "modules": {
-          "exports": ["core.facade"]
+          "exports": ["core.facades"]
         }
       },
       "adapters": {
-        "what": "holdline's side effects: stdin, files, git and oxc-parser.",
+        "what": "holdline's side effects, each implementing a port of the core.",
         "imports": [
           "core",
           "contracts",
@@ -35,7 +35,7 @@
         "imports": ["npm:effect", "npm:commander", "node:fs", "node:path", "node:process"]
       },
       "cli": {
-        "what": "holdline's commands, declared on the command library, each wiring the adapters to the core.",
+        "what": "holdline's commands on the command library, the views that render their answers, and the program.",
         "imports": ["commands", "adapters", "core", "contracts", "npm:effect"]
       },
       "tests": {
@@ -66,24 +66,92 @@
       }
     },
     "concepts": {
-      "core.facade": {
-        "what": "What a module of the core lets the other modules import: its index.ts."
+      "core.facades": {
+        "what": "A module's facade, its index.ts: the use cases and the port types it exports to the command line and the adapters.",
+        "only": [
+          "core.commands",
+          "core.queries",
+          "core.readers",
+          "core.logic",
+          "contracts",
+          "npm:effect"
+        ]
       },
-      "core.internal": {
-        "what": "The rest of a module of the core, which only its own module reaches."
+      "core.commands": {
+        "what": "Use cases that decide a file to write: an Effect program over the readers, returning the answer and the write.",
+        "only": ["contracts", "core.facades", "core.logic", "core.readers", "npm:effect"]
       },
-      "core.tests": {
-        "what": "The core's tests and their helpers, beside the code they test; they read fixtures from disk and run the test runner.",
-        "imports": [
-          "npm:vitest",
-          "npm:fast-check",
+      "core.queries": {
+        "what": "Use cases that only answer: an Effect program over the readers.",
+        "only": ["contracts", "core.facades", "core.logic", "core.readers", "npm:effect"]
+      },
+      "core.readers": {
+        "what": "The ports that change nothing outside, as types and the inputs record the use cases call: stdin, the listed files, a file's comments, a baseline.",
+        "only": ["contracts", "core.facades", "core.logic", "npm:effect"]
+      },
+      "core.logic": {
+        "what": "Pure computation: the report, the directives, the found counts, the answer, the baseline's entries, comparison and pruning.",
+        "only": ["contracts", "core.facades", "core.logic", "npm:effect"]
+      },
+      "adapters.system": {
+        "what": "The machine: files, processes, git, stdin and stdout, the package's version.",
+        "only": [
+          "core.facades",
+          "core.readers",
+          "contracts",
+          "npm:effect",
           "node:fs",
           "node:path",
-          "node:os",
-          "node:url",
-          "node:util",
-          "node:crypto",
-          "node:child_process"
+          "node:process",
+          "node:child_process",
+          "node:url"
+        ]
+      },
+      "adapters.engines": {
+        "what": "The libraries driven in process: the parser that reads comments.",
+        "only": [
+          "core.facades",
+          "core.readers",
+          "contracts",
+          "npm:effect",
+          "npm:oxc-parser",
+          "node:fs",
+          "node:path",
+          "node:process"
+        ]
+      },
+      "cli.commands": {
+        "what": "One definition per command: its contracts, its exit, its run calling a facade with the inputs the composition gives it.",
+        "only": [
+          "core.facades",
+          "core.commands",
+          "core.queries",
+          "core.readers",
+          "commands",
+          "contracts",
+          "cli.contracts",
+          "cli.renderers",
+          "npm:effect"
+        ]
+      },
+      "cli.renderers": {
+        "what": "Pure views: an answer in, text out.",
+        "only": ["contracts", "cli.contracts", "core.facades", "core.logic"]
+      },
+      "cli.contracts": {
+        "what": "The shapes only the command line reads: the output contract and the verdicts.",
+        "only": ["contracts", "commands", "npm:effect"]
+      },
+      "cli.composition": {
+        "what": "The program and the wiring: the commands registered, the adapters chosen for each use case's readers, the process handed to the runner.",
+        "only": [
+          "cli.commands",
+          "adapters",
+          "commands",
+          "contracts",
+          "npm:effect",
+          "core.facades",
+          "core.readers"
         ]
       }
     }
