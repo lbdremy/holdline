@@ -20,7 +20,8 @@
     },
     "adapters": {
       "system": "src/adapters/system/**",
-      "engines": "src/adapters/engines/**"
+      "engines": "src/adapters/engines/**",
+      "tests": ["src/adapters/**/*.test.ts", "src/adapters/**/testing/**/*.ts"]
     },
     "cli": {
       "commands": "src/cli/**/*.command.ts",

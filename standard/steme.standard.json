@@ -153,6 +153,21 @@
           "core.facades",
           "core.readers"
         ]
+      },
+      "adapters.tests": {
+        "what": "The adapters' tests and their helpers, beside the adapters they test.",
+        "imports": [
+          "npm:vitest",
+          "npm:fast-check",
+          "node:fs",
+          "node:path",
+          "node:os",
+          "node:url",
+          "node:util",
+          "node:crypto",
+          "node:child_process",
+          "node:stream"
+        ]
       }
     }
   },
