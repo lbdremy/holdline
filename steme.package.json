@@ -12,9 +12,21 @@
   },
   "concepts": {
     "core": {
-      "facade": "src/core/*/index.ts",
-      "internal": "src/core/**",
-      "tests": ["src/core/**/*.test.ts", "src/core/**/testing/**/*.ts"]
+      "facades": "src/core/*/index.ts",
+      "commands": "src/core/**/*.command.ts",
+      "queries": "src/core/**/*.query.ts",
+      "readers": "src/core/**/*.reader.ts",
+      "logic": "src/core/**/*.logic.ts"
+    },
+    "adapters": {
+      "system": "src/adapters/system/**",
+      "engines": "src/adapters/engines/**"
+    },
+    "cli": {
+      "commands": "src/cli/**/*.command.ts",
+      "renderers": "src/cli/**/*.render.ts",
+      "contracts": "src/cli/**/*.contract.ts",
+      "composition": ["src/cli/main.ts", "src/cli/**/*.composition.ts"]
     }
   },
   "modules": {
