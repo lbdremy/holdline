@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { Effect } from "effect";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { baselineAt, gitFiles } from "./git.js";
+import { baselineAt, gitFiles } from "./system/git.js";
 import { fixtureRepository, git } from "./testing/fixtureRepository.js";
 import type { FixtureRepository } from "./testing/fixtureRepository.js";
 

@@ -1,7 +1,7 @@
 // The closed-stdout listener on a stand-in stream, which reports the errors stdout would.
 import { PassThrough } from "node:stream";
 import { describe, expect, test } from "vitest";
-import { endQuietlyOnClosedStdout } from "./stdout.js";
+import { endQuietlyOnClosedStdout } from "./system/stdout.js";
 
 const failure = (code: string): Error => Object.assign(new Error(`write ${code}`), { code });
 

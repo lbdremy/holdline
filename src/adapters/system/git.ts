@@ -6,8 +6,8 @@ import { spawnSync } from "node:child_process";
 import type { SpawnSyncReturns } from "node:child_process";
 import process from "node:process";
 import { Effect } from "effect";
-import { BASELINE_FILE } from "../core/oxlint/index.js";
-import type { BaselineAtBase, Listing } from "../core/oxlint/index.js";
+import { BASELINE_FILE } from "../../core/oxlint/index.js";
+import type { BaselineAtBase, Listing } from "../../core/oxlint/index.js";
 
 /** git's output may be long in a large repository. */
 const MAX_BUFFER = 256 * 1024 * 1024;

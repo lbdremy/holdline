@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { usageAsked } from "./usage.js";
+import { usageAsked } from "./usage.command.js";
 
 describe("usageAsked", () => {
   test.each([

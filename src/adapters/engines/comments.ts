@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { Effect } from "effect";
 import { parseSync } from "oxc-parser";
-import type { Comment, FileComments } from "../core/oxlint/index.js";
+import type { Comment, FileComments } from "../../core/oxlint/index.js";
 
 /** What a directive's comment holds, whichever tool's prefix it has. */
 const DIRECTIVE_MARK = "lint-disable";

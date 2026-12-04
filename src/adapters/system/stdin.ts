@@ -4,7 +4,7 @@
 // each with their own refusal and 2.
 import process from "node:process";
 import { Effect } from "effect";
-import type { Stdin } from "../core/oxlint/index.js";
+import type { Stdin } from "../../core/oxlint/index.js";
 
 /** The whole text of stdin, decoded as UTF-8. A stream that fails is a defect. */
 const readAll = (): Effect.Effect<string> =>

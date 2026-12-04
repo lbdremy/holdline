@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
 import { answerWith } from "../core/oxlint/answer.logic.js";
-import { verdicts } from "./verdicts.js";
+import { verdicts } from "./verdicts.contract.js";
 
 const CLEAN = {
   tool: "oxlint",
