@@ -32,6 +32,11 @@ Commit the file: `prune` starts from the committed one.
 `--type-aware` needs `oxlint-tsgolint` installed in your project. If you lint without type-aware rules, drop the flag,
 in every command alike.
 
+Pipe the same Oxlint command into `init`, `check` and `prune`, and never use `--quiet` or any other flag that leaves
+diagnostics out of the report. holdline counts what the report holds: a diagnostic left out counts as fixed, and
+`prune` drops its entry. With `--quiet`, Oxlint leaves the warnings out, so `prune` drops every entry for a warning,
+and the next run without `--quiet` fails on all of them.
+
 ## Check in CI, and before each commit
 
 ```sh
