@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612031848-oxlint-baseline.md
 completes-spec: true
 approved:
