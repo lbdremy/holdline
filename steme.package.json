@@ -8,12 +8,13 @@
     "commands": "src/commands/**",
     "cli": "src/cli/**",
     "tests": ["src/**/*.test.ts", "src/**/testing/**/*.ts"],
-    "tooling": ["*.ts", "*.json", ".github/**", "standard/**"]
+    "tooling": ["*.ts", "*.json", ".github/**", "standard/**", "json/**"]
   },
   "concepts": {
     "core": {
       "facade": "src/core/*/index.ts",
-      "internal": "src/core/**"
+      "internal": "src/core/**",
+      "tests": ["src/core/**/*.test.ts", "src/core/**/testing/**/*.ts"]
     }
   },
   "modules": {
