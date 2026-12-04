@@ -1,7 +1,7 @@
 // phax's `parseDirective`, for the tests: one comment's text read through `directivesOf`, the
 // directive without its file and line, or `undefined` when the comment is none.
-import { directivesOf } from "../directives.js";
-import type { Directive } from "../directives.js";
+import { directivesOf } from "../directives.logic.js";
+import type { Directive } from "../directives.logic.js";
 
 /** What one comment's text says as a directive; `undefined` when it is none. */
 export function parseDirective(

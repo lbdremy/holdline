@@ -2,9 +2,9 @@
 // count is brought down to it, and dropped when that is 0. An entry is never added or raised, and
 // every reason is kept. Ported from phax's `prune` (scripts/lintBaseline.ts at a5bbcf4). The counts
 // found may first be capped by another baseline, so that the result never goes past it either.
-import { compare } from "./compare.js";
-import { ordered, textOf } from "./entries.js";
-import type { Entry, Found } from "./entries.js";
+import { compare } from "./compare.logic.js";
+import { ordered, textOf } from "./entries.logic.js";
+import type { Entry, Found } from "./entries.logic.js";
 
 /** An entry the lowering changed: its count before, and the count found. */
 type Change<K extends string> = ReturnType<typeof compare<K>>["stale"][number];

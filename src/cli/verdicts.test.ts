@@ -2,7 +2,7 @@
 // verdicts every command picks its exit with.
 import { describe, expect, test } from "vitest";
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
-import { answerWith } from "../core/oxlint/answer.js";
+import { answerWith } from "../core/oxlint/answer.logic.js";
 import { verdicts } from "./verdicts.js";
 
 const CLEAN = {

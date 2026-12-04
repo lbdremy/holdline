@@ -14,10 +14,10 @@ import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
 import { compare, foundCounts, initialEntries, repeatedKeys } from "../baseline/index.js";
 import type { Entry } from "../baseline/index.js";
-import type { Directive } from "./directives.js";
-import { occurrencesOf, rulelessOf } from "./found.js";
-import type { OxlintKind } from "./found.js";
-import type { Diagnostic } from "./report.js";
+import type { Directive } from "./directives.logic.js";
+import { occurrencesOf, rulelessOf } from "./found.logic.js";
+import type { OxlintKind } from "./found.logic.js";
+import type { Diagnostic } from "./report.logic.js";
 
 const DEBT = "debt";
 

@@ -4,9 +4,9 @@
 // commas, and may give its reason after ` -- `; an `-enable` turns nothing off and is none. A rule
 // written `eslint/<rule>` is read as `<rule>`.
 
-/** A comment of a file, as the parser gives it: its text without `//` or `/* *\/`, and the line it
- *  starts on, from 1. */
-export interface Comment {
+/** A comment as the directives are read from it: its text without `//` or `/* *\/`, and the line
+ *  it starts on, from 1. */
+interface CommentText {
   readonly value: string;
   readonly line: number;
 }
@@ -55,7 +55,7 @@ function parseDirective(value: string): Parsed | undefined {
 }
 
 /** The directives among `file`'s comments, in their order. */
-export function directivesOf(file: string, comments: readonly Comment[]): readonly Directive[] {
+export function directivesOf(file: string, comments: readonly CommentText[]): readonly Directive[] {
   return comments.flatMap(({ value, line }) => {
     const parsed = parseDirective(value);
     return parsed === undefined ? [] : [{ file, line, ...parsed }];

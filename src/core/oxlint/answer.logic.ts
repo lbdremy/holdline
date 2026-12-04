@@ -1,9 +1,5 @@
-// What an Oxlint command answers: one `check-answer` body for every outcome, a refusal included,
-// and the baseline text to write, when there is one.
+// What an Oxlint command answers: one `check-answer` body for every outcome, a refusal included.
 import type { CheckAnswer, RefusalReasonName } from "../../contracts/checkAnswer.js";
-
-/** The file the Oxlint commands hold, in the directory Oxlint ran in. */
-export const BASELINE_FILE = "oxlint-baseline.json";
 
 /** The Oxlint command a run answers for. */
 export type OxlintCommand = CheckAnswer["command"];
@@ -12,12 +8,6 @@ export type OxlintCommand = CheckAnswer["command"];
 export interface Refusal {
   readonly reason: RefusalReasonName;
   readonly message: string;
-}
-
-/** What a use case decides: the answer, and the baseline's text to write (`null`: write nothing). */
-export interface Decision {
-  readonly answer: CheckAnswer;
-  readonly write: string | null;
 }
 
 /** The answer of a run, `ok` derived here and nowhere else: not refused, and nothing past, stale,
@@ -31,7 +21,10 @@ export function answerWith(body: Omit<CheckAnswer, "ok">): CheckAnswer {
 }
 
 /** The decision of a refused run: the refusal, no failure listed, nothing written. */
-export function refused(command: OxlintCommand, refusal: Refusal): Decision {
+export function refused(
+  command: OxlintCommand,
+  refusal: Refusal,
+): { readonly answer: CheckAnswer; readonly write: null } {
   return {
     answer: answerWith({
       tool: "oxlint",

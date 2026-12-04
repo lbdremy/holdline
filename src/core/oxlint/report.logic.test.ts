@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { readReport } from "./report.js";
-import type { Stdin } from "./report.js";
+import { readReport } from "./report.logic.js";
+import type { Stdin } from "./code.reader.js";
 
 const text = (piped: string): Stdin => ({ kind: "text", text: piped });
 
