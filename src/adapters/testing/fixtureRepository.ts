@@ -1,0 +1,62 @@
+// A git repository in a temporary folder, for the tests that list, read and write files the way
+// holdline does in a project: its files written by path, committed under a fixed identity, and the
+// folder removed afterwards. No test writes inside holdline's own repository.
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+/** git's options for a commit made by the tests, whatever the machine's configuration says. */
+const IDENTITY = [
+  "-c",
+  "user.name=holdline",
+  "-c",
+  "user.email=holdline@example.invalid",
+  "-c",
+  "commit.gpgsign=false",
+];
+
+/** A fixture repository: its folder, and what the tests do in it. */
+export interface FixtureRepository {
+  readonly dir: string;
+  /** Writes each file, by its path from the folder, its folders created. */
+  readonly write: (files: Readonly<Record<string, string>>) => void;
+  /** Stages every file and commits. */
+  readonly commit: (message?: string) => void;
+  /** The text of a file, by its path from the folder. */
+  readonly read: (file: string) => string;
+  /** Removes the folder. */
+  readonly remove: () => void;
+}
+
+/** Runs git in `cwd` with `args`; a git that fails throws with what it wrote. */
+export function git(cwd: string, args: readonly string[]): string {
+  const { status, stdout, stderr } = spawnSync("git", args, { cwd, encoding: "utf8" });
+  if (status !== 0) {
+    throw new Error(`git ${args.join(" ")} ended with ${String(status)}: ${stderr}`);
+  }
+  return stdout;
+}
+
+/** A new repository in a temporary folder, on the branch `main`, with no commit. */
+export function fixtureRepository(): FixtureRepository {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-repository-")));
+  git(dir, ["init", "--quiet", "--initial-branch=main"]);
+  return {
+    dir,
+    write: (files): void => {
+      for (const [file, text] of Object.entries(files)) {
+        mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+        writeFileSync(path.join(dir, file), text);
+      }
+    },
+    commit: (message = "fixture"): void => {
+      git(dir, ["add", "--all"]);
+      git(dir, [...IDENTITY, "commit", "--quiet", "--allow-empty", "--message", message]);
+    },
+    read: (file): string => readFileSync(path.join(dir, file), "utf8"),
+    remove: (): void => {
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
