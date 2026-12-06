@@ -23,6 +23,7 @@
           "contracts",
           "npm:effect",
           "npm:oxc-parser",
+          "npm:jsonc-parser",
           "node:fs",
           "node:path",
           "node:process",
@@ -108,13 +109,14 @@
         ]
       },
       "adapters.engines": {
-        "what": "The libraries driven in process: the parser that reads comments.",
+        "what": "The libraries driven in process: the parser that reads comments, and the editor of JSON with comments.",
         "only": [
           "core.facades",
           "core.readers",
           "contracts",
           "npm:effect",
           "npm:oxc-parser",
+          "npm:jsonc-parser",
           "node:fs",
           "node:path",
           "node:process"
