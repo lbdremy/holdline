@@ -25,12 +25,20 @@ type Read = Exclude<NamedConfig, { readonly kind: "missing" }>;
 
 const unreadable = (message: string): Read => ({ kind: "unreadable", message });
 
+/** The byte-order mark a file may start with, which TypeScript reads past and jsonc-parser does
+ *  not. */
+const BOM = "\uFEFF";
+
+/** `text` without the byte-order mark it starts with, if it does. */
+const withoutBom = (text: string): string => (text.startsWith(BOM) ? text.slice(BOM.length) : text);
+
 /** The `compilerOptions` of a configuration's `text` (an empty object when it has none), or why it
  *  cannot be read: the first parse error and its offset, a root that is not an object, or
- *  `compilerOptions` that is not one. */
+ *  `compilerOptions` that is not one. A byte-order mark the text starts with is read past, as
+ *  TypeScript does; an offset counts from after it. */
 export function compilerOptionsOf(text: string): Read {
   const errors: ParseError[] = [];
-  const root: unknown = parse(text, errors, {
+  const root: unknown = parse(withoutBom(text), errors, {
     allowTrailingComma: true,
     disallowComments: false,
     allowEmptyContent: false,
@@ -199,12 +207,15 @@ function additionEdits(text: string, root: Tree, additions: readonly Addition[])
  *  property, when the root has none. Every byte of `text` stays, in order: the edit only inserts.
  *  A trailing comma the file has stays, and the added options end with one too; a comment on the
  *  last property's line stays on that line. The indentation and the line ending are the file's.
- *  Text that is not a configuration is returned as it is. */
+ *  A byte-order mark the text starts with stays its first character. Text that is not a
+ *  configuration is returned as it is. */
 export function addCompilerOptions(text: string, additions: readonly Addition[]): string {
+  const body = withoutBom(text);
+  const mark = text.slice(0, text.length - body.length);
   const errors: ParseError[] = [];
-  const root = parseTree(text, errors, { allowTrailingComma: true, disallowComments: false });
+  const root = parseTree(body, errors, { allowTrailingComma: true, disallowComments: false });
   if (additions.length === 0 || errors.length > 0 || root?.type !== "object") {
     return text;
   }
-  return applyEdits(text, [...additionEdits(text, root, additions)]);
+  return `${mark}${applyEdits(body, [...additionEdits(body, root, additions)])}`;
 }
