@@ -2,7 +2,7 @@
 // directory, chosen here and handed to the commands of src/cli/tsconfig.command.ts. The named
 // configuration joins two adapters: its text from the file, its options from jsonc-parser.
 import { Effect } from "effect";
-import { compilerOptionsOf } from "../adapters/engines/jsonc.js";
+import { addCompilerOptions, compilerOptionsOf } from "../adapters/engines/jsonc.js";
 import { readBaseline, writeBaseline } from "../adapters/system/baselineFile.js";
 import { readConfigFile, writeConfigFile } from "../adapters/system/configFile.js";
 import { installedTypescript } from "../adapters/system/installedTypescript.js";
@@ -30,9 +30,18 @@ const checkFor: TsconfigInputs["check"] = ({ project, typescript }) => ({
   baselineText: () => readBaseline(BASELINE_FILE),
 });
 
+/** `init`'s inputs for a call: `check`'s, the named configuration's text (empty if it vanished
+ *  since it was read) and the edit of a configuration's text. */
+const initFor: TsconfigInputs["init"] = (call) => ({
+  ...checkFor(call),
+  configText: () => Effect.map(readConfigFile(call.project), (text) => text ?? ""),
+  addOptions: addCompilerOptions,
+});
+
 /** The `tsconfig` group, each use case reading through the adapters of the working directory. */
 export const tsconfig: Group<never, unknown> = tsconfigGroup({
   check: checkFor,
+  init: initFor,
   writeFile: (file, text) =>
     file === BASELINE_FILE ? writeBaseline(file, text) : writeConfigFile(file, text),
 });

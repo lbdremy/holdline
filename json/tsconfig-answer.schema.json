@@ -38,7 +38,8 @@
             "no-baseline",
             "baseline-unreadable",
             "duplicate-entries",
-            "not-listed"
+            "not-listed",
+            "already-listed"
           ]
         },
         "message": {
@@ -127,6 +128,38 @@
         }
       },
       "required": ["entries", "debt"],
+      "additionalProperties": false
+    },
+    "written": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "accepted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "debt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["file", "added", "accepted", "entries", "debt"],
       "additionalProperties": false
     }
   },

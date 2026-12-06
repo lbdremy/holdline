@@ -86,6 +86,42 @@ describe("the defaults the table gives TypeScript 7.0.2", () => {
   });
 });
 
+describe("init on the spec's commented configuration, piped from the installed tsc", () => {
+  const SPEC = [
+    "{",
+    "  // The project's options.",
+    '  "compilerOptions": {',
+    '    "strict": true,',
+    '    "skipLibCheck": true, // a dependency\'s types fail',
+    '    "declaration": true,',
+    "  },",
+    "}",
+    "",
+  ].join("\n");
+
+  test("adds the options of the set, then check passes on the installed tsc's output of the result", () => {
+    const project = tsconfigProject({
+      files: { "tsconfig.json": SPEC, "src/index.ts": "export const one = 1;\n" },
+      typescript: "7.0.2",
+      baseline: null,
+    });
+    try {
+      const shown = (): string => tsc(project.dir, ["--showConfig", "-p", "tsconfig.json"]);
+      expect(project.holdline(["init"], shown())).toMatchObject({ code: 0, stderr: "" });
+      const edited = readFileSync(path.join(project.dir, "tsconfig.json"), "utf8");
+      expect(edited.startsWith(SPEC.slice(0, SPEC.indexOf("  },")))).toBe(true);
+      expect(edited).toContain('    "isolatedDeclarations": true,\n  },\n}\n');
+      expect(project.holdline(["check"], shown())).toStrictEqual({
+        code: 0,
+        stdout: "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (1 exception, 1 debt)\n",
+        stderr: "",
+      });
+    } finally {
+      project.remove();
+    }
+  });
+});
+
 describe("a configuration weakened beneath the strictest one, piped from the installed tsc", () => {
   test("fails under its own name, while the one it extends passes", () => {
     const { files } = tsconfigProjects.weakenedBeneath;

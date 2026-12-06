@@ -43,6 +43,48 @@ export function looserOptions(flags: Flags, version: Version): readonly Looser[]
   });
 }
 
+/** An option `init` writes into the configuration, at its strictest value. */
+export interface Addition {
+  readonly option: string;
+  readonly value: boolean;
+}
+
+/** What `init` does for a resolved configuration: the options it adds, in the set's order, and the
+ *  options the configuration sets looser, which the baseline accepts as `debt`. */
+export interface InitPlan {
+  readonly added: readonly Addition[];
+  readonly accepted: readonly string[];
+}
+
+/** Whether the configuration sets `row`'s option: itself, or for a member of the `strict` family,
+ *  `strict`. */
+const isSet = (row: Row, flags: Flags): boolean =>
+  flags.has(row.option) || (row.family && flags.has("strict"));
+
+/** The options `init` adds and accepts (spec §5.18, §5.19) for `flags` at TypeScript `version`.
+ *  Every option of the set looser and not set is added at its strictest, `strict: true` standing in
+ *  for the family's members when the configuration sets no `strict`, at the first member's place.
+ *  Every option it sets looser is accepted, a family member counting as set when `strict` is. */
+export function initPlan(flags: Flags, version: Version): InitPlan {
+  const looser = setFor(version, emitsDeclarations(flags)).filter(
+    (row) => effectiveValue(row, flags, version) !== row.strictest,
+  );
+  const added: Addition[] = [];
+  let strictAdded = false;
+  for (const row of looser.filter((item) => !isSet(item, flags))) {
+    if (!row.family) {
+      added.push({ option: row.option, value: row.strictest });
+    } else if (!strictAdded) {
+      added.push({ option: "strict", value: true });
+      strictAdded = true;
+    }
+  }
+  return {
+    added,
+    accepted: looser.filter((row) => isSet(row, flags)).map(({ option }) => option),
+  };
+}
+
 /** What a resolved configuration holds for `option` when it does not print it, as the pipe guard
  *  compares it: the effective value, with the newest set's defaults, for an option of the set or
  *  `strict`, and `false` for any other. The guard runs before the version is known, and only a pipe

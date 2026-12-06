@@ -95,3 +95,22 @@ Reads the configuration `tsc --showConfig -p <config>` prints on stdin and holds
 ```
 tsc --showConfig -p tsconfig.json | holdline tsconfig check
 ```
+
+## `holdline tsconfig init`
+
+- **Usage:** `holdline tsconfig init [FLAGS]`
+
+Reads the configuration `tsc --showConfig -p <config>` prints on stdin. Adds to the configuration `--project` names every option of the strictest set of the running TypeScript (`--typescript`, or the installed package) that it does not set and that is looser, at its strictest, writing `strict: true` instead of the `strict` family's members when it sets no `strict`; every other byte of the file stays, comments and trailing commas included. Then lists the configuration in tsconfig-baseline.json, creating it when there is none, with one entry and the reason `debt` for every option the configuration sets looser, beside the other configurations' entries. Exits 0 once written; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the baseline cannot be read, or the baseline already lists the configuration (lower it with `holdline tsconfig prune`), and nothing is written then.
+
+### Flags
+- **`--project <path>`** — The configuration piped in, by its path from this folder; it keys tsconfig-baseline.json's entries
+
+  **Default:** `tsconfig.json`
+- **`--typescript <version>`** — The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above
+- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+
+### Examples
+
+```
+tsc --showConfig -p tsconfig.json | holdline tsconfig init
+```

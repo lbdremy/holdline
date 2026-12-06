@@ -64,12 +64,30 @@ function passedLines(answer: TsconfigAnswer): readonly string[] {
   ];
 }
 
+/** The lines of an `init` that wrote: what it added to the configuration, the baseline it wrote
+ *  with each option it accepts as debt, and what the person does next when something was added. */
+function writtenLines(answer: TsconfigAnswer): readonly string[] {
+  const { written, config } = answer;
+  if (written === undefined) {
+    return [];
+  }
+  const { file, added, accepted, entries } = written;
+  const did = added.length === 0 ? "nothing to add" : `added ${added.join(", ")}`;
+  const reasons = entries === 0 ? "" : ", each with the reason `debt`";
+  return [
+    `✓ ${config}: ${did} (${typescriptText(answer)})`,
+    `✓ wrote ${file}: ${config} with ${counted(entries, "exception", "exceptions")}${reasons}`,
+    ...accepted.map((option) => `  ${option}`),
+    ...(added.length === 0 ? [] : ["  Run `tsc` and fix what the added options reveal."]),
+  ];
+}
+
 /** The answer's lines on stdout; none for a refused run. */
 export function renderTsconfigAnswer(answer: TsconfigAnswer): string {
   if (answer.refused !== undefined) {
     return "";
   }
-  return [...passedLines(answer), ...failureLines(answer)].join("\n");
+  return [...passedLines(answer), ...writtenLines(answer), ...failureLines(answer)].join("\n");
 }
 
 /** The refusal's sentence on stderr; nothing for a run that was not refused. */
