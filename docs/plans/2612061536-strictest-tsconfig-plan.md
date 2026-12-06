@@ -45,7 +45,7 @@ The three generators are already granted in `security.agentCommands`, and the ga
 - **What `prune` writes (§5.23, §5.24).** It starts from the baseline committed at the base (`HEAD` by default). It keeps only the configurations and entries that the baseline committed at `HEAD` also has, with the base's reasons, and drops the checked configuration's stale entries. The checked configuration must be listed at both commits, or `prune` exits 2 naming `holdline tsconfig init`. `--base` reaches git only as `git rev-parse --verify --quiet --end-of-options <ref>^{commit}`, then `git show <sha>:./tsconfig-baseline.json`, as `holdline oxlint prune` does.
 - **Configuration names.** `--project` defaults to `tsconfig.json`. It is normalised as a POSIX path (`./tsconfig.test.json` becomes `tsconfig.test.json`, `\` becomes `/`), and the normalised name keys the baseline's `configs` and entries.
 
-## Open questions
+## Arbitrated questions
 
 ### q-answer — Is the `--json` answer of `holdline tsconfig` a member of `check-answer` (`tool: "tsconfig"`, as the spec's indicative example shows), or a written format of its own, `tsconfig-answer`?
 
@@ -53,6 +53,13 @@ The three generators are already granted in `security.agentCommands`, and the ga
 - union — `check-answer` becomes a union discriminated by `tool`: the Oxlint member as it is, and a `tsconfig` member with the fields above. — abandons: a written format whose shape is an object with named properties: `writtenJsonSchema` (`src/contracts/jsonSchema.ts`) learns a root that is a union of objects, `check-answer`'s JSON Schema becomes an `anyOf`, and the Oxlint answer type, output contract and renderer are narrowed to their member, all inside phase-01, the largest phase
 
 Recommendation: own-format — The spec leaves the answer's format open (§10). The two answers share no list: Oxlint's `stale` holds counts per file, rule and kind; the configuration's holds options and reasons. A union saves a format name, but changes the written-format mechanism and every Oxlint answer type in the phase that already carries the most. A format of its own changes nothing that exists, and costs a reader one more entry in `formats`. If union is decided, phase-01 does the union instead: `src/contracts/tsconfigAnswer.ts` is not created, `json/tsconfig-answer.schema.json` is not generated, `src/contracts/checkAnswer.ts` and `src/contracts/jsonSchema.ts` are edited, and the door lists the two new formats only.
+
+Decision: own-format — by operator (Rémy Loubradou), 2026-12-06
+Why: The spec leaves the answer's format open (§10). The two answers share no list: Oxlint's `stale` holds counts per file, rule and kind; the configuration's holds options and reasons. A union saves a format name, but changes the written-format mechanism and every Oxlint answer type in the phase that already carries the most. A format of its own changes nothing that exists, and costs a reader one more entry in `formats`. If union is decided, phase-01 does the union instead: `src/contracts/tsconfigAnswer.ts` is not created, `json/tsconfig-answer.schema.json` is not generated, `src/contracts/checkAnswer.ts` and `src/contracts/jsonSchema.ts` are edited, and the door lists the two new formats only. Advocate: The strongest case for union: one answer format serves every tool, as the spec's indicative `--json` example shows, so a reader of holdline's answers learns one format and the door lists no extra entry. Principles: C1, C5, P8. Reversibility: cheap. Revised: none. Phase: phase-01.
+
+## Decision log
+
+- 2026-12-06 q-answer decided own-format — operator (Rémy Loubradou)
 
 ---
 
