@@ -3,18 +3,13 @@
 // comments, so that nothing is listed or parsed after a refusal.
 import { Effect } from "effect";
 import { foundCounts } from "../baseline/index.js";
-import type { Found } from "../baseline/index.js";
+import type { Found, Stdin } from "../baseline/index.js";
 import type { OxlintCommand, Refusal } from "./answer.logic.js";
 import { directivesOf } from "./directives.logic.js";
 import { fileCountRefusal, occurrencesOf, rulelessOf } from "./found.logic.js";
 import type { OxlintKind, Ruleless } from "./found.logic.js";
 import { readReport } from "./report.logic.js";
 import type { Report } from "./report.logic.js";
-
-/** What stdin holds: a terminal, never read, or the text piped in. */
-export type Stdin =
-  | { readonly kind: "terminal" }
-  | { readonly kind: "text"; readonly text: string };
 
 /** A comment of a file, as the parser gives it: its text without `//` or `/* *\/`, and the line it
  *  starts on, from 1. */

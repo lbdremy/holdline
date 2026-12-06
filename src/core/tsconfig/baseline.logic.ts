@@ -1,0 +1,130 @@
+// tsconfig-baseline.json as the commands read it: refused when its text cannot be read or holds two
+// entries for a configuration and option; then, for the checked configuration, whether it is
+// listed, its entries, the ones no longer needed, the ones without a reason, and the size an answer
+// reports. An entry is keyed by configuration and option and has no count, so its comparison is
+// its own, not the shared counted one.
+import { holdline } from "../../contracts/holdline.js";
+import { DEBT, isUnreasoned } from "../baseline/index.js";
+import type { Refusal } from "./answer.logic.js";
+import type { Looser } from "./effective.logic.js";
+import type { Row } from "./strictest.logic.js";
+
+/** An accepted exception: a configuration, an option and why it stays looser. */
+export interface TsconfigEntry {
+  readonly config: string;
+  readonly option: string;
+  readonly reason: string;
+}
+
+/** A baseline as read: the configurations listed, and the entries, ordered. */
+export interface TsconfigBaseline {
+  readonly configs: readonly string[];
+  readonly entries: readonly TsconfigEntry[];
+}
+
+/** The baseline, or why a command cannot start from it. */
+type BaselineRead =
+  | { readonly ok: true; readonly baseline: TsconfigBaseline }
+  | { readonly ok: false; readonly refusal: Refusal };
+
+const refuse = (reason: Refusal["reason"], message: string): BaselineRead => ({
+  ok: false,
+  refusal: { reason, message },
+});
+
+/** Which of two entries comes first: by configuration, then option, as plain strings. */
+function byKey(a: TsconfigEntry, b: TsconfigEntry): number {
+  if (a.config !== b.config) {
+    return a.config < b.config ? -1 : 1;
+  }
+  if (a.option !== b.option) {
+    return a.option < b.option ? -1 : 1;
+  }
+  return 0;
+}
+
+/** `entries` ordered by configuration, then option. */
+const orderedEntries = (entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] =>
+  entries.toSorted(byKey);
+
+/** The configurations and options more than one entry names, each once, ordered. */
+function repeated(entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] {
+  const met = new Set<string>();
+  const twice = new Map<string, TsconfigEntry>();
+  for (const item of entries) {
+    const key = `${item.config}\u0000${item.option}`;
+    if (met.has(key)) {
+      twice.set(key, item);
+    }
+    met.add(key);
+  }
+  return orderedEntries([...twice.values()]);
+}
+
+/** Reads a baseline's text, refusing one that cannot be read or that holds two entries for a
+ *  configuration and option; `named` is how the refusal names it. */
+export function readBaseline(text: string, named: string): BaselineRead {
+  const read = holdline.parse["tsconfig-baseline"](text);
+  if (!read.ok) {
+    const { failure } = read;
+    const at = failure.kind === "invalid" && failure.path !== "" ? ` at ${failure.path}` : "";
+    return refuse(
+      "baseline-unreadable",
+      `${named} cannot be read (${failure.kind}${at}): ${failure.message}`,
+    );
+  }
+  const { configs, entries } = read.value;
+  const twice = repeated(entries);
+  if (twice.length > 0) {
+    const keys = twice.map(({ config, option }) => `${config} ${option}`).join(", ");
+    return refuse(
+      "duplicate-entries",
+      `${named} holds more than one entry for ${keys}: keep one entry per configuration and option.`,
+    );
+  }
+  return { ok: true, baseline: { configs, entries: orderedEntries(entries) } };
+}
+
+/** Whether `config` is listed: `holdline tsconfig init` ran for it. */
+export const isListed = (baseline: TsconfigBaseline, config: string): boolean =>
+  baseline.configs.includes(config);
+
+/** The entries of `config`, ordered by option. */
+export const entriesFor = (baseline: TsconfigBaseline, config: string): readonly TsconfigEntry[] =>
+  baseline.entries.filter((item) => item.config === config);
+
+/** The looser options no entry accepts. */
+export function unaccepted(
+  looser: readonly Looser[],
+  entries: readonly TsconfigEntry[],
+): readonly Looser[] {
+  const accepted = new Set(entries.map(({ option }) => option));
+  return looser.filter(({ option }) => !accepted.has(option));
+}
+
+/** The entries no longer needed: their option is not in `set`, or is not looser. */
+export function staleEntries(
+  entries: readonly TsconfigEntry[],
+  looser: readonly Looser[],
+  set: readonly Row[],
+): readonly { readonly option: string; readonly reason: string }[] {
+  const asked = new Set(set.map(({ option }) => option));
+  const needed = new Set(looser.map(({ option }) => option));
+  return entries
+    .filter(({ option }) => !asked.has(option) || !needed.has(option))
+    .map(({ option, reason }) => ({ option, reason }));
+}
+
+/** The entries whose reason is empty or only whitespace. */
+export const unreasonedEntries = (
+  entries: readonly TsconfigEntry[],
+): readonly { readonly option: string }[] =>
+  entries.filter(({ reason }) => isUnreasoned(reason)).map(({ option }) => ({ option }));
+
+/** What an answer says of a configuration's entries: how many, and how many carry `debt`. */
+export const sizeOf = (
+  entries: readonly TsconfigEntry[],
+): { readonly entries: number; readonly debt: number } => ({
+  entries: entries.length,
+  debt: entries.filter(({ reason }) => reason === DEBT).length,
+});

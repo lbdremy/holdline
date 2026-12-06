@@ -89,7 +89,7 @@ describe("gitFiles", () => {
 describe("baselineAt", () => {
   const BASELINE = "oxlint-baseline.json";
   const at = (ref: string, folder = "."): unknown =>
-    Effect.runSync(baselineAt(ref, path.join(repository.dir, folder)));
+    Effect.runSync(baselineAt(ref, BASELINE, path.join(repository.dir, folder)));
 
   test("reads the file as the commit holds it, never the working copy", () => {
     repository.write({ [BASELINE]: "first\n" });

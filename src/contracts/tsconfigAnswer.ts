@@ -1,0 +1,76 @@
+// The format `tsconfig-answer`, at its current stamp 0.1.0: what `holdline tsconfig check`, `prune`
+// and `init` answer under `--json`, refusals included, for one configuration. Every failure the run
+// found is listed under its own key, so one answer names them all. Before the first release the
+// shape may change in place.
+import { Schema } from "effect";
+import type { WrittenDefinition } from "./format.js";
+
+/** Why a run gave no verdict on the configuration: each refusal exits 2 and writes nothing. */
+const TsconfigRefusalReason = Schema.Literals([
+  "stdin-terminal",
+  "stdin-empty",
+  "not-json",
+  "not-resolved-config",
+  "resolved-invalid",
+  "config-missing",
+  "config-unreadable",
+  "pipe-mismatch",
+  "typescript-unknown",
+  "typescript-unreadable",
+  "no-baseline",
+  "baseline-unreadable",
+  "duplicate-entries",
+  "not-listed",
+]);
+
+const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+const TsconfigAnswerShape = Schema.Struct({
+  tool: Schema.Literal("tsconfig"),
+  command: Schema.Literals(["check", "prune", "init"]),
+  /** True exactly when the run exits 0. */
+  ok: Schema.Boolean,
+  refused: Schema.optionalKey(
+    Schema.Struct({ reason: TsconfigRefusalReason, message: Schema.String }),
+  ),
+  /** The configuration checked, by its path from the project's root, with `/` between folders. */
+  config: Schema.String,
+  /** The running TypeScript's version. */
+  typescript: Schema.optionalKey(Schema.String),
+  /** The release of the newest set holdline ships, when the running TypeScript is newer. */
+  newestSet: Schema.optionalKey(Schema.String),
+  /** Options looser than the strictest without an entry: the effective value (`null`: not set and
+   *  no boolean default) and the strictest. */
+  looser: Schema.Array(
+    Schema.Struct({
+      option: Schema.String,
+      value: Schema.NullOr(Schema.Boolean),
+      strictest: Schema.Boolean,
+    }),
+  ),
+  /** Entries no longer needed, with their reasons. */
+  stale: Schema.Array(Schema.Struct({ option: Schema.String, reason: Schema.String })),
+  /** Entries whose reason is empty or only whitespace. */
+  unreasoned: Schema.Array(Schema.Struct({ option: Schema.String })),
+  /** The checked configuration's entries, and how many of them carry `debt`. */
+  baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
+});
+
+/** A `tsconfig-answer`'s body: every key but `$schema`. */
+export type TsconfigAnswer = typeof TsconfigAnswerShape.Type;
+
+/** A refusal's reason. */
+export type TsconfigRefusalReasonName = typeof TsconfigRefusalReason.Type;
+
+/** The definition `holdline.ts` registers. */
+export const tsconfigAnswer: WrittenDefinition<
+  "tsconfig-answer",
+  typeof TsconfigAnswerShape,
+  never
+> = {
+  name: "tsconfig-answer",
+  stamp: "0.1.0",
+  shape: TsconfigAnswerShape,
+  comment: null,
+  frozen: [],
+};

@@ -2,8 +2,8 @@
 // severity, under kind `diagnostic`, and every directive once per rule it names, under `line` or
 // `file`, all per file, rule and kind and never by line. A directive that names no rule is counted
 // under none: it is listed on its own. The listed files must be the files Oxlint linted.
+import { counted } from "../baseline/index.js";
 import type { Occurrence } from "../baseline/index.js";
-import { counted } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
 import type { Directive } from "./directives.logic.js";
 import type { Diagnostic } from "./report.logic.js";

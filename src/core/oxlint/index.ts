@@ -1,11 +1,12 @@
 // The Oxlint module of the core, its facade: one use case per command, each a function from the
-// inputs it gathers to `{ answer, write }`, and the ports its adapters implement.
-export { counted } from "./answer.logic.js";
+// inputs it gathers to `{ answer, write }`, and the ports its adapters implement. The ports every
+// tool shares (`Stdin`, `BaselineAtBase`) and the answer's words (`counted`) are the shared
+// baseline's, exported by src/core/baseline/index.ts.
 export { BASELINE_FILE } from "./baseline.reader.js";
-export type { BaselineAtBase, Decision } from "./baseline.reader.js";
+export type { Decision } from "./baseline.reader.js";
 export { check } from "./check.query.js";
 export type { CheckInputs } from "./check.query.js";
-export type { CodeInputs, Comment, FileComments, Listing, Stdin } from "./code.reader.js";
+export type { CodeInputs, Comment, FileComments, Listing } from "./code.reader.js";
 export { init } from "./init.command.js";
 export type { InitInputs } from "./init.command.js";
 export { prune } from "./prune.command.js";

@@ -70,3 +70,28 @@ Reads Oxlint's JSON report on stdin and writes oxlint-baseline.json: one entry p
 ```
 { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint init
 ```
+
+## `holdline tsconfig`
+
+- **Usage:** `holdline tsconfig [SUBCOMMAND]`
+
+Holds the TypeScript compiler options against the strictest set and tsconfig-baseline.json
+
+## `holdline tsconfig check`
+
+- **Usage:** `holdline tsconfig check [FLAGS]`
+
+Reads the configuration `tsc --showConfig -p <config>` prints on stdin and holds it against the strictest set of compiler options of the running TypeScript (`--typescript`, or the installed package) and the entries tsconfig-baseline.json accepts for that configuration: every option looser than the strictest without an entry, every entry no longer needed (removed by `holdline tsconfig prune`) and every entry without a reason. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, or the baseline is missing, cannot be read or does not list the configuration. Never writes a file.
+
+### Flags
+- **`--project <path>`** — The configuration piped in, by its path from this folder; it keys tsconfig-baseline.json's entries
+
+  **Default:** `tsconfig.json`
+- **`--typescript <version>`** — The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above
+- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+
+### Examples
+
+```
+tsc --showConfig -p tsconfig.json | holdline tsconfig check
+```

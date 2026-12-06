@@ -4,7 +4,8 @@ import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
 import { prune } from "./index.js";
-import type { BaselineAtBase, Decision, Stdin } from "./index.js";
+import type { BaselineAtBase, Stdin } from "../baseline/index.js";
+import type { Decision } from "./index.js";
 
 type Entry = Parameters<typeof holdline.write<"oxlint-baseline">>[1]["entries"][number];
 

@@ -5,7 +5,8 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
 import { check } from "./index.js";
-import type { Decision, FileComments, Stdin } from "./index.js";
+import type { Stdin } from "../baseline/index.js";
+import type { Decision, FileComments } from "./index.js";
 
 type CheckInputs = Parameters<typeof check>[0];
 type Entry = Parameters<typeof holdline.write<"oxlint-baseline">>[1]["entries"][number];

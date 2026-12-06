@@ -1,0 +1,133 @@
+// What the process tests of the tsconfig commands share: a fixture project in a temporary folder
+// (its configurations, a stand-in for the installed `typescript` package, a baseline) and the bytes
+// it holds, a configuration at its strictest, a resolved configuration as `tsc --showConfig` prints
+// it or as tsc 7.0.2 printed it, a baseline as holdline writes it, and the answer a `--json` run
+// printed.
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fixtureRepository } from "../../adapters/testing/fixtureRepository.js";
+import type { FixtureRepository } from "../../adapters/testing/fixtureRepository.js";
+import { holdline } from "../../contracts/holdline.js";
+import type { RecordedName } from "../../contracts/testing/tsconfigProjects.js";
+import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
+import { STRICTEST_SET } from "../../core/tsconfig/strictest.logic.js";
+import { runHoldline } from "./runHoldline.js";
+import type { Ran } from "./runHoldline.js";
+
+/** The baseline the tsconfig commands hold. */
+const BASELINE = "tsconfig-baseline.json";
+
+const RECORDED = path.join(import.meta.dirname, "../../contracts/testing/tsconfigResolved/7.0.2");
+
+/** `strict: true` and every other option of the set at its strictest, emitting declarations. */
+export const STRICTEST: Readonly<Record<string, boolean>> = {
+  strict: true,
+  ...Object.fromEntries(
+    STRICTEST_SET.filter(({ family }) => !family).map(({ option, strictest }) => [
+      option,
+      strictest,
+    ]),
+  ),
+  declaration: true,
+};
+
+/** What tsc 7.0.2 printed for the recorded project `name`. */
+export const recordedResolved = (name: RecordedName): string =>
+  readFileSync(path.join(RECORDED, `${name}.json`), "utf8");
+
+/** The bytes of the project's tsconfig.json and baseline, `(none)` for one that is not there. */
+export const heldBytes = (project: Pick<FixtureRepository, "dir">): readonly string[] =>
+  ["tsconfig.json", BASELINE].map((file) => {
+    const at = path.join(project.dir, file);
+    return existsSync(at) ? readFileSync(at, "utf8") : "(none)";
+  });
+
+/** The keys of the JSON object `text` holds, in order; none for any other JSON. */
+export function keysOf(text: string): readonly string[] {
+  const value: unknown = JSON.parse(text);
+  return typeof value === "object" && value !== null ? Object.keys(value) : [];
+}
+
+type Baseline = Parameters<typeof holdline.write<"tsconfig-baseline">>[1];
+
+/** A baseline entry. */
+export type Entry = Baseline["entries"][number];
+
+/** A project: its files, the version of its installed `typescript` (`null`: none installed), and
+ *  its baseline's text (`null`: none). */
+interface ProjectFiles {
+  readonly files: Readonly<Record<string, string>>;
+  readonly typescript: string | null;
+  readonly baseline: string | null;
+}
+
+/** A fixture project: the repository, and holdline run in it. */
+export interface TsconfigProject extends FixtureRepository {
+  /** Runs `holdline tsconfig <args>` in the project, `input` on its stdin. */
+  readonly holdline: (args: readonly string[], input: string, terminal?: boolean) => Ran;
+}
+
+/** A fixture project in a temporary folder holding `project`'s files. */
+export function tsconfigProject(project: ProjectFiles): TsconfigProject {
+  const repository = fixtureRepository();
+  repository.write(project.files);
+  if (project.typescript !== null) {
+    repository.write({
+      "node_modules/typescript/package.json": JSON.stringify({
+        name: "typescript",
+        version: project.typescript,
+      }),
+    });
+  }
+  if (project.baseline !== null) {
+    repository.write({ [BASELINE]: project.baseline });
+  }
+  return {
+    ...repository,
+    holdline: (args, input, terminal = false) =>
+      runHoldline(["tsconfig", ...args], { cwd: repository.dir, input, terminal }),
+  };
+}
+
+/** The baseline holdline writes for `configs` and `entries`. */
+export const baselineOf = (configs: readonly string[], entries: readonly Entry[] = []): string =>
+  holdline.write("tsconfig-baseline", { configs, entries });
+
+/** An entry of `tsconfig.json` for `option`, of reason `debt` unless given. */
+export const entry = (option: string, reason = "debt", config = "tsconfig.json"): Entry => ({
+  config,
+  option,
+  reason,
+});
+
+/** A resolved configuration as `tsc --showConfig` prints it, with these `compilerOptions`. */
+export const resolvedOf = (compilerOptions: Readonly<Record<string, unknown>>): string =>
+  `${JSON.stringify({ compilerOptions, files: ["./src/index.ts"] }, null, 4)}\n`;
+
+/** The configuration `tsconfig.json` as written, with these `compilerOptions`. */
+const configOf = (compilerOptions: Readonly<Record<string, unknown>>): string =>
+  `${JSON.stringify({ compilerOptions, include: ["src"] }, null, 2)}\n`;
+
+/** A project whose tsconfig.json sets `options`, with TypeScript 7.0.2 installed and a baseline
+ *  listing tsconfig.json with no entry, unless `setup` names another version or baseline (`null`:
+ *  none). */
+export function projectWith(
+  options: Readonly<Record<string, boolean>>,
+  setup: { readonly typescript?: string | null; readonly baseline?: string | null } = {},
+): TsconfigProject {
+  const { typescript = "7.0.2", baseline = baselineOf(["tsconfig.json"]) } = setup;
+  return tsconfigProject({
+    files: { "tsconfig.json": configOf(options), "src/index.ts": "export const one = 1;\n" },
+    typescript,
+    baseline,
+  });
+}
+
+/** The body of the tsconfig-answer `text` holds; a text that is none fails the test. */
+export function answerOf(text: string): TsconfigAnswer {
+  const read = holdline.parse["tsconfig-answer"](text);
+  if (!read.ok) {
+    throw new Error(`not a tsconfig-answer: ${read.failure.message}`);
+  }
+  return read.value;
+}

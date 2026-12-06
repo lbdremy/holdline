@@ -1,7 +1,8 @@
 // The holdline command line: its program, declared on the command library, and its entry. The
-// program holds the `oxlint` group (src/cli/oxlint.command.ts, wired in oxlint.composition.ts); it
-// answers its version, its help, its contracts (`--json-schema`) and its usage spec, and refuses any
-// other call with 64. Every side effect goes through src/adapters/, chosen here and in the
+// program holds the `oxlint` group (src/cli/oxlint.command.ts, wired in oxlint.composition.ts) and
+// the `tsconfig` group (src/cli/tsconfig.command.ts, wired in tsconfig.composition.ts); it answers
+// its version, its help, its contracts (`--json-schema`) and its usage spec, and refuses any other
+// call with 64. Every side effect goes through src/adapters/, chosen here and in the
 // compositions beside this file, never in a command's definition.
 import { Effect } from "effect";
 import { packageVersion } from "../adapters/system/packageVersion.js";
@@ -17,6 +18,7 @@ import { usageJson } from "../adapters/system/usageCli.js";
 import { processIo, runner } from "../commands/commander/index.js";
 import { defineProgram, usageSpec } from "../commands/contract/index.js";
 import { oxlint } from "./oxlint.composition.js";
+import { tsconfig } from "./tsconfig.composition.js";
 import { answerUsage, usageAsked } from "./usage.command.js";
 
 /** holdline's program: its two exit codes, its `--usage` flags and its commands. */
@@ -40,7 +42,7 @@ const holdline = defineProgram({
   },
   // Written after each refusal's text.
   refusalHint: "Run `holdline --help` for usage.",
-  commands: [oxlint],
+  commands: [oxlint, tsconfig],
 });
 
 /** The code the call exits with, once its answer is written. */
