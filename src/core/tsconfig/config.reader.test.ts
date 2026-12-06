@@ -75,7 +75,7 @@ const reasonOf = (project: Project): string => run(project).reason;
 describe("the refusals, in order", () => {
   const BROKEN_STDIN: Stdin = { kind: "text", text: "" };
   const MISSING: NamedConfig = { kind: "missing" };
-  const MISMATCH: NamedConfig = { kind: "read", options: { noEmit: false } };
+  const MISMATCH: NamedConfig = { kind: "read", options: { noUnusedLocals: true } };
   const NONE: InstalledTypescript = { kind: "none" };
 
   test.each([
@@ -127,16 +127,35 @@ describe("the pipe guard", () => {
     const { read } = run({
       project: "tsconfig.test.json",
       stdin: piped({ strict: true }),
-      named: { kind: "read", options: { noEmit: true, rootDir: "." } },
+      named: { kind: "read", options: { noUnusedLocals: true, rootDir: "." } },
     });
     expect(read).toStrictEqual({
       ok: false,
       refusal: {
         reason: "pipe-mismatch",
         message:
-          "tsconfig.test.json sets noEmit: true; the piped configuration has noEmit: false. Pipe `tsc --showConfig -p tsconfig.test.json`.",
+          "tsconfig.test.json sets noUnusedLocals: true; the piped configuration has noUnusedLocals: false. Pipe `tsc --showConfig -p tsconfig.test.json`.",
       },
     });
+  });
+
+  test.each([
+    { option: "declaration", value: true },
+    { option: "composite", value: true },
+    { option: "strict", value: false },
+  ])("refuses a pipe that holds $option otherwise than the file", ({ option, value }) => {
+    const named: NamedConfig = { kind: "read", options: { [option]: value } };
+    expect(reasonOf({ stdin: piped({ strict: true }), named })).toBe("pipe-mismatch");
+  });
+
+  test("never compares an option holdline does not judge, which tsc may not print", () => {
+    const named: NamedConfig = {
+      kind: "read",
+      options: { noErrorTruncation: true, pretty: false, preserveConstEnums: false, noEmit: true },
+    };
+    expect(reasonOf({ stdin: piped({ strict: true, preserveConstEnums: true }), named })).toBe(
+      "none",
+    );
   });
 
   test("reads an option tsc does not print by its effective value", () => {

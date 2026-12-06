@@ -7,7 +7,7 @@ import { Effect } from "effect";
 import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
 import type { Stdin } from "../baseline/index.js";
 import type { Refusal, TsconfigCommand } from "./answer.logic.js";
-import { emitsDeclarations, unprintedValue } from "./effective.logic.js";
+import { emitsDeclarations, isJudged, unprintedValue } from "./effective.logic.js";
 import type { Flags } from "./effective.logic.js";
 import { readResolved } from "./resolved.logic.js";
 import { isNewerThanNewest, NEWEST_SET, parseVersion, setFor } from "./strictest.logic.js";
@@ -103,15 +103,17 @@ function namedRefusal(named: NamedConfig, project: string): Refusal | undefined 
   return undefined;
 }
 
-/** The refusal of a pipe of another configuration: a boolean option `options` sets itself that the
- *  resolved configuration holds otherwise, the first in the file's order. */
+/** The refusal of a pipe of another configuration: an option holdline judges (an option of the
+ *  set, `strict`, `declaration` or `composite`) that `options` sets itself to a boolean and the
+ *  resolved configuration holds otherwise, the first in the file's order. Any other option is
+ *  never compared. */
 function pipeRefusal(
   options: Readonly<Record<string, unknown>>,
   flags: Flags,
   project: string,
 ): Refusal | undefined {
   for (const [option, value] of Object.entries(options)) {
-    if (typeof value === "boolean") {
+    if (typeof value === "boolean" && isJudged(option)) {
       const piped = flags.get(option) ?? unprintedValue(option, flags);
       if (piped !== value) {
         return {

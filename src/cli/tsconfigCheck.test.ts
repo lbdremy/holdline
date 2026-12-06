@@ -224,18 +224,18 @@ describe("a configuration holdline cannot trust exits 2 and writes nothing", () 
 });
 
 describe("a pipe of another configuration than --project names exits 2 and writes nothing", () => {
-  test("tsconfig.json's pipe named as tsconfig.test.json names noEmit, both values and the file", () => {
+  test("tsconfig.json's pipe named as tsconfig.test.json names noUnusedLocals, both values and the file", () => {
     const project = projectOf(STRICTEST);
     project.write({
       "tsconfig.test.json":
-        '{\n  "extends": "./tsconfig.json",\n  // the tests\n  "compilerOptions": { "noEmit": true, },\n}\n',
+        '{\n  "extends": "./tsconfig.json",\n  // the tests\n  "compilerOptions": { "noUnusedLocals": false, },\n}\n',
     });
     const ran = check(project, resolvedOf(STRICTEST), ["--project", "./tsconfig.test.json"]);
     expect(ran).toStrictEqual({
       code: 2,
       stdout: "",
       stderr:
-        "✗ tsconfig.test.json sets noEmit: true; the piped configuration has noEmit: false. Pipe `tsc --showConfig -p tsconfig.test.json`.\n",
+        "✗ tsconfig.test.json sets noUnusedLocals: false; the piped configuration has noUnusedLocals: true. Pipe `tsc --showConfig -p tsconfig.test.json`.\n",
     });
   });
 
