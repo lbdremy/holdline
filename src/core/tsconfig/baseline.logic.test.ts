@@ -193,6 +193,16 @@ describe("prunedBaseline", () => {
     expect(dropped).toStrictEqual([{ option: "skipLibCheck", reason: "base reason" }]);
   });
 
+  test("lists the configurations ordered and each once, whatever the base's order", () => {
+    const listed = ["tsconfig.test.json", "tsconfig.json", "tsconfig.test.json"];
+    const unordered = baselineOf(textOf(listed, []));
+    const { baseline } = prunedBaseline(unordered, unordered, {
+      config: "tsconfig.json",
+      stale: [],
+    });
+    expect(baseline.configs).toStrictEqual(["tsconfig.json", "tsconfig.test.json"]);
+  });
+
   test("keeps only what the ceiling also holds, adding nothing of its own", () => {
     const ceiling = baselineOf(
       textOf(["tsconfig.json"], [entry("noEmit", "ceiling reason"), entry("noUnusedLocals")]),

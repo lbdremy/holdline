@@ -171,8 +171,13 @@ The baseline committed at `HEAD` still caps the result. An entry `HEAD` no longe
 can only lower the file further, never restore what `HEAD` no longer accepts. With no baseline committed at `HEAD`,
 `prune` exits 2 and writes nothing.
 
+`prune` reports what it dropped from the base, not from the file it overwrites. The entries listed as dropped are the
+base's entries for the configuration that the written file no longer holds: no longer needed, or absent at `HEAD`. The
+written file holds only what both the base and `HEAD` hold, so an entry `HEAD` holds and the base does not is erased,
+and is not listed. Under `--json`, `baseline` counts the base's entries for the configuration before pruning.
+
 `prune` exits 0 once it has written, whatever is still looser: run `check` to know where you stand. For a
-configuration that neither the base nor `HEAD` lists, it exits 2 naming `holdline tsconfig init`.
+configuration that the base or `HEAD` does not list, it exits 2 naming `holdline tsconfig init`.
 
 ## Accept an exception
 

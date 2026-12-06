@@ -110,6 +110,19 @@ describe("holdline tsconfig prune on the spec's two configurations", () => {
     });
   });
 
+  test("writes the configurations ordered when the committed baseline lists them out of order", () => {
+    const unordered = baselineOf(
+      ["tsconfig.test.json", "tsconfig.json"],
+      [entry("skipLibCheck", "A dependency's types fail.")],
+    );
+    const project = committed(OPTIONS, unordered);
+    expect(project.holdline(["prune"], resolvedOf(OPTIONS))).toMatchObject({ code: 0, stderr: "" });
+    expect(holdline.parse["tsconfig-baseline"](project.read(BASELINE))).toMatchObject({
+      ok: true,
+      value: { configs: ["tsconfig.json", "tsconfig.test.json"], entries: [] },
+    });
+  });
+
   test("answers --json with what it dropped, as a tsconfig-answer", () => {
     const project = committed(OPTIONS);
     const ran = project.holdline(["prune", "--json"], resolvedOf(OPTIONS));

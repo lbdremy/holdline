@@ -54,7 +54,8 @@ const TsconfigAnswerShape = Schema.Struct({
   stale: Schema.Array(Schema.Struct({ option: Schema.String, reason: Schema.String })),
   /** Entries whose reason is empty or only whitespace. */
   unreasoned: Schema.Array(Schema.Struct({ option: Schema.String })),
-  /** The checked configuration's entries, and how many of them carry `debt`. */
+  /** The checked configuration's entries, and how many of them carry `debt`. For `prune`, they are
+   *  the base's entries for the configuration, counted before pruning. */
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
   /** What `init` wrote: the baseline's file, the options added to the configuration in the order
    *  written, the options its entries accept (one `debt` entry each), and the configuration's
@@ -68,8 +69,11 @@ const TsconfigAnswerShape = Schema.Struct({
       debt: Count,
     }),
   ),
-  /** What `prune` did: the base the baseline was read from, and the checked configuration's
-   *  entries it dropped, by option, with their reasons. */
+  /** What `prune` did: the base the baseline was read from, and the entries it dropped, by option,
+   *  with their reasons. The dropped entries are the base's entries for the checked configuration
+   *  that the written file no longer holds: no longer needed, or absent at HEAD. The written file
+   *  holds only what both the base and HEAD hold, so an entry HEAD holds and the base does not is
+   *  erased without being listed. */
   pruned: Schema.optionalKey(
     Schema.Struct({
       base: Schema.String,
