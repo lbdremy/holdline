@@ -73,10 +73,13 @@ maintainer, 2026-12-03). The rules of the queue:
       Landed 2026-12-04 (#16), direct: the core's facades, commands, queries, readers and logic, the adapters'
       system and engines, the command line's commands, renderers, contracts and composition, bound by suffix; steme
       went from 35 findings to 0 with no change of behaviour.
-- [ ] **`strictest-tsconfig`** — `docs/briefs/strictest-tsconfig.md` (2026-12-03), spec. `tsc --showConfig` piped
+- [x] **`strictest-tsconfig`** — `docs/briefs/strictest-tsconfig.md` (2026-12-03), spec. `tsc --showConfig` piped
       to `holdline tsconfig check`: every option of the strictest set (phax's, steme's `tsconfig.strict`, the
       `type-escapes` and `typescript-soundness-holes` briefs) on, or an exception in a baseline that only shrinks;
       `init` writes the options. After `oxlint-baseline`, which brings the baseline's core.
+      Landed 2026-12-06 (#18): `holdline tsconfig check`, `init` and `prune`, the formats `tsconfig-baseline`,
+      `tsconfig-resolved` and `tsconfig-answer`, `docs/tsconfig.md`; `init` edits the file keeping its comments
+      and layout (`jsonc-parser`), and the pipe guard compares only the options holdline judges.
 - [ ] **`knip-baseline`** — `docs/briefs/knip-baseline.md` (2026-12-02), spec. phax's dead-code baseline
       ported, one report on stdin or several with `--report`. Open: Knip's own JSON reporter or one of ours.
 - [ ] **holdline holds itself** — once `oxlint-baseline` and `knip-baseline` have landed, holdline's own lint and
