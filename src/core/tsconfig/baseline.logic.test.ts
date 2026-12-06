@@ -7,6 +7,7 @@ import {
   entriesFor,
   isListed,
   NO_BASELINE,
+  prunedBaseline,
   readBaseline,
   sizeOf,
   staleEntries,
@@ -164,5 +165,46 @@ describe("withConfig", () => {
       configs: ["tsconfig.json"],
       entries: [],
     });
+  });
+});
+
+describe("prunedBaseline", () => {
+  const base = baselineOf(
+    textOf(
+      ["tsconfig.json", "tsconfig.test.json"],
+      [
+        entry("noEmit", "base reason"),
+        entry("skipLibCheck", "base reason"),
+        entry("skipLibCheck", "tests", "tsconfig.test.json"),
+      ],
+    ),
+  );
+
+  test("drops the stale options of the checked configuration only, keeping the base's reasons", () => {
+    const { baseline, dropped } = prunedBaseline(base, base, {
+      config: "tsconfig.json",
+      stale: [{ option: "skipLibCheck" }],
+    });
+    expect(baseline.entries).toStrictEqual([
+      entry("noEmit", "base reason"),
+      entry("skipLibCheck", "tests", "tsconfig.test.json"),
+    ]);
+    expect(baseline.configs).toStrictEqual(["tsconfig.json", "tsconfig.test.json"]);
+    expect(dropped).toStrictEqual([{ option: "skipLibCheck", reason: "base reason" }]);
+  });
+
+  test("keeps only what the ceiling also holds, adding nothing of its own", () => {
+    const ceiling = baselineOf(
+      textOf(["tsconfig.json"], [entry("noEmit", "ceiling reason"), entry("noUnusedLocals")]),
+    );
+    const { baseline, dropped } = prunedBaseline(base, ceiling, {
+      config: "tsconfig.json",
+      stale: [],
+    });
+    expect(baseline).toStrictEqual({
+      configs: ["tsconfig.json"],
+      entries: [entry("noEmit", "base reason")],
+    });
+    expect(dropped).toStrictEqual([{ option: "skipLibCheck", reason: "base reason" }]);
   });
 });

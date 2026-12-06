@@ -9,8 +9,8 @@
 import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
-import { check, DEFAULT_PROJECT, init, normalisedProject } from "../core/tsconfig/index.js";
-import type { CheckInputs, Decision, InitInputs } from "../core/tsconfig/index.js";
+import { check, DEFAULT_PROJECT, init, normalisedProject, prune } from "../core/tsconfig/index.js";
+import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/tsconfig/index.js";
 import { renderTsconfigAnswer, tsconfigRefusalNote } from "./tsconfig.render.js";
 import { stampedTsconfig, TsconfigAnswerOutput, verdicts } from "./verdicts.contract.js";
 
@@ -26,6 +26,7 @@ interface TsconfigCall {
 export interface TsconfigInputs {
   readonly check: (call: TsconfigCall) => CheckInputs;
   readonly init: (call: TsconfigCall) => InitInputs;
+  readonly prune: (call: TsconfigCall, base: string) => PruneInputs;
   readonly writeFile: (file: string, text: string) => Effect.Effect<void>;
 }
 
@@ -100,11 +101,41 @@ const initCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
     notes: tsconfigRefusalNote,
   });
 
+/** `prune`'s options, beside the ones every command takes. */
+const PruneFlags = Schema.Struct({
+  ...ConfigFlags.fields,
+  base: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("HEAD"))).annotateKey({
+    identifier: "ref",
+    description:
+      "The commit whose committed tsconfig-baseline.json is pruned. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
+  }),
+});
+
+const pruneCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
+  defineCommand({
+    name: "prune",
+    summary:
+      "Rewrite tsconfig-baseline.json from the base's, without the exceptions no longer needed",
+    help: "Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the tsconfig-baseline.json committed at the base and at HEAD, never the working copy: drops from the base's the entries of the configuration `--project` names that are no longer needed, keeps every other entry and configuration HEAD also holds with the base's reasons, adds nothing, and overwrites tsconfig-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is still looser, which is `holdline tsconfig check`'s to report; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the base names no commit, the base or HEAD holds no baseline that can be read, or either does not list the configuration, and nothing is written then.",
+    examples: [`${PIPE} prune`],
+    input: { flags: reject(PruneFlags) },
+    output: reject(TsconfigAnswerOutput),
+    exits: {},
+    verdicts,
+    run: ({ input }) =>
+      Effect.flatMap(
+        prune(inputs.prune(callOf(input.flags), input.flags.base)),
+        answeredWith(inputs),
+      ),
+    render: renderTsconfigAnswer,
+    notes: tsconfigRefusalNote,
+  });
+
 /** The `tsconfig` group, its commands run with the inputs the composition gives. */
 export const tsconfigGroup = (inputs: TsconfigInputs): Group<never, unknown> =>
   defineGroup({
     name: "tsconfig",
     summary:
       "Holds the TypeScript compiler options against the strictest set and tsconfig-baseline.json",
-    commands: [checkCommand(inputs), initCommand(inputs)],
+    commands: [checkCommand(inputs), initCommand(inputs), pruneCommand(inputs)],
   });

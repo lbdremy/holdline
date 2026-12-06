@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
+import { holdline } from "../contracts/holdline.js";
 import { tsconfigProjects } from "../contracts/testing/tsconfigProjects.js";
 import type { RecordedName } from "../contracts/testing/tsconfigProjects.js";
 import { defaultOf, parseVersion } from "../core/tsconfig/strictest.logic.js";
@@ -114,6 +115,43 @@ describe("init on the spec's commented configuration, piped from the installed t
       expect(project.holdline(["check"], shown())).toStrictEqual({
         code: 0,
         stdout: "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (1 exception, 1 debt)\n",
+        stderr: "",
+      });
+    } finally {
+      project.remove();
+    }
+  });
+});
+
+describe("init, commit, an option turned on, prune, then check, piped from the installed tsc", () => {
+  test("leaves the project passing, the accepted entry gone", () => {
+    const project = tsconfigProject({
+      files: {
+        "tsconfig.json": '{ "compilerOptions": { "strict": true, "skipLibCheck": true } }\n',
+        "src/index.ts": "export const one = 1;\n",
+      },
+      typescript: "7.0.2",
+      baseline: null,
+    });
+    try {
+      const shown = (): string => tsc(project.dir, ["--showConfig", "-p", "tsconfig.json"]);
+      const baseline = (): unknown =>
+        holdline.parse["tsconfig-baseline"](project.read("tsconfig-baseline.json"));
+      expect(project.holdline(["init"], shown())).toMatchObject({ code: 0, stderr: "" });
+      expect(baseline()).toMatchObject({
+        ok: true,
+        value: { entries: [{ option: "skipLibCheck" }] },
+      });
+      project.commit("init");
+      const edited = readFileSync(path.join(project.dir, "tsconfig.json"), "utf8");
+      project.write({
+        "tsconfig.json": edited.replace('"skipLibCheck": true', '"skipLibCheck": false'),
+      });
+      expect(project.holdline(["prune"], shown())).toMatchObject({ code: 0, stderr: "" });
+      expect(baseline()).toMatchObject({ ok: true, value: { entries: [] } });
+      expect(project.holdline(["check"], shown())).toStrictEqual({
+        code: 0,
+        stdout: "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (0 exceptions, 0 debt)\n",
         stderr: "",
       });
     } finally {

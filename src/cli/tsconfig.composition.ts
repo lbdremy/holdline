@@ -6,6 +6,7 @@ import { addCompilerOptions, compilerOptionsOf } from "../adapters/engines/jsonc
 import { readBaseline, writeBaseline } from "../adapters/system/baselineFile.js";
 import { readConfigFile, writeConfigFile } from "../adapters/system/configFile.js";
 import { installedTypescript } from "../adapters/system/installedTypescript.js";
+import { baselineAt } from "../adapters/system/git.js";
 import { readStdin } from "../adapters/system/stdin.js";
 import type { Group } from "../commands/contract/index.js";
 import { BASELINE_FILE } from "../core/tsconfig/index.js";
@@ -38,10 +39,24 @@ const initFor: TsconfigInputs["init"] = (call) => ({
   addOptions: addCompilerOptions,
 });
 
+/** `prune`'s inputs for a call and a base: what every command reads, with the baselines
+ *  committed at the base and at HEAD, never the working copy's. */
+const pruneFor: TsconfigInputs["prune"] = ({ project, typescript }, base) => ({
+  project,
+  typescript,
+  stdin: readStdin,
+  namedConfig,
+  installedTypescript: () => installedTypescript(),
+  base,
+  baselineAtBase: () => baselineAt(base, BASELINE_FILE),
+  baselineAtHead: () => baselineAt("HEAD", BASELINE_FILE),
+});
+
 /** The `tsconfig` group, each use case reading through the adapters of the working directory. */
 export const tsconfig: Group<never, unknown> = tsconfigGroup({
   check: checkFor,
   init: initFor,
+  prune: pruneFor,
   writeFile: (file, text) =>
     file === BASELINE_FILE ? writeBaseline(file, text) : writeConfigFile(file, text),
 });

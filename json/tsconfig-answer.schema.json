@@ -39,7 +39,8 @@
             "baseline-unreadable",
             "duplicate-entries",
             "not-listed",
-            "already-listed"
+            "already-listed",
+            "base-unresolved"
           ]
         },
         "message": {
@@ -160,6 +161,32 @@
         }
       },
       "required": ["file", "added", "accepted", "entries", "debt"],
+      "additionalProperties": false
+    },
+    "pruned": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "dropped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "option": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": ["option", "reason"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["base", "dropped"],
       "additionalProperties": false
     }
   },

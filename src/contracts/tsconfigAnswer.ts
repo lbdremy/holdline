@@ -22,6 +22,7 @@ const TsconfigRefusalReason = Schema.Literals([
   "duplicate-entries",
   "not-listed",
   "already-listed",
+  "base-unresolved",
 ]);
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -65,6 +66,14 @@ const TsconfigAnswerShape = Schema.Struct({
       accepted: Schema.Array(Schema.String),
       entries: Count,
       debt: Count,
+    }),
+  ),
+  /** What `prune` did: the base the baseline was read from, and the checked configuration's
+   *  entries it dropped, by option, with their reasons. */
+  pruned: Schema.optionalKey(
+    Schema.Struct({
+      base: Schema.String,
+      dropped: Schema.Array(Schema.Struct({ option: Schema.String, reason: Schema.String })),
     }),
   ),
 });
