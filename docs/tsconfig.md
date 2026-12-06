@@ -17,37 +17,39 @@ An option is judged by its **effective value**: the value the resolved configura
 `strict` family, the value of `strict`, else the default of the running TypeScript. So `strict: true` satisfies every
 member of the family the configuration does not set otherwise.
 
-| Option                               | Strictest | Asked from TypeScript         | Why                                                                          | Source                                          |
-| ------------------------------------ | --------- | ----------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------- |
-| `noImplicitAny`                      | `true`    | always                        | A value without a type is never `any` by omission                             | `strict` family                                 |
-| `strictNullChecks`                   | `true`    | always                        | `null` and `undefined` are types, not members of every type                   | `strict` family                                 |
-| `strictFunctionTypes`                | `true`    | always                        | Parameters are checked contravariantly                                        | `strict` family                                 |
-| `strictBindCallApply`                | `true`    | always                        | `bind`, `call` and `apply` check their arguments                              | `strict` family                                 |
-| `strictPropertyInitialization`       | `true`    | always                        | A class property is assigned before it is read                                | `strict` family                                 |
-| `strictBuiltinIteratorReturn`        | `true`    | 5.6                           | A built-in iterator's return is `undefined`, not `any`                        | `strict` family                                 |
-| `useUnknownInCatchVariables`         | `true`    | 4.4                           | A caught value is `unknown`, not `any`                                        | `strict` family                                 |
-| `alwaysStrict`                       | `true`    | always                        | Every file is parsed in strict mode                                           | `strict` family                                 |
-| `noUncheckedIndexedAccess`           | `true`    | 4.1                           | An index access may be `undefined`                                            | steme's `tsconfig.strict`                       |
-| `exactOptionalPropertyTypes`         | `true`    | 4.4                           | An optional property is absent, never set to `undefined`                      | steme's `tsconfig.strict`                       |
-| `noPropertyAccessFromIndexSignature` | `true`    | 4.2                           | An index signature is read with brackets, so a typo is not a property         | phax's `tsconfig.json`                          |
-| `noImplicitOverride`                 | `true`    | 4.3                           | An overriding member says `override`                                          | phax's `tsconfig.json`                          |
-| `noImplicitReturns`                  | `true`    | always                        | Every path of a function returns, or none does                                | phax's `tsconfig.json`                          |
-| `noFallthroughCasesInSwitch`         | `true`    | always                        | A `case` does not fall into the next                                          | phax's `tsconfig.json`                          |
-| `noUnusedLocals`                     | `true`    | always                        | A local never read is dead code                                               | phax's `tsconfig.json`                          |
-| `noUnusedParameters`                 | `true`    | always                        | A parameter never read is dead code                                           | phax's `tsconfig.json`                          |
-| `allowUnreachableCode`               | `false`   | always                        | Unreachable code is an error, not a hint                                      | phax's `tsconfig.json`                          |
-| `allowUnusedLabels`                  | `false`   | always                        | An unused label is an error, not a hint                                       | phax's `tsconfig.json`                          |
-| `verbatimModuleSyntax`               | `true`    | 5.0                           | `import type` and `export type` say what is erased                            | steme's `tsconfig.strict`                       |
-| `isolatedModules`                    | `true`    | always                        | Each file can be compiled alone                                               | steme's `tsconfig.strict`                       |
-| `erasableSyntaxOnly`                 | `true`    | 5.8                           | No `enum`, namespace or parameter property: a numeric enum takes any number   | steme's `typescript-soundness-holes`            |
-| `noUncheckedSideEffectImports`       | `true`    | 5.6                           | `import "./x"` must resolve                                                   | phax's `tsconfig.json`                          |
-| `forceConsistentCasingInFileNames`   | `true`    | always                        | One file is imported under one casing                                         | phax's `tsconfig.json`                          |
-| `skipLibCheck`                       | `false`   | always                        | Declaration files are type-checked, so a broken dependency shows              | steme's `typescript-soundness-holes`            |
-| `isolatedDeclarations`               | `true`    | 5.5, when `declaration` is on | A declaration file can be written from one file alone                         | steme's `tsconfig.declarations`                 |
+| Option                               | Strictest | Asked from TypeScript                          | Why                                                                         | Source                                       |
+| ------------------------------------ | --------- | ---------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------- |
+| `noImplicitAny`                      | `true`    | always                                         | A value without a type is never `any` by omission                           | steme's `tsconfig.strict` (through `strict`) |
+| `strictNullChecks`                   | `true`    | always                                         | `null` and `undefined` are types, not members of every type                 | steme's `tsconfig.strict` (through `strict`) |
+| `strictFunctionTypes`                | `true`    | always                                         | Parameters are checked contravariantly                                      | steme's `tsconfig.strict` (through `strict`) |
+| `strictBindCallApply`                | `true`    | always                                         | `bind`, `call` and `apply` check their arguments                            | steme's `tsconfig.strict` (through `strict`) |
+| `strictPropertyInitialization`       | `true`    | always                                         | A class property is assigned before it is read                              | steme's `tsconfig.strict` (through `strict`) |
+| `strictBuiltinIteratorReturn`        | `true`    | 5.6                                            | A built-in iterator's return is `undefined`, not `any`                      | steme's `tsconfig.strict` (through `strict`) |
+| `useUnknownInCatchVariables`         | `true`    | 4.4                                            | A caught value is `unknown`, not `any`                                      | steme's `tsconfig.strict` (through `strict`) |
+| `alwaysStrict`                       | `true`    | always                                         | Every file is parsed in strict mode                                         | steme's `tsconfig.strict` (through `strict`) |
+| `noUncheckedIndexedAccess`           | `true`    | 4.1                                            | An index access may be `undefined`                                          | steme's `tsconfig.strict`                    |
+| `exactOptionalPropertyTypes`         | `true`    | 4.4                                            | An optional property is absent, never set to `undefined`                    | steme's `tsconfig.strict`                    |
+| `noPropertyAccessFromIndexSignature` | `true`    | 4.2                                            | An index signature is read with brackets, so a typo is not a property       | phax's `tsconfig.json`                       |
+| `noImplicitOverride`                 | `true`    | 4.3                                            | An overriding member says `override`                                        | phax's `tsconfig.json`                       |
+| `noImplicitReturns`                  | `true`    | always                                         | Every path of a function returns, or none does                              | phax's `tsconfig.json`                       |
+| `noFallthroughCasesInSwitch`         | `true`    | always                                         | A `case` does not fall into the next                                        | phax's `tsconfig.json`                       |
+| `noUnusedLocals`                     | `true`    | always                                         | A local never read is dead code                                             | phax's `tsconfig.json`                       |
+| `noUnusedParameters`                 | `true`    | always                                         | A parameter never read is dead code                                         | phax's `tsconfig.json`                       |
+| `allowUnreachableCode`               | `false`   | always                                         | Unreachable code is an error, not a hint                                    | phax's `tsconfig.json`                       |
+| `allowUnusedLabels`                  | `false`   | always                                         | An unused label is an error, not a hint                                     | phax's `tsconfig.json`                       |
+| `verbatimModuleSyntax`               | `true`    | 5.0                                            | `import type` and `export type` say what is erased                          | steme's `tsconfig.strict`                    |
+| `isolatedModules`                    | `true`    | always                                         | Each file can be compiled alone                                             | steme's `tsconfig.strict`                    |
+| `erasableSyntaxOnly`                 | `true`    | 5.8                                            | No `enum`, namespace or parameter property: a numeric enum takes any number | steme's `typescript-soundness-holes`         |
+| `noUncheckedSideEffectImports`       | `true`    | 5.6                                            | `import "./x"` must resolve                                                 | phax's `tsconfig.json`                       |
+| `forceConsistentCasingInFileNames`   | `true`    | always                                         | One file is imported under one casing                                       | phax's `tsconfig.json`                       |
+| `skipLibCheck`                       | `false`   | always                                         | Declaration files are type-checked, so a broken dependency shows            | steme's `typescript-soundness-holes`         |
+| `isolatedDeclarations`               | `true`    | 5.5, when `declaration` or `composite` is true | A declaration file can be written from one file alone                       | steme's `tsconfig.declarations`              |
 
 The sources are the four holdline's set is the union of: phax's `tsconfig.json`, steme's TypeScript pack
 (`tsconfig.strict`, `tsconfig.declarations`), phax's `type-escapes` brief and steme's `typescript-soundness-holes`
-brief. The last column names the one that asks for the option; several may.
+brief. The last column names the one that asks for the option; several may. The members of the `strict` family are
+asked through `strict`, which steme's `tsconfig.strict` sets. The `type-escapes` brief adds no compiler option beyond
+the others: it asks for lint rules.
 
 `isolatedDeclarations` is asked only of a configuration that emits declarations: `declaration` or `composite` is
 `true`. The strictest value of `allowUnreachableCode` and `allowUnusedLabels` is `false`; unset, TypeScript gives them
@@ -126,11 +128,11 @@ When something fails, one run lists every failure:
 
 ```
 ✗ looser than the strictest for TypeScript 7.0.2
-  tsconfig.test.json  noUnusedLocals  false  strictest: true
+  tsconfig.test.json  noUnusedLocals      false  strictest: true
 ✗ no longer needed — run `holdline tsconfig prune`
   tsconfig.test.json  skipLibCheck
 ✗ without a reason
-  tsconfig.test.json  noEmit
+  tsconfig.test.json  noUnusedParameters
 ```
 
 What each means, and what to do:
