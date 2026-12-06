@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612041354-strictest-tsconfig.md
 completes-spec: true
 approved:
