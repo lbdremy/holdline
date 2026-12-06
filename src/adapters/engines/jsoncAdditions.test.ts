@@ -1,6 +1,7 @@
 // The edit that adds options to a configuration, on configurations drawn from a generator written
-// by hand (comments, trailing commas, indentation, line endings, a missing compilerOptions): the
-// text it had stays, in order, and the result reads as the original with the added options last.
+// by hand (a byte-order mark, comments, trailing commas, indentation, line endings, a missing
+// compilerOptions): the text it had stays, in order, and the result reads as the original with the
+// added options last.
 import * as fc from "fast-check";
 import { parse } from "jsonc-parser";
 import { describe, expect, test } from "vitest";
@@ -21,6 +22,9 @@ const ADDITIONS = [
   { option: "allowUnreachableCode", value: false },
   { option: "erasableSyntaxOnly", value: true },
 ];
+
+/** The byte-order mark a file may start with. */
+const BOM = "\uFEFF";
 
 /** A configuration's layout, as a hand-written file varies it. */
 interface Layout {
@@ -44,7 +48,13 @@ const layouts: fc.Arbitrary<Layout> = fc.record({
   colon: fc.constantFrom(": ", ":"),
   trailingComma: fc.boolean(),
   finalNewline: fc.boolean(),
-  header: fc.constantFrom("", "// The project's options.", "/* The project's options. */"),
+  header: fc.constantFrom(
+    "",
+    "// The project's options.",
+    "/* The project's options. */",
+    BOM,
+    `${BOM}// The project's options.`,
+  ),
   hasOptions: fc.boolean(),
   hasExtends: fc.boolean(),
   hasInclude: fc.boolean(),
@@ -82,7 +92,9 @@ function configOf(layout: Layout): string {
       row === last ? `${line}${comma}${noteAt(comments, 7 - at)}` : line,
     );
   });
-  const lines = [...(layout.header === "" ? [] : [layout.header]), "{", ...members.flat(), "}"];
+  const open = layout.header === BOM ? `${BOM}{` : "{";
+  const header = layout.header === "" || layout.header === BOM ? [] : [layout.header];
+  const lines = [...header, open, ...members.flat(), "}"];
   return `${lines.join(eol)}${layout.finalNewline ? eol : ""}`;
 }
 
@@ -106,8 +118,10 @@ function optionsIn(text: string): Readonly<Record<string, unknown>> {
 /** What matches a line ending other than `eol`. */
 const strayLineEnding = (eol: string): RegExp => (eol === "\n" ? /\r/u : /(?<!\r)\n/u);
 
-/** What jsonc-parser reads of `text`, comments and trailing commas allowed. */
-const valueOf = (text: string): unknown => parse(text, [], { allowTrailingComma: true });
+/** What jsonc-parser reads of `text`, comments and trailing commas allowed, past a leading
+ *  byte-order mark. */
+const valueOf = (text: string): unknown =>
+  parse(text.startsWith(BOM) ? text.slice(BOM.length) : text, [], { allowTrailingComma: true });
 
 /** The root's members other than compilerOptions, as the layout writes them. */
 const restOf = (layout: Layout): Readonly<Record<string, unknown>> => ({
@@ -141,6 +155,17 @@ describe("addCompilerOptions on configurations drawn from a hand-written generat
         expect(valueOf(result)).toMatchObject(restOf(layout));
       }),
       { seed: 20_261_207, numRuns: 400 },
+    );
+  });
+
+  test("keeps a byte-order mark the file starts with as its first character", () => {
+    fc.assert(
+      fc.property(layouts, (layout) => {
+        const text = configOf(layout);
+        const result = addCompilerOptions(text, layout.additions);
+        expect(result.startsWith(BOM)).toBe(text.startsWith(BOM));
+      }),
+      { seed: 20_261_209, numRuns: 200 },
     );
   });
 

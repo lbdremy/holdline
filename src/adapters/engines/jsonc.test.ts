@@ -23,6 +23,13 @@ describe("compilerOptionsOf", () => {
     });
   });
 
+  test("reads past a byte-order mark the text starts with, as TypeScript does", () => {
+    expect(compilerOptionsOf('\uFEFF{ "compilerOptions": { "strict": true } }')).toStrictEqual({
+      kind: "read",
+      options: { strict: true },
+    });
+  });
+
   test("reads no option from a configuration without compilerOptions", () => {
     expect(compilerOptionsOf('{ "extends": "./tsconfig.json" }')).toStrictEqual({
       kind: "read",
@@ -145,6 +152,20 @@ describe("addCompilerOptions after the last property of compilerOptions", () => 
         ["{", '\t"compilerOptions": {', '\t\t"a":1,', '\t\t"noUnusedLocals": true', "\t}", "}"],
         "\r\n",
       ),
+    );
+  });
+
+  test("in a configuration that starts with a byte-order mark, which stays its first character", () => {
+    const text = `\uFEFF${textOf(["{", '  "compilerOptions": {', '    "strict": true', "  }", "}"])}`;
+    expect(addCompilerOptions(text, ADD.slice(0, 1))).toBe(
+      `\uFEFF${textOf([
+        "{",
+        '  "compilerOptions": {',
+        '    "strict": true,',
+        '    "noUnusedLocals": true',
+        "  }",
+        "}",
+      ])}`,
     );
   });
 
