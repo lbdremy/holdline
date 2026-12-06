@@ -140,6 +140,10 @@ const byConfig = (a: string, b: string): number => {
   return a < b ? -1 : 1;
 };
 
+/** `configs` ordered as they are written, each once. */
+const orderedConfigs = (configs: readonly string[]): readonly string[] =>
+  [...new Set(configs)].toSorted(byConfig);
+
 /** `baseline` with `config` listed and one `debt` entry for each of `options`, the other
  *  configurations and their entries unchanged, both ordered as they are written (spec §5.21). */
 export function withConfig(
@@ -149,7 +153,7 @@ export function withConfig(
 ): TsconfigBaseline {
   const added = options.map((option): TsconfigEntry => ({ config, option, reason: DEBT }));
   return {
-    configs: [...baseline.configs, config].toSorted(byConfig),
+    configs: orderedConfigs([...baseline.configs, config]),
     entries: orderedEntries([...baseline.entries, ...added]),
   };
 }
@@ -163,9 +167,10 @@ export interface Pruned {
 /** The key an entry is held under: its configuration and option. */
 const keyOf = ({ config, option }: TsconfigEntry): string => `${config}\u0000${option}`;
 
-/** `base` held to `ceiling` (the baseline at HEAD): the configurations both list, and the entries
- *  both hold for a configuration and option, with `base`'s reasons, less the `stale` options of
- *  `config`. Nothing is added; `dropped` is `config`'s entries of `base` that do not remain. */
+/** `base` held to `ceiling` (the baseline at HEAD): the configurations both list, ordered as they
+ *  are written and each once, and the entries both hold for a configuration and option, with
+ *  `base`'s reasons, less the `stale` options of `config`. Nothing is added; `dropped` is
+ *  `config`'s entries of `base` that do not remain. */
 export function prunedBaseline(
   base: TsconfigBaseline,
   ceiling: TsconfigBaseline,
@@ -182,7 +187,7 @@ export function prunedBaseline(
   const remaining = new Set(entries.map((item) => keyOf(item)));
   return {
     baseline: {
-      configs: base.configs.filter((name) => ceiling.configs.includes(name)),
+      configs: orderedConfigs(base.configs.filter((name) => ceiling.configs.includes(name))),
       entries,
     },
     dropped: entriesFor(base, config)
