@@ -128,3 +128,28 @@ export const sizeOf = (
   entries: entries.length,
   debt: entries.filter(({ reason }) => reason === DEBT).length,
 });
+
+/** The baseline of a project that has none yet: no configuration, no entry. */
+export const NO_BASELINE: TsconfigBaseline = { configs: [], entries: [] };
+
+/** Which of two configurations comes first, as plain strings. */
+const byConfig = (a: string, b: string): number => {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
+
+/** `baseline` with `config` listed and one `debt` entry for each of `options`, the other
+ *  configurations and their entries unchanged, both ordered as they are written (spec §5.21). */
+export function withConfig(
+  baseline: TsconfigBaseline,
+  config: string,
+  options: readonly string[],
+): TsconfigBaseline {
+  const added = options.map((option): TsconfigEntry => ({ config, option, reason: DEBT }));
+  return {
+    configs: [...baseline.configs, config].toSorted(byConfig),
+    entries: orderedEntries([...baseline.entries, ...added]),
+  };
+}

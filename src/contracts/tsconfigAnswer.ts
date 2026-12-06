@@ -21,6 +21,7 @@ const TsconfigRefusalReason = Schema.Literals([
   "baseline-unreadable",
   "duplicate-entries",
   "not-listed",
+  "already-listed",
 ]);
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -54,6 +55,18 @@ const TsconfigAnswerShape = Schema.Struct({
   unreasoned: Schema.Array(Schema.Struct({ option: Schema.String })),
   /** The checked configuration's entries, and how many of them carry `debt`. */
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
+  /** What `init` wrote: the baseline's file, the options added to the configuration in the order
+   *  written, the options its entries accept (one `debt` entry each), and the configuration's
+   *  entries and how many of them carry `debt`. */
+  written: Schema.optionalKey(
+    Schema.Struct({
+      file: Schema.String,
+      added: Schema.Array(Schema.String),
+      accepted: Schema.Array(Schema.String),
+      entries: Count,
+      debt: Count,
+    }),
+  ),
 });
 
 /** A `tsconfig-answer`'s body: every key but `$schema`. */

@@ -9,8 +9,8 @@
 import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
-import { check, DEFAULT_PROJECT, normalisedProject } from "../core/tsconfig/index.js";
-import type { CheckInputs, Decision } from "../core/tsconfig/index.js";
+import { check, DEFAULT_PROJECT, init, normalisedProject } from "../core/tsconfig/index.js";
+import type { CheckInputs, Decision, InitInputs } from "../core/tsconfig/index.js";
 import { renderTsconfigAnswer, tsconfigRefusalNote } from "./tsconfig.render.js";
 import { stampedTsconfig, TsconfigAnswerOutput, verdicts } from "./verdicts.contract.js";
 
@@ -25,6 +25,7 @@ interface TsconfigCall {
  *  decided file is written. */
 export interface TsconfigInputs {
   readonly check: (call: TsconfigCall) => CheckInputs;
+  readonly init: (call: TsconfigCall) => InitInputs;
   readonly writeFile: (file: string, text: string) => Effect.Effect<void>;
 }
 
@@ -82,11 +83,28 @@ const checkCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
     notes: tsconfigRefusalNote,
   });
 
+const initCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
+  defineCommand({
+    name: "init",
+    summary:
+      "Add the missing options to a configuration and list it in tsconfig-baseline.json, once",
+    help: "Reads the configuration `tsc --showConfig -p <config>` prints on stdin. Adds to the configuration `--project` names every option of the strictest set of the running TypeScript (`--typescript`, or the installed package) that it does not set and that is looser, at its strictest, writing `strict: true` instead of the `strict` family's members when it sets no `strict`; every other byte of the file stays, comments and trailing commas included. Then lists the configuration in tsconfig-baseline.json, creating it when there is none, with one entry and the reason `debt` for every option the configuration sets looser, beside the other configurations' entries. Exits 0 once written; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the baseline cannot be read, or the baseline already lists the configuration (lower it with `holdline tsconfig prune`), and nothing is written then.",
+    examples: [`${PIPE} init`],
+    input: { flags: reject(ConfigFlags) },
+    output: reject(TsconfigAnswerOutput),
+    exits: {},
+    verdicts,
+    run: ({ input }) =>
+      Effect.flatMap(init(inputs.init(callOf(input.flags))), answeredWith(inputs)),
+    render: renderTsconfigAnswer,
+    notes: tsconfigRefusalNote,
+  });
+
 /** The `tsconfig` group, its commands run with the inputs the composition gives. */
 export const tsconfigGroup = (inputs: TsconfigInputs): Group<never, unknown> =>
   defineGroup({
     name: "tsconfig",
     summary:
       "Holds the TypeScript compiler options against the strictest set and tsconfig-baseline.json",
-    commands: [checkCommand(inputs)],
+    commands: [checkCommand(inputs), initCommand(inputs)],
   });

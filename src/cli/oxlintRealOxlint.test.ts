@@ -84,7 +84,8 @@ function linted(report: string): number {
 const present = (): boolean => existsSync(path.join(repository.dir, BASELINE));
 
 describe("holdline on the installed Oxlint's report", () => {
-  test("init then check exit 0 and 0", () => {
+  // Two Oxlint runs and two holdline runs: about 3.4s alone, so it gets the time one call may take.
+  test("init then check exit 0 and 0", { timeout: 30_000 }, () => {
     repository.write(PROJECT);
     repository.commit();
     const report = oxlintReport();

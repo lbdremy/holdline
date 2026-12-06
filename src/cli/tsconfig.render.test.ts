@@ -66,6 +66,56 @@ describe("renderTsconfigAnswer", () => {
     );
   });
 
+  describe("an init that wrote", () => {
+    const { baseline: _checked, ...unchecked } = PASSED;
+    const wrote = (
+      written: Pick<NonNullable<TsconfigAnswer["written"]>, "added" | "accepted">,
+    ): TsconfigAnswer => ({
+      ...unchecked,
+      command: "init",
+      written: {
+        file: "tsconfig-baseline.json",
+        ...written,
+        entries: written.accepted.length,
+        debt: written.accepted.length,
+      },
+    });
+
+    test("names what it added, the baseline it wrote with each entry, and what to do next", () => {
+      const answer = wrote({
+        added: ["noUnusedLocals", "erasableSyntaxOnly"],
+        accepted: ["skipLibCheck", "noEmit"],
+      });
+      expect(renderTsconfigAnswer(answer)).toBe(
+        [
+          "✓ tsconfig.json: added noUnusedLocals, erasableSyntaxOnly (TypeScript 7.0.2)",
+          "✓ wrote tsconfig-baseline.json: tsconfig.json with 2 exceptions, each with the reason `debt`",
+          "  skipLibCheck",
+          "  noEmit",
+          "  Run `tsc` and fix what the added options reveal.",
+        ].join("\n"),
+      );
+    });
+
+    test("says there is nothing to add, and asks nothing of the person, when it added nothing", () => {
+      const answer = wrote({ added: [], accepted: ["skipLibCheck"] });
+      expect(renderTsconfigAnswer(answer).split("\n")).toStrictEqual([
+        "✓ tsconfig.json: nothing to add (TypeScript 7.0.2)",
+        "✓ wrote tsconfig-baseline.json: tsconfig.json with 1 exception, each with the reason `debt`",
+        "  skipLibCheck",
+      ]);
+    });
+
+    test("names no reason for a baseline written without an entry", () => {
+      const answer = wrote({ added: ["noUnusedLocals"], accepted: [] });
+      expect(renderTsconfigAnswer(answer).split("\n")).toStrictEqual([
+        "✓ tsconfig.json: added noUnusedLocals (TypeScript 7.0.2)",
+        "✓ wrote tsconfig-baseline.json: tsconfig.json with 0 exceptions",
+        "  Run `tsc` and fix what the added options reveal.",
+      ]);
+    });
+  });
+
   test("prints nothing on stdout for a refusal, and its sentence as the note", () => {
     const answer: TsconfigAnswer = {
       ...PASSED,
