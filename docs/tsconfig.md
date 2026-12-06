@@ -97,9 +97,10 @@ It writes only the file `--project` names, never the one it extends. Run `tsc` a
 reveal: the errors are yours to clear, and the baseline does not hold them.
 
 `--project` is a path from the current folder, written with `/` (`./tsconfig.test.json` is `tsconfig.test.json`). It
-names the configuration in the baseline. Pipe the configuration that file resolves to: if the file sets an option the
-pipe holds otherwise, holdline exits 2 naming the option and both values, instead of judging another configuration
-under this name.
+names the configuration in the baseline. Pipe the configuration that file resolves to: if the file sets an option of
+the set, `strict`, `declaration` or `composite` that the pipe holds otherwise, holdline exits 2 naming the option and
+both values, instead of judging another configuration under this name. No other option is compared, since
+`tsc --showConfig` leaves out some (`pretty`, `noErrorTruncation`) and prints others computed from the ones set.
 
 `init` runs once per configuration: for one the baseline lists, it exits 2 naming `holdline tsconfig prune`, and
 writes nothing. Commit the baseline: `prune` starts from the committed one.
@@ -210,8 +211,8 @@ holdline exits 2 when:
 - stdin is a terminal, empty, or not JSON (tsc's error text is not);
 - stdin is JSON that is not a resolved configuration (an Oxlint report is one), or a field holdline reads has another
   type, in which case the answer names the field and the `tsc` versions holdline accepts;
-- the configuration `--project` names does not exist, is not JSON with comments, or sets a boolean option the pipe
-  holds otherwise (it is not the configuration piped);
+- the configuration `--project` names does not exist, is not JSON with comments, or sets an option of the set,
+  `strict`, `declaration` or `composite` that the pipe holds otherwise (it is not the configuration piped);
 - no `typescript` package is installed here or above, and `--typescript` is not given, or the installed one's version
   cannot be read;
 - `check` or `prune` finds no `tsconfig-baseline.json`, or one that does not list the configuration;

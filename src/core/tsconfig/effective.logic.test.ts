@@ -2,7 +2,7 @@
 // unless a member is set otherwise, any other unset option takes TypeScript's default; and the
 // looser options of a configuration, isolatedDeclarations asked only where declarations are emitted.
 import { describe, expect, test } from "vitest";
-import { emitsDeclarations, looserOptions, unprintedValue } from "./effective.logic.js";
+import { emitsDeclarations, isJudged, looserOptions, unprintedValue } from "./effective.logic.js";
 import type { Flags } from "./effective.logic.js";
 import { parseVersion, STRICTEST_SET } from "./strictest.logic.js";
 
@@ -143,7 +143,7 @@ describe("the looser options", () => {
 
 describe("the value the pipe guard reads for an option tsc did not print", () => {
   test.each([
-    { option: "noEmit", flags: {}, value: false },
+    { option: "declaration", flags: {}, value: false },
     { option: "strict", flags: {}, value: true },
     { option: "strictNullChecks", flags: { strict: false }, value: false },
     { option: "noUncheckedSideEffectImports", flags: {}, value: true },
@@ -151,4 +151,24 @@ describe("the value the pipe guard reads for an option tsc did not print", () =>
   ])("is $value for $option", ({ option, flags, value }) => {
     expect(unprintedValue(option, flagsOf(flags))).toBe(value);
   });
+});
+
+describe("the options holdline judges, which the pipe guard compares", () => {
+  test.each([
+    "noUnusedLocals",
+    "strictNullChecks",
+    "isolatedDeclarations",
+    "strict",
+    "declaration",
+    "composite",
+  ])("%s is judged", (option) => {
+    expect(isJudged(option)).toBe(true);
+  });
+
+  test.each(["noEmit", "noErrorTruncation", "pretty", "preserveConstEnums", "incremental"])(
+    "%s is not",
+    (option) => {
+      expect(isJudged(option)).toBe(false);
+    },
+  );
 });

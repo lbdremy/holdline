@@ -85,10 +85,21 @@ export function initPlan(flags: Flags, version: Version): InitPlan {
   };
 }
 
+/** The options outside the strictest set that holdline judges a configuration by: `strict`, which
+ *  the family's members follow, and the two that make it emit declarations. */
+const JUDGED_BESIDE_SET: ReadonlySet<string> = new Set(["strict", "declaration", "composite"]);
+
+/** Whether holdline judges a configuration by `option`: an option of the strictest set, `strict`,
+ *  `declaration` or `composite`. The pipe guard compares only these: `tsc --showConfig` leaves out
+ *  options that format its output (`pretty`, `noErrorTruncation`) and prints some others computed
+ *  from the ones set, so another option the file sets says nothing of which file was piped. */
+export const isJudged = (option: string): boolean =>
+  JUDGED_BESIDE_SET.has(option) || STRICTEST_SET.some((row) => row.option === option);
+
 /** What a resolved configuration holds for `option` when it does not print it, as the pipe guard
  *  compares it: the effective value, with the newest set's defaults, for an option of the set or
- *  `strict`, and `false` for any other. The guard runs before the version is known, and only a pipe
- *  of another file leaves out an option the named file sets. */
+ *  `strict`, and `false` for any other (`declaration`, `composite`). The guard runs before the
+ *  version is known, and only a pipe of another file leaves out an option the named file sets. */
 export function unprintedValue(option: string, flags: Flags): boolean | null {
   if (option === "strict") {
     return defaultOf(option, NEWEST);

@@ -1,8 +1,9 @@
 // The installed tsc on fixture projects in temporary folders: tsc is run there with an argument list
 // and no shell, resolved from holdline's repository as oxlintRealOxlint.test.ts resolves Oxlint.
 // These are the contract checks between holdline and the TypeScript it reads: the recorded
-// `--showConfig` outputs are what tsc prints, the defaults table is what tsc applies, and a
-// configuration weakened beneath another fails when piped from the real tsc.
+// `--showConfig` outputs are what tsc prints, the defaults table is what tsc applies, a
+// configuration weakened beneath another fails when piped from the real tsc, and the pipe guard
+// accepts tsc's own output of a file that sets options tsc leaves out or prints computed.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -11,7 +12,7 @@ import { holdline } from "../contracts/holdline.js";
 import { tsconfigProjects } from "../contracts/testing/tsconfigProjects.js";
 import type { RecordedName } from "../contracts/testing/tsconfigProjects.js";
 import { defaultOf, parseVersion } from "../core/tsconfig/strictest.logic.js";
-import { baselineOf, tsconfigProject } from "./testing/tsconfigProject.js";
+import { baselineOf, STRICTEST, tsconfigProject } from "./testing/tsconfigProject.js";
 
 const TSC = path.join(import.meta.dirname, "../../node_modules/.bin/tsc");
 const RECORDED = path.join(import.meta.dirname, "../contracts/testing/tsconfigResolved/7.0.2");
@@ -180,6 +181,35 @@ describe("a configuration weakened beneath the strictest one, piped from the ins
           stderr: "",
         },
       );
+    } finally {
+      project.remove();
+    }
+  });
+});
+
+describe("the pipe guard on the installed tsc's own output", () => {
+  test("accepts a file that sets options tsc leaves out or prints computed", () => {
+    const options = {
+      ...STRICTEST,
+      noErrorTruncation: true,
+      pretty: false,
+      preserveConstEnums: false,
+    };
+    const project = tsconfigProject({
+      files: {
+        "tsconfig.json": `${JSON.stringify({ compilerOptions: options }, null, 2)}\n`,
+        "src/index.ts": "export const one = 1;\n",
+      },
+      typescript: "7.0.2",
+      baseline: baselineOf(["tsconfig.json"]),
+    });
+    try {
+      const shown = tsc(project.dir, ["--showConfig", "-p", "tsconfig.json"]);
+      expect(project.holdline(["check"], shown)).toStrictEqual({
+        code: 0,
+        stdout: "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (0 exceptions, 0 debt)\n",
+        stderr: "",
+      });
     } finally {
       project.remove();
     }

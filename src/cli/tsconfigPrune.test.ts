@@ -218,12 +218,12 @@ describe("holdline tsconfig prune refuses with 2, leaving every file's bytes", (
     expect(ran.stderr).toContain("stdin is a terminal, not a pipe");
   });
 
-  test("tsconfig.json's pipe named as tsconfig.test.json names noEmit and both values", () => {
+  test("tsconfig.json's pipe named as tsconfig.test.json names noUnusedLocals and both values", () => {
     const project = committed(OPTIONS);
-    project.write({ "tsconfig.test.json": '{ "compilerOptions": { "noEmit": true } }\n' });
+    project.write({ "tsconfig.test.json": '{ "compilerOptions": { "noUnusedLocals": false } }\n' });
     const ran = refusedPrune(project, resolvedOf(OPTIONS), ["--project", "tsconfig.test.json"]);
     expect(ran.stderr).toBe(
-      "✗ tsconfig.test.json sets noEmit: true; the piped configuration has noEmit: false. Pipe `tsc --showConfig -p tsconfig.test.json`.\n",
+      "✗ tsconfig.test.json sets noUnusedLocals: false; the piped configuration has noUnusedLocals: true. Pipe `tsc --showConfig -p tsconfig.test.json`.\n",
     );
   });
 

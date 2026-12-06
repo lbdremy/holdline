@@ -263,14 +263,14 @@ describe("holdline tsconfig init refuses what it cannot trust, writing neither f
     const project = projectOf({
       ...FILE,
       "tsconfig.test.json":
-        '{ "extends": "./tsconfig.json", "compilerOptions": { "noEmit": true } }',
+        '{ "extends": "./tsconfig.json", "compilerOptions": { "noUnusedLocals": true } }',
     });
     const ran = project.holdline(["init", "--project", "./tsconfig.test.json"], SPEC_PIPE);
     expect(ran).toStrictEqual({
       code: 2,
       stdout: "",
       stderr:
-        "✗ tsconfig.test.json sets noEmit: true; the piped configuration has noEmit: false. Pipe `tsc --showConfig -p tsconfig.test.json`.\n",
+        "✗ tsconfig.test.json sets noUnusedLocals: true; the piped configuration has noUnusedLocals: false. Pipe `tsc --showConfig -p tsconfig.test.json`.\n",
     });
     expect(bytes(project, HELD)).toStrictEqual([FILE["tsconfig.json"], "(none)"]);
   });
