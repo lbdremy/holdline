@@ -116,6 +116,38 @@ describe("renderTsconfigAnswer", () => {
     });
   });
 
+  describe("a prune that wrote", () => {
+    const { baseline: _checked, ...unchecked } = PASSED;
+    const pruned = (
+      dropped: readonly { readonly option: string; readonly reason: string }[],
+    ): TsconfigAnswer => ({
+      ...unchecked,
+      command: "prune",
+      pruned: { base: "main", dropped },
+    });
+
+    test("names the base and the dropped entries, one row each", () => {
+      expect(
+        renderTsconfigAnswer(
+          pruned([
+            { option: "skipLibCheck", reason: "x" },
+            { option: "noEmit", reason: "y" },
+          ]),
+        ).split("\n"),
+      ).toStrictEqual([
+        "✓ pruned tsconfig-baseline.json from main: tsconfig.json, 2 dropped",
+        "  tsconfig.json  skipLibCheck",
+        "  tsconfig.json  noEmit",
+      ]);
+    });
+
+    test("says 0 dropped, with no row", () => {
+      expect(renderTsconfigAnswer(pruned([]))).toBe(
+        "✓ pruned tsconfig-baseline.json from main: tsconfig.json, 0 dropped",
+      );
+    });
+  });
+
   test("prints nothing on stdout for a refusal, and its sentence as the note", () => {
     const answer: TsconfigAnswer = {
       ...PASSED,

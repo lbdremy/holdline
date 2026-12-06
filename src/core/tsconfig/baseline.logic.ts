@@ -153,3 +153,40 @@ export function withConfig(
     entries: orderedEntries([...baseline.entries, ...added]),
   };
 }
+
+/** What `prune` writes, and what it dropped of the checked configuration. */
+export interface Pruned {
+  readonly baseline: TsconfigBaseline;
+  readonly dropped: readonly { readonly option: string; readonly reason: string }[];
+}
+
+/** The key an entry is held under: its configuration and option. */
+const keyOf = ({ config, option }: TsconfigEntry): string => `${config}\u0000${option}`;
+
+/** `base` held to `ceiling` (the baseline at HEAD): the configurations both list, and the entries
+ *  both hold for a configuration and option, with `base`'s reasons, less the `stale` options of
+ *  `config`. Nothing is added; `dropped` is `config`'s entries of `base` that do not remain. */
+export function prunedBaseline(
+  base: TsconfigBaseline,
+  ceiling: TsconfigBaseline,
+  {
+    config,
+    stale,
+  }: { readonly config: string; readonly stale: readonly { readonly option: string }[] },
+): Pruned {
+  const capped = new Set(ceiling.entries.map((item) => keyOf(item)));
+  const unneeded = new Set(stale.map(({ option }) => option));
+  const entries = base.entries.filter(
+    (item) => capped.has(keyOf(item)) && !(item.config === config && unneeded.has(item.option)),
+  );
+  const remaining = new Set(entries.map((item) => keyOf(item)));
+  return {
+    baseline: {
+      configs: base.configs.filter((name) => ceiling.configs.includes(name)),
+      entries,
+    },
+    dropped: entriesFor(base, config)
+      .filter((item) => !remaining.has(keyOf(item)))
+      .map(({ option, reason }) => ({ option, reason })),
+  };
+}

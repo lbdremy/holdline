@@ -10,3 +10,5 @@ export { BASELINE_FILE, DEFAULT_PROJECT, normalisedProject } from "./config.read
 export type { Decision, InstalledTypescript, NamedConfig } from "./config.reader.js";
 export { init } from "./init.command.js";
 export type { InitInputs } from "./init.command.js";
+export { prune } from "./prune.command.js";
+export type { PruneInputs } from "./prune.command.js";

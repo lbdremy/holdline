@@ -39,4 +39,11 @@ cmd tsconfig help="Holds the TypeScript compiler options against the strictest s
         flag "--typescript <version>" help="The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above"
         flag --json help="Answer in JSON: the output on stdout, messages as JSON lines on stderr"
     }
+    cmd prune help="Rewrite tsconfig-baseline.json from the base's, without the exceptions no longer needed" long_help="Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the tsconfig-baseline.json committed at the base and at HEAD, never the working copy: drops from the base's the entries of the configuration `--project` names that are no longer needed, keeps every other entry and configuration HEAD also holds with the base's reasons, adds nothing, and overwrites tsconfig-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is still looser, which is `holdline tsconfig check`'s to report; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the base names no commit, the base or HEAD holds no baseline that can be read, or either does not list the configuration, and nothing is written then." {
+        example "tsc --showConfig -p tsconfig.json | holdline tsconfig prune"
+        flag "--project <path>" help="The configuration piped in, by its path from this folder; it keys tsconfig-baseline.json's entries" default="tsconfig.json"
+        flag "--typescript <version>" help="The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above"
+        flag "--base <ref>" help="The commit whose committed tsconfig-baseline.json is pruned. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts" default="HEAD"
+        flag --json help="Answer in JSON: the output on stdout, messages as JSON lines on stderr"
+    }
 }

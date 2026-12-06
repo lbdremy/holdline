@@ -82,12 +82,31 @@ function writtenLines(answer: TsconfigAnswer): readonly string[] {
   ];
 }
 
+/** The lines of a `prune` that wrote: the base it started from and what it dropped. */
+function prunedLines(answer: TsconfigAnswer): readonly string[] {
+  const { pruned, config } = answer;
+  if (pruned === undefined) {
+    return [];
+  }
+  const { base, dropped } = pruned;
+  const line = columns(dropped.map(({ option }) => [config, option]));
+  return [
+    `✓ pruned tsconfig-baseline.json from ${base}: ${config}, ${String(dropped.length)} dropped`,
+    ...dropped.map(({ option }) => line([config, option])),
+  ];
+}
+
 /** The answer's lines on stdout; none for a refused run. */
 export function renderTsconfigAnswer(answer: TsconfigAnswer): string {
   if (answer.refused !== undefined) {
     return "";
   }
-  return [...passedLines(answer), ...writtenLines(answer), ...failureLines(answer)].join("\n");
+  return [
+    ...passedLines(answer),
+    ...writtenLines(answer),
+    ...prunedLines(answer),
+    ...failureLines(answer),
+  ].join("\n");
 }
 
 /** The refusal's sentence on stderr; nothing for a run that was not refused. */
