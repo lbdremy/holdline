@@ -475,6 +475,10 @@ Given holdline built from source, when `formats` is read from `holdline/schemas`
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-versions — How does holdline know the running TypeScript, since `tsc --showConfig` prints no version?
 
 - installed — Read the version of the `typescript` package installed where holdline runs; `--typescript <version>` overrides it; neither gives exit 2. A version newer than holdline knows uses the newest set, named in the answer — abandons: a check that reads only the pipe: holdline reads one file outside it, and a pipe from another `tsc` than the installed one is judged by the wrong set unless the flag is given
@@ -482,6 +486,9 @@ Given holdline built from source, when `formats` is read from `holdline/schemas`
 - newest-only — One set, the newest holdline ships, whatever TypeScript runs — abandons: projects on an older TypeScript: they are asked for options their compiler rejects as unknown, which they can only accept as exceptions forever
 
 Recommendation: installed — The installed package is the compiler that printed the pipe in nearly every project, and the flag covers the rest. Using the newest set for a newer TypeScript, and saying so, keeps an upgrade from breaking every check; an option holdline does not know yet is simply not asked until a release adds it.
+
+Decision: installed — by operator (Rémy Loubradou), 2026-12-06
+Why: The installed package is the compiler that printed the pipe in nearly every project, and the flag covers the rest. Using the newest set for a newer TypeScript, and saying so, keeps an upgrade from breaking every check; an option holdline does not know yet is simply not asked until a release adds it. Advocate: The strongest case for flag-only: the pipe alone then decides, holdline reads nothing outside it, and a pipe from a different `tsc` than the installed one is never judged by the wrong set. Principles: S1, C1. Reversibility: cheap. Revised: none.
 
 ### q-configs — Which configurations are checked, and how is one weakened beneath another seen when only the resolved one is piped?
 
@@ -491,6 +498,9 @@ Recommendation: installed — The installed package is the compiler that printed
 
 Recommendation: project-flag — The resolved configuration shows the effect, and the effect is what the compiler applies: an option lowered beneath is a looser option of the file that extends, accepted or not by its own entry. Listing the configurations in the baseline makes `check` refuse one never initialised rather than pass it, and the guard on the options the named file sets catches a pipe from the wrong file.
 
+Decision: project-flag — by operator (Rémy Loubradou), 2026-12-06
+Why: The resolved configuration shows the effect, and the effect is what the compiler applies: an option lowered beneath is a looser option of the file that extends, accepted or not by its own entry. Listing the configurations in the baseline makes `check` refuse one never initialised rather than pass it, and the guard on the options the named file sets catches a pipe from the wrong file. Advocate: The strongest case for holdline-resolves: one command would cover the whole project and name the very file that lowered an option, so no configuration goes unchecked because its CI line was never written. Principles: S1, C2, C3. Reversibility: costly. Revised: none.
+
 ### q-library — How does holdline know a configuration emits declarations, so that `isolatedDeclarations` is asked of it?
 
 - resolved-declaration — From the resolved configuration: `declaration` or `composite` true; `declaration` itself is never asked — abandons: telling a library that does not emit declarations that it should: `declaration` is the trigger, never a requirement
@@ -499,12 +509,18 @@ Recommendation: project-flag — The resolved configuration shows the effect, an
 
 Recommendation: resolved-declaration — `isolatedDeclarations` only means something where declarations are emitted, and the resolved configuration says so exactly, for every configuration including one that extends a library's. A library that forgets `declaration` fails to publish its types, which its consumers notice before any check would.
 
+Decision: resolved-declaration — by operator (Rémy Loubradou), 2026-12-06
+Why: `isolatedDeclarations` only means something where declarations are emitted, and the resolved configuration says so exactly, for every configuration including one that extends a library's. A library that forgets `declaration` fails to publish its types, which its consumers notice before any check would. Advocate: The strongest case for package-types: `package.json` says what the project publishes, so a library that forgot `declaration` is still asked for both options instead of slipping through. Principles: S1, C1, C4. Reversibility: cheap. Revised: none.
+
 ### q-init — Which looser options does `init` turn on, and which does it record as debt?
 
 - add-absent — An option the resolved configuration does not set is added at its strictest; one it sets looser stays, recorded as `debt` — abandons: a type check that passes right after `init`: an absent option the code cannot meet yet breaks it, and the maintainer sets it back and writes its entry by hand
 - turn-all-on — Every looser option is set at its strictest, the explicit ones flipped; no entry is written — abandons: the project's own choices: every option it turned off on purpose is turned on, with all their type errors at once and no record of why they were off
 
 Recommendation: add-absent — An option set looser is a decision the project made, so it becomes an exception to pay, visible as `debt`; an absent option is one nobody decided on, so it is turned on. Adoption then goes option by option, as the brief settles, and `prune` follows each one turned on.
+
+Decision: add-absent — by operator (Rémy Loubradou), 2026-12-06
+Why: An option set looser is a decision the project made, so it becomes an exception to pay, visible as `debt`; an absent option is one nobody decided on, so it is turned on. Adoption then goes option by option, as the brief settles, and `prune` follows each one turned on. Advocate: The strongest case for turn-all-on: one run leaves the configuration at its strictest with nothing to prune later, and no entry that could be mistaken for an accepted decision. Principles: S1, E0, C1. Reversibility: cheap. Revised: none.
 
 ### q-outside — Do options outside the four sources join the set, such as `libReplacement: false` (5.8) or `checkJs` for a project with JavaScript?
 
@@ -513,6 +529,9 @@ Recommendation: add-absent — An option set looser is a decision the project ma
 
 Recommendation: propose-first — The brief defines the set as the union of the four sources, each option traced to one; adding options here would make holdline a fifth source nobody reviewed. Neither option closes a type escape: `libReplacement` concerns where the standard library is loaded from, and `checkJs` matters only to projects with JavaScript.
 
+Decision: propose-first — by operator (Rémy Loubradou), 2026-12-06
+Why: The brief defines the set as the union of the four sources, each option traced to one; adding options here would make holdline a fifth source nobody reviewed. Neither option closes a type escape: `libReplacement` concerns where the standard library is loaded from, and `checkJs` matters only to projects with JavaScript. Advocate: The strongest case for add-now: the two options are stricter checks available today, and every project that adopts holdline before a source takes them runs without them. Principles: S1, E0, C1. Reversibility: cheap. Revised: none.
+
 ### q-base — Does `check` also fail when a configuration got looser than on the base branch, or only against the strictest set and the exceptions?
 
 - set-only — Only against the strictest set and the baseline; `shrink-against-base`, when it lands, holds `tsconfig-baseline.json` against the base — abandons: a check of the configuration file itself against the base: an option loosened and accepted by an entry in the same change passes until `shrink-against-base` exists
@@ -520,9 +539,8 @@ Recommendation: propose-first — The brief defines the set as the union of the 
 
 Recommendation: set-only — A looser option can only pass with an entry, so holding the baseline against the base holds the configuration too; that is `shrink-against-base`'s job for every baseline. Resolving the base's configuration would need a second `tsc` run, against the pipe the brief settles.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: set-only — by operator (Rémy Loubradou), 2026-12-06
+Why: A looser option can only pass with an entry, so holding the baseline against the base holds the configuration too; that is `shrink-against-base`'s job for every baseline. Resolving the base's configuration would need a second `tsc` run, against the pipe the brief settles. Advocate: The strongest case for base-too: `check` would fail on a loosened option the moment it is loosened, without waiting for `shrink-against-base` to exist. Principles: S1, S4, C1. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -568,3 +586,12 @@ tsc --showConfig -p tsconfig.test.json | holdline tsconfig check --project tscon
 
 # after turning an option on
 tsc --showConfig -p tsconfig.json | holdline tsconfig prune
+
+## 12. Decision log
+
+- 2026-12-06 q-versions decided installed — operator (Rémy Loubradou)
+- 2026-12-06 q-configs decided project-flag — operator (Rémy Loubradou)
+- 2026-12-06 q-library decided resolved-declaration — operator (Rémy Loubradou)
+- 2026-12-06 q-init decided add-absent — operator (Rémy Loubradou)
+- 2026-12-06 q-outside decided propose-first — operator (Rémy Loubradou)
+- 2026-12-06 q-base decided set-only — operator (Rémy Loubradou)

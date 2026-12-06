@@ -606,7 +606,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-versions",
       "question": "How does holdline know the running TypeScript, since `tsc --showConfig` prints no version?",
@@ -628,7 +629,29 @@
         }
       ],
       "recommendation": "installed",
-      "rationale": "The installed package is the compiler that printed the pipe in nearly every project, and the flag covers the rest. Using the newest set for a newer TypeScript, and saying so, keeps an upgrade from breaking every check; an option holdline does not know yet is simply not asked until a release adds it."
+      "rationale": "The installed package is the compiler that printed the pipe in nearly every project, and the flag covers the rest. Using the newest set for a newer TypeScript, and saying so, keeps an upgrade from breaking every check; an option holdline does not know yet is simply not asked until a release adds it.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "installed",
+        "abandoned": [
+          "flag-only",
+          "newest-only"
+        ],
+        "why": "The installed package is the compiler that printed the pipe in nearly every project, and the flag covers the rest. Using the newest set for a newer TypeScript, and saying so, keeps an upgrade from breaking every check; an option holdline does not know yet is simply not asked until a release adds it.",
+        "advocate": "The strongest case for flag-only: the pipe alone then decides, holdline reads nothing outside it, and a pipe from a different `tsc` than the installed one is never judged by the wrong set.",
+        "principles": [
+          "S1",
+          "C1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-06T15:32:24.622Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-configs",
@@ -651,7 +674,30 @@
         }
       ],
       "recommendation": "project-flag",
-      "rationale": "The resolved configuration shows the effect, and the effect is what the compiler applies: an option lowered beneath is a looser option of the file that extends, accepted or not by its own entry. Listing the configurations in the baseline makes `check` refuse one never initialised rather than pass it, and the guard on the options the named file sets catches a pipe from the wrong file."
+      "rationale": "The resolved configuration shows the effect, and the effect is what the compiler applies: an option lowered beneath is a looser option of the file that extends, accepted or not by its own entry. Listing the configurations in the baseline makes `check` refuse one never initialised rather than pass it, and the guard on the options the named file sets catches a pipe from the wrong file.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "project-flag",
+        "abandoned": [
+          "root-only",
+          "holdline-resolves"
+        ],
+        "why": "The resolved configuration shows the effect, and the effect is what the compiler applies: an option lowered beneath is a looser option of the file that extends, accepted or not by its own entry. Listing the configurations in the baseline makes `check` refuse one never initialised rather than pass it, and the guard on the options the named file sets catches a pipe from the wrong file.",
+        "advocate": "The strongest case for holdline-resolves: one command would cover the whole project and name the very file that lowered an option, so no configuration goes unchecked because its CI line was never written.",
+        "principles": [
+          "S1",
+          "C2",
+          "C3"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-06T15:32:24.622Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-library",
@@ -674,7 +720,30 @@
         }
       ],
       "recommendation": "resolved-declaration",
-      "rationale": "`isolatedDeclarations` only means something where declarations are emitted, and the resolved configuration says so exactly, for every configuration including one that extends a library's. A library that forgets `declaration` fails to publish its types, which its consumers notice before any check would."
+      "rationale": "`isolatedDeclarations` only means something where declarations are emitted, and the resolved configuration says so exactly, for every configuration including one that extends a library's. A library that forgets `declaration` fails to publish its types, which its consumers notice before any check would.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "resolved-declaration",
+        "abandoned": [
+          "package-types",
+          "library-flag"
+        ],
+        "why": "`isolatedDeclarations` only means something where declarations are emitted, and the resolved configuration says so exactly, for every configuration including one that extends a library's. A library that forgets `declaration` fails to publish its types, which its consumers notice before any check would.",
+        "advocate": "The strongest case for package-types: `package.json` says what the project publishes, so a library that forgot `declaration` is still asked for both options instead of slipping through.",
+        "principles": [
+          "S1",
+          "C1",
+          "C4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-06T15:32:24.622Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-init",
@@ -692,7 +761,29 @@
         }
       ],
       "recommendation": "add-absent",
-      "rationale": "An option set looser is a decision the project made, so it becomes an exception to pay, visible as `debt`; an absent option is one nobody decided on, so it is turned on. Adoption then goes option by option, as the brief settles, and `prune` follows each one turned on."
+      "rationale": "An option set looser is a decision the project made, so it becomes an exception to pay, visible as `debt`; an absent option is one nobody decided on, so it is turned on. Adoption then goes option by option, as the brief settles, and `prune` follows each one turned on.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "add-absent",
+        "abandoned": [
+          "turn-all-on"
+        ],
+        "why": "An option set looser is a decision the project made, so it becomes an exception to pay, visible as `debt`; an absent option is one nobody decided on, so it is turned on. Adoption then goes option by option, as the brief settles, and `prune` follows each one turned on.",
+        "advocate": "The strongest case for turn-all-on: one run leaves the configuration at its strictest with nothing to prune later, and no entry that could be mistaken for an accepted decision.",
+        "principles": [
+          "S1",
+          "E0",
+          "C1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-06T15:32:24.622Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-outside",
@@ -710,7 +801,29 @@
         }
       ],
       "recommendation": "propose-first",
-      "rationale": "The brief defines the set as the union of the four sources, each option traced to one; adding options here would make holdline a fifth source nobody reviewed. Neither option closes a type escape: `libReplacement` concerns where the standard library is loaded from, and `checkJs` matters only to projects with JavaScript."
+      "rationale": "The brief defines the set as the union of the four sources, each option traced to one; adding options here would make holdline a fifth source nobody reviewed. Neither option closes a type escape: `libReplacement` concerns where the standard library is loaded from, and `checkJs` matters only to projects with JavaScript.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "propose-first",
+        "abandoned": [
+          "add-now"
+        ],
+        "why": "The brief defines the set as the union of the four sources, each option traced to one; adding options here would make holdline a fifth source nobody reviewed. Neither option closes a type escape: `libReplacement` concerns where the standard library is loaded from, and `checkJs` matters only to projects with JavaScript.",
+        "advocate": "The strongest case for add-now: the two options are stricter checks available today, and every project that adopts holdline before a source takes them runs without them.",
+        "principles": [
+          "S1",
+          "E0",
+          "C1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-06T15:32:24.622Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-base",
@@ -728,10 +841,31 @@
         }
       ],
       "recommendation": "set-only",
-      "rationale": "A looser option can only pass with an entry, so holding the baseline against the base holds the configuration too; that is `shrink-against-base`'s job for every baseline. Resolving the base's configuration would need a second `tsc` run, against the pipe the brief settles."
+      "rationale": "A looser option can only pass with an entry, so holding the baseline against the base holds the configuration too; that is `shrink-against-base`'s job for every baseline. Resolving the base's configuration would need a second `tsc` run, against the pipe the brief settles.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "set-only",
+        "abandoned": [
+          "base-too"
+        ],
+        "why": "A looser option can only pass with an entry, so holding the baseline against the base holds the configuration too; that is `shrink-against-base`'s job for every baseline. Resolving the base's configuration would need a second `tsc` run, against the pipe the brief settles.",
+        "advocate": "The strongest case for base-too: `check` would fail on a loosened option the moment it is loosened, without waiting for `shrink-against-base` to exist.",
+        "principles": [
+          "S1",
+          "S4",
+          "C1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-06T15:32:24.622Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "The commands `holdline tsconfig check`, `prune` and `init`, the options `--project <path>` (default `tsconfig.json`), `--typescript <version>` and `prune`'s `--base <ref>`, the file `tsconfig-baseline.json` at the root of the folder holdline runs in, and the exit codes 0, 1 and 2 (with the program's 64 and 70) are normative; the sentences of the text answers are indicative.",
