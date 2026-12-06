@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612041354-strictest-tsconfig.md
 completes-spec: true
+approved:
+  date: 2026-12-06
+  baseline: aa683e1
 ---
 # strictest-tsconfig
 
