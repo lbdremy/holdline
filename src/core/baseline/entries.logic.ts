@@ -31,6 +31,9 @@ export interface Entry<K extends string> extends Key<K> {
 /** The reason of an exception accepted as debt, to be paid by a clean-up. */
 export const DEBT = "debt";
 
+/** Whether a reason says nothing: empty or only whitespace. An entry with such a reason fails. */
+export const isUnreasoned = (reason: string): boolean => reason.trim() === "";
+
 /** The text two keys share when they name the same file, rule and kind. */
 export const textOf = (key: Key<string>): string => `${key.file}\u0000${key.rule}\u0000${key.kind}`;
 

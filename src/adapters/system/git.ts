@@ -1,13 +1,13 @@
-// git, as the Oxlint commands ask it: the files of the working directory it tracks, and the
-// untracked ones it does not ignore, each once, relative to that directory with `/` between
-// folders; and that directory's baseline as a commit holds it. git is spawned with an argument
-// list and no shell.
+// git, as the commands ask it: the files of the working directory it tracks, and the untracked
+// ones it does not ignore, each once, relative to that directory with `/` between folders; and a
+// baseline of that directory, named by its command, as a commit holds it. git is spawned with an
+// argument list and no shell.
 import { spawnSync } from "node:child_process";
 import type { SpawnSyncReturns } from "node:child_process";
 import process from "node:process";
 import { Effect } from "effect";
-import { BASELINE_FILE } from "../../core/oxlint/index.js";
-import type { BaselineAtBase, Listing } from "../../core/oxlint/index.js";
+import type { BaselineAtBase } from "../../core/baseline/index.js";
+import type { Listing } from "../../core/oxlint/index.js";
 
 /** git's output may be long in a large repository. */
 const MAX_BUFFER = 256 * 1024 * 1024;
@@ -44,12 +44,13 @@ export const gitFiles = (cwd: string): Effect.Effect<Listing> =>
     return { ok: true, files: [...files].toSorted() };
   });
 
-/** The baseline of `cwd` in the commit `ref` names: its text, missing at that commit, or no such
- *  commit. The ref follows `--end-of-options`, so one spelled like an option is never read as one,
- *  and only the commit it resolves to is read. The path is relative to `cwd`, so a project in a
- *  subfolder of its repository reads its own baseline. */
+/** The baseline `file` of `cwd` in the commit `ref` names: its text, missing at that commit, or no
+ *  such commit. The ref follows `--end-of-options`, so one spelled like an option is never read as
+ *  one, and only the commit it resolves to is read. The path is relative to `cwd`, so a project in
+ *  a subfolder of its repository reads its own baseline. */
 export const baselineAt = (
   ref: string,
+  file: string,
   cwd: string = process.cwd(),
 ): Effect.Effect<BaselineAtBase> =>
   Effect.sync((): BaselineAtBase => {
@@ -63,6 +64,6 @@ export const baselineAt = (
     if (commit.status !== 0) {
       return { kind: "unresolved" };
     }
-    const shown = run(cwd, ["show", `${commit.stdout.trim()}:./${BASELINE_FILE}`]);
+    const shown = run(cwd, ["show", `${commit.stdout.trim()}:./${file}`]);
     return shown.status === 0 ? { kind: "text", text: shown.stdout } : { kind: "missing" };
   });

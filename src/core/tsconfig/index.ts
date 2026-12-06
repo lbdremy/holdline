@@ -1,0 +1,9 @@
+// The tsconfig module of the core, its facade: one use case per command, each a function from the
+// inputs it gathers to `{ answer, writes }`, and the ports its adapters implement (the named
+// configuration, the installed TypeScript; stdin and a baseline at a commit are the shared
+// baseline's). It holds a resolved configuration against the strictest set of the running
+// TypeScript and tsconfig-baseline.json, whose entries are keyed by configuration and option.
+export { check } from "./check.query.js";
+export type { CheckInputs } from "./check.query.js";
+export { BASELINE_FILE, DEFAULT_PROJECT, normalisedProject } from "./config.reader.js";
+export type { Decision, InstalledTypescript, NamedConfig } from "./config.reader.js";

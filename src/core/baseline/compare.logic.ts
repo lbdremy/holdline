@@ -1,7 +1,7 @@
 // The comparison of what the code has with what a baseline accepts, whatever the tool: per file,
 // rule and kind, the counts past their entry, the entries above what the code has, and the entries
 // without a reason. Ported from phax's `compare` (scripts/lintBaseline.ts at a5bbcf4).
-import { ordered, textOf } from "./entries.logic.js";
+import { isUnreasoned, ordered, textOf } from "./entries.logic.js";
 import type { Entry, Found, Key } from "./entries.logic.js";
 
 /** A file, a rule and a kind, with its entry's count (0 without one) and the count found. */
@@ -51,7 +51,7 @@ export function compare<K extends string>(
     stale: ordered(stale.filter((item) => item.found < item.baseline)),
     unreasoned: ordered(
       entries
-        .filter(({ reason }) => reason.trim() === "")
+        .filter(({ reason }) => isUnreasoned(reason))
         .map(({ file, rule, kind }) => ({ file, rule, kind })),
     ),
   };

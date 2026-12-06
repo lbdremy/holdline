@@ -1,0 +1,77 @@
+// What the tsconfig commands say without `--json`: the verdict's lines on stdout, every row in one
+// set of columns, and a refusal's sentence on stderr, so that a refused run writes nothing on
+// stdout.
+import type { TsconfigAnswer } from "../contracts/tsconfigAnswer.js";
+import { counted } from "../core/baseline/index.js";
+import { columns } from "./lines.contract.js";
+
+/** The option `isolatedDeclarations`, asked only because the configuration emits declarations. */
+const DECLARATIONS_ONLY = "isolatedDeclarations";
+
+/** The TypeScript the answer was given for, and the newest set when it was held to that one. */
+function typescriptText({ typescript = "", newestSet }: TsconfigAnswer): string {
+  const held =
+    newestSet === undefined
+      ? ""
+      : ` (the set of TypeScript ${newestSet}, the newest holdline ships)`;
+  return `TypeScript ${typescript}${held}`;
+}
+
+/** The cells of a looser option: its configuration, its option, its value and the strictest. */
+function looserRow(
+  config: string,
+  { option, value, strictest }: TsconfigAnswer["looser"][number],
+): readonly string[] {
+  const why = option === DECLARATIONS_ONLY ? " (declarations are emitted)" : "";
+  return [
+    config,
+    option,
+    value === null ? "unset" : String(value),
+    `strictest: ${String(strictest)}${why}`,
+  ];
+}
+
+/** The lines of the looser options, the stale entries and the entries without a reason, their
+ *  columns aligned together, each list under its heading when it holds anything. */
+function failureLines(answer: TsconfigAnswer): readonly string[] {
+  const { config, looser, stale, unreasoned } = answer;
+  const sections = [
+    {
+      heading: `✗ looser than the strictest for ${typescriptText(answer)}`,
+      rows: looser.map((item) => looserRow(config, item)),
+    },
+    {
+      heading: "✗ no longer needed — run `holdline tsconfig prune`",
+      rows: stale.map(({ option }) => [config, option]),
+    },
+    { heading: "✗ without a reason", rows: unreasoned.map(({ option }) => [config, option]) },
+  ];
+  const line = columns(sections.flatMap(({ rows }) => rows));
+  return sections.flatMap(({ heading, rows }) =>
+    rows.length === 0 ? [] : [heading, rows.map((row) => line(row))].flat(),
+  );
+}
+
+/** The line of a check that passed, with the configuration's exceptions. */
+function passedLines(answer: TsconfigAnswer): readonly string[] {
+  const { command, ok, config, baseline } = answer;
+  if (command !== "check" || !ok || baseline === undefined) {
+    return [];
+  }
+  const { entries, debt } = baseline;
+  return [
+    `✓ ${config}: at the strictest for ${typescriptText(answer)} (${counted(entries, "exception", "exceptions")}, ${String(debt)} debt)`,
+  ];
+}
+
+/** The answer's lines on stdout; none for a refused run. */
+export function renderTsconfigAnswer(answer: TsconfigAnswer): string {
+  if (answer.refused !== undefined) {
+    return "";
+  }
+  return [...passedLines(answer), ...failureLines(answer)].join("\n");
+}
+
+/** The refusal's sentence on stderr; nothing for a run that was not refused. */
+export const tsconfigRefusalNote = (answer: TsconfigAnswer): string =>
+  answer.refused === undefined ? "" : `✗ ${answer.refused.message}`;

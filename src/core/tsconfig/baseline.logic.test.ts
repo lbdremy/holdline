@@ -1,0 +1,137 @@
+// tsconfig-baseline.json as the commands read it: refused when it cannot be read or repeats an
+// entry, and, for the checked configuration, its entries, the ones no longer needed, the ones
+// without a reason and its size.
+import { describe, expect, test } from "vitest";
+import { holdline } from "../../contracts/holdline.js";
+import {
+  entriesFor,
+  isListed,
+  readBaseline,
+  sizeOf,
+  staleEntries,
+  unaccepted,
+  unreasonedEntries,
+} from "./baseline.logic.js";
+import type { TsconfigBaseline, TsconfigEntry } from "./baseline.logic.js";
+import { parseVersion, setFor } from "./strictest.logic.js";
+
+const FILE = "tsconfig-baseline.json";
+
+const entry = (option: string, reason = "debt", config = "tsconfig.json"): TsconfigEntry => ({
+  config,
+  option,
+  reason,
+});
+
+const textOf = (configs: readonly string[], entries: readonly TsconfigEntry[]): string =>
+  holdline.write("tsconfig-baseline", { configs, entries });
+
+/** The baseline `text` holds; a text that cannot be read fails the test. */
+function baselineOf(text: string): TsconfigBaseline {
+  const read = readBaseline(text, FILE);
+  if (!read.ok) {
+    throw new Error(read.refusal.message);
+  }
+  return read.baseline;
+}
+
+/** The refusal of `text`; a text that is read fails the test. */
+function refusalOf(text: string): { readonly reason: string; readonly message: string } {
+  const read = readBaseline(text, FILE);
+  if (read.ok) {
+    throw new Error("the baseline was read");
+  }
+  return read.refusal;
+}
+
+const SET = setFor(parseVersion("7.0.2") ?? { major: 0, minor: 0, patch: 0 }, true);
+
+describe("readBaseline", () => {
+  test("reads the configurations and the entries, ordered by configuration then option", () => {
+    const entries = [
+      entry("skipLibCheck", "debt", "tsconfig.test.json"),
+      entry("skipLibCheck"),
+      entry("erasableSyntaxOnly"),
+    ];
+    expect(baselineOf(textOf(["tsconfig.json"], entries))).toStrictEqual({
+      configs: ["tsconfig.json"],
+      entries: [entries[2], entries[1], entries[0]],
+    });
+  });
+
+  test("refuses a baseline stamped by a newer holdline, naming newer-release", () => {
+    const text = textOf([], []).replace("holdline@0.1.0", "holdline@0.5.0");
+    const { reason, message } = refusalOf(text);
+    expect(reason).toBe("baseline-unreadable");
+    expect(message).toContain(`${FILE} cannot be read (newer-release)`);
+  });
+
+  test("refuses an option that is not text, naming invalid and its path", () => {
+    const text = textOf(["tsconfig.json"], [entry("skipLibCheck")]).replace(
+      '"option": "skipLibCheck"',
+      '"option": 7',
+    );
+    const { reason, message } = refusalOf(text);
+    expect(reason).toBe("baseline-unreadable");
+    expect(message).toContain(`${FILE} cannot be read (invalid at entries[0].option)`);
+  });
+
+  test("refuses two entries for one configuration and option, naming them once", () => {
+    const text = textOf(
+      ["tsconfig.json"],
+      [entry("skipLibCheck"), entry("skipLibCheck", "why"), entry("skipLibCheck", "again")],
+    );
+    expect(readBaseline(text, FILE)).toStrictEqual({
+      ok: false,
+      refusal: {
+        reason: "duplicate-entries",
+        message: `${FILE} holds more than one entry for tsconfig.json skipLibCheck: keep one entry per configuration and option.`,
+      },
+    });
+  });
+});
+
+describe("a configuration's entries", () => {
+  const baseline = baselineOf(
+    textOf(
+      ["tsconfig.json", "tsconfig.test.json"],
+      [
+        entry("skipLibCheck", "  "),
+        entry("erasableSyntaxOnly"),
+        entry("noEmit", "x", "tsconfig.test.json"),
+      ],
+    ),
+  );
+
+  test("are listed only under the configurations init ran for", () => {
+    expect(isListed(baseline, "tsconfig.json")).toBe(true);
+    expect(isListed(baseline, "tsconfig.build.json")).toBe(false);
+  });
+
+  test("are its own, ordered, and counted with their debt", () => {
+    const entries = entriesFor(baseline, "tsconfig.json");
+    expect(entries.map(({ option }) => option)).toStrictEqual([
+      "erasableSyntaxOnly",
+      "skipLibCheck",
+    ]);
+    expect(sizeOf(entries)).toStrictEqual({ entries: 2, debt: 1 });
+    expect(unreasonedEntries(entries)).toStrictEqual([{ option: "skipLibCheck" }]);
+  });
+
+  test("are stale when their option is no longer looser or not in the set", () => {
+    const entries = [entry("erasableSyntaxOnly"), entry("skipLibCheck"), entry("target")];
+    const looser = [{ option: "skipLibCheck", value: true, strictest: false }];
+    expect(staleEntries(entries, looser, SET)).toStrictEqual([
+      { option: "erasableSyntaxOnly", reason: "debt" },
+      { option: "target", reason: "debt" },
+    ]);
+  });
+
+  test("accept their looser options, leaving the others", () => {
+    const looser = [
+      { option: "skipLibCheck", value: true, strictest: false },
+      { option: "erasableSyntaxOnly", value: false, strictest: true },
+    ];
+    expect(unaccepted(looser, [entry("skipLibCheck")])).toStrictEqual([looser[1]]);
+  });
+});

@@ -42,7 +42,3 @@ export function refused(
 /** How a person pipes Oxlint's report into `command`. */
 export const pipeInto = (command: OxlintCommand): string =>
   `pipe \`oxlint -f json .\` into \`holdline oxlint ${command}\``;
-
-/** `count` and its noun, in the singular or the plural. */
-export const counted = (count: number, singular: string, plural: string): string =>
-  `${count} ${count === 1 ? singular : plural}`;

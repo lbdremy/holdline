@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "holdline tsconfig-resolved",
+  "description": "A report holdline reads and never writes, so it carries no stamp. Accepts: tsc 7.0.2.",
+  "type": "object",
+  "properties": {
+    "compilerOptions": {
+      "type": "object",
+      "properties": {
+        "strict": {
+          "type": "boolean"
+        },
+        "noImplicitAny": {
+          "type": "boolean"
+        },
+        "strictNullChecks": {
+          "type": "boolean"
+        },
+        "strictFunctionTypes": {
+          "type": "boolean"
+        },
+        "strictBindCallApply": {
+          "type": "boolean"
+        },
+        "strictPropertyInitialization": {
+          "type": "boolean"
+        },
+        "strictBuiltinIteratorReturn": {
+          "type": "boolean"
+        },
+        "useUnknownInCatchVariables": {
+          "type": "boolean"
+        },
+        "alwaysStrict": {
+          "type": "boolean"
+        },
+        "noUncheckedIndexedAccess": {
+          "type": "boolean"
+        },
+        "exactOptionalPropertyTypes": {
+          "type": "boolean"
+        },
+        "noPropertyAccessFromIndexSignature": {
+          "type": "boolean"
+        },
+        "noImplicitOverride": {
+          "type": "boolean"
+        },
+        "noImplicitReturns": {
+          "type": "boolean"
+        },
+        "noFallthroughCasesInSwitch": {
+          "type": "boolean"
+        },
+        "noUnusedLocals": {
+          "type": "boolean"
+        },
+        "noUnusedParameters": {
+          "type": "boolean"
+        },
+        "allowUnreachableCode": {
+          "type": "boolean"
+        },
+        "allowUnusedLabels": {
+          "type": "boolean"
+        },
+        "verbatimModuleSyntax": {
+          "type": "boolean"
+        },
+        "isolatedModules": {
+          "type": "boolean"
+        },
+        "erasableSyntaxOnly": {
+          "type": "boolean"
+        },
+        "noUncheckedSideEffectImports": {
+          "type": "boolean"
+        },
+        "forceConsistentCasingInFileNames": {
+          "type": "boolean"
+        },
+        "skipLibCheck": {
+          "type": "boolean"
+        },
+        "isolatedDeclarations": {
+          "type": "boolean"
+        },
+        "declaration": {
+          "type": "boolean"
+        },
+        "composite": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "type": "object",
+          "additionalProperties": {}
+        }
+      ]
+    }
+  },
+  "required": ["compilerOptions"],
+  "additionalProperties": true
+}

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { readReport } from "./report.logic.js";
-import type { Stdin } from "./code.reader.js";
+import type { Stdin } from "../baseline/index.js";
 
 const text = (piped: string): Stdin => ({ kind: "text", text: piped });
 

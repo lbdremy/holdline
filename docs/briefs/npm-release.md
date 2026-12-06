@@ -27,7 +27,10 @@ All links are to phax at `a5bbcf4`.
 2. **Compiled, not loaded:** `tsc` to ESM with declarations; no TypeScript loader at run time.
 3. **Two doors:** `bin: { holdline }` and `exports: { "./schemas": … , "./json/*": … }`; the JSON Schemas shipped
    under `json/`, which the stamps' URLs point to.
-4. **Runtime dependencies:** `effect`, `commander`, `oxc-parser`, and nothing else without a reason in this brief.
+4. **Runtime dependencies:** `effect`, `commander`, `oxc-parser`, `jsonc-parser`, and nothing else without a reason
+   in this brief. `jsonc-parser` is the JSON-with-comments editor `holdline tsconfig init` writes a configuration with,
+   keeping its comments and layout, and the parser `holdline tsconfig` reads the named configuration with; it is
+   Microsoft's, the one VS Code uses, with no dependency of its own.
 5. **Published from CI only,** by the trusted publisher, with provenance; never from a laptop.
 6. **No binary of our own.** If an adapter for a tool outside npm (Clippy) comes one day, its distribution is decided
    then.

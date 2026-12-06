@@ -4,7 +4,8 @@ import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
 import { init } from "./index.js";
-import type { Decision, FileComments, Listing, Stdin } from "./index.js";
+import type { Stdin } from "../baseline/index.js";
+import type { Decision, FileComments, Listing } from "./index.js";
 
 type InitInputs = Parameters<typeof init>[0];
 

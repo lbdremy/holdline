@@ -10,11 +10,12 @@
 import { Effect } from "effect";
 import { holdline } from "../../contracts/holdline.js";
 import { cappedBy, prune as lower } from "../baseline/index.js";
+import type { BaselineAtBase } from "../baseline/index.js";
 import { answerWith, pipeInto, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
 import { entriesOf, sizeOf } from "./baseline.logic.js";
 import { BASELINE_FILE } from "./baseline.reader.js";
-import type { BaselineAtBase, Decision } from "./baseline.reader.js";
+import type { Decision } from "./baseline.reader.js";
 import { foundIn, readReportAndFiles } from "./code.reader.js";
 import type { CodeInputs } from "./code.reader.js";
 

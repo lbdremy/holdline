@@ -42,7 +42,14 @@ process.on("exit", () => {
 `;
 
 /** The formats whose JSON Schema a dependent resolves by name, as `holdline/json/<format>.schema.json`. */
-const FORMATS = ["oxlint-baseline", "check-answer", "oxlint-report"];
+const FORMATS = [
+  "oxlint-baseline",
+  "check-answer",
+  "tsconfig-baseline",
+  "tsconfig-answer",
+  "oxlint-report",
+  "tsconfig-resolved",
+];
 
 /** What a dependent tool does: it imports the door by its name, reads a broken document, and
  *  resolves each format's JSON Schema by name. */
@@ -175,12 +182,15 @@ describe("the holdline/schemas door in a fresh Node process", () => {
     expect(answer?.broken).toMatchObject({ ok: false, failure: { kind: "not-json" } });
   });
 
-  test("lists the two written formats and the read one", () => {
+  test("lists the four written formats and the two read ones", () => {
     const [[answer] = []] = printed;
     expect(answer?.formats).toStrictEqual([
       "written oxlint-baseline",
       "written check-answer",
+      "written tsconfig-baseline",
+      "written tsconfig-answer",
       "read oxlint-report",
+      "read tsconfig-resolved",
     ]);
   });
 

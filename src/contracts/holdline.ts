@@ -1,15 +1,25 @@
 // holdline's own formats, the ones the holdline/schemas door exposes and the command line writes and
-// reads: the Oxlint baseline and the commands' answer, written and stamped, and Oxlint's report,
-// read. Each adapter's spec adds its formats here (knip-baseline and knip-report next).
+// reads. Written and stamped: the Oxlint baseline and the Oxlint commands' answer, then the
+// TypeScript configuration's baseline and the tsconfig commands' answer. Read: Oxlint's report, and
+// the configuration `tsc --showConfig` prints. Each adapter's spec adds its formats here
+// (knip-baseline and knip-report next).
 import { checkAnswer } from "./checkAnswer.js";
 import { defineFormats } from "./formats.js";
 import { oxlintBaseline } from "./oxlintBaseline.js";
 import { oxlintReport } from "./oxlintReport.js";
+import { tsconfigAnswer } from "./tsconfigAnswer.js";
+import { tsconfigBaseline } from "./tsconfigBaseline.js";
+import { tsconfigResolved } from "./tsconfigResolved.js";
 
 export const holdline = defineFormats((kit) => ({
   written: {
     "oxlint-baseline": kit.written(oxlintBaseline),
     "check-answer": kit.written(checkAnswer),
+    "tsconfig-baseline": kit.written(tsconfigBaseline),
+    "tsconfig-answer": kit.written(tsconfigAnswer),
   },
-  read: { "oxlint-report": kit.read(oxlintReport) },
+  read: {
+    "oxlint-report": kit.read(oxlintReport),
+    "tsconfig-resolved": kit.read(tsconfigResolved),
+  },
 }));

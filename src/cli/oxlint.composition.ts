@@ -6,6 +6,7 @@ import { baselineAt } from "../adapters/system/git.js";
 import { listedFiles } from "../adapters/system/listedFiles.js";
 import { readStdin } from "../adapters/system/stdin.js";
 import type { Group } from "../commands/contract/index.js";
+import { BASELINE_FILE } from "../core/oxlint/index.js";
 import type { CodeInputs } from "../core/oxlint/index.js";
 import { oxlintGroup } from "./oxlint.command.js";
 import type { OxlintInputs } from "./oxlint.command.js";
@@ -21,14 +22,14 @@ const code: CodeInputs = {
 const pruneFrom: OxlintInputs["prune"] = (base) => ({
   ...code,
   base,
-  baselineAtBase: () => baselineAt(base),
-  baselineAtHead: () => baselineAt("HEAD"),
+  baselineAtBase: () => baselineAt(base, BASELINE_FILE),
+  baselineAtHead: () => baselineAt("HEAD", BASELINE_FILE),
 });
 
 /** The `oxlint` group, each use case reading through the adapters of the working directory. */
 export const oxlint: Group<never, unknown> = oxlintGroup({
-  check: { ...code, baselineText: () => readBaseline() },
-  init: { ...code, baselineExists: () => baselineExists() },
+  check: { ...code, baselineText: () => readBaseline(BASELINE_FILE) },
+  init: { ...code, baselineExists: () => baselineExists(BASELINE_FILE) },
   prune: pruneFrom,
-  writeBaseline: (text) => writeBaseline(text),
+  writeBaseline: (text) => writeBaseline(BASELINE_FILE, text),
 });
