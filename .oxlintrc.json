@@ -253,6 +253,13 @@
       }
     },
     {
+      // Knip loads a reporter through its default export: holdline/knip-reporter's entry has one.
+      "files": ["src/cli/knipReporter.composition.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
       // A test file is one function per `describe`, whose length is the number of its tests.
       "files": ["**/*.test.ts", "**/testing/**"],
       "rules": {
