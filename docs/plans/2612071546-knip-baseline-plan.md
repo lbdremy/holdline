@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612062048-knip-baseline.md
 completes-spec: true
+approved:
+  date: 2026-12-07
+  baseline: 19cf9c7
 ---
 # knip-baseline
 
