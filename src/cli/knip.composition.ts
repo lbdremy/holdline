@@ -1,6 +1,6 @@
 // The wiring of `holdline knip`: the adapters each use case reads through, in the working
 // directory, chosen here and handed to the commands of src/cli/knip.command.ts.
-import { baselineExists, writeBaseline } from "../adapters/system/baselineFile.js";
+import { baselineExists, readBaseline, writeBaseline } from "../adapters/system/baselineFile.js";
 import { readReportFile } from "../adapters/system/reportFile.js";
 import { readStdin } from "../adapters/system/stdin.js";
 import type { Group } from "../commands/contract/index.js";
@@ -17,6 +17,10 @@ const reportsOf = (reports: readonly string[]): ReportsInputs => ({
 
 /** The `knip` group, each use case reading through the adapters of the working directory. */
 export const knip: Group<never, unknown> = knipGroup({
+  check: (reports) => ({
+    ...reportsOf(reports),
+    baselineText: () => readBaseline(BASELINE_FILE),
+  }),
   init: (reports) => ({
     ...reportsOf(reports),
     baselineExists: () => baselineExists(BASELINE_FILE),

@@ -9,14 +9,15 @@
 import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
-import { init } from "../core/knip/index.js";
-import type { Decision, InitInputs } from "../core/knip/index.js";
+import { check, init } from "../core/knip/index.js";
+import type { CheckInputs, Decision, InitInputs } from "../core/knip/index.js";
 import { knipRefusalNote, renderKnipAnswer } from "./knip.render.js";
 import { KnipAnswerOutput, stampedKnip, verdicts } from "./verdicts.contract.js";
 
 /** What the composition gives the `knip` commands: each use case's inputs for the call's
  *  `--report` values, and how a decided baseline is written. */
 export interface KnipInputs {
+  readonly check: (reports: readonly string[]) => CheckInputs;
   readonly init: (reports: readonly string[]) => InitInputs;
   readonly writeBaseline: (text: string) => Effect.Effect<void>;
 }
@@ -49,6 +50,25 @@ const answeredWith =
   ({ answer, write }: Decision): Effect.Effect<typeof KnipAnswerOutput.Type> =>
     Effect.as(write === null ? Effect.void : writeBaseline(write), stampedKnip(answer));
 
+const checkCommand = (inputs: KnipInputs): Command<never, unknown> =>
+  defineCommand({
+    name: "check",
+    summary: "Compare Knip's reports with knip-baseline.json; write nothing",
+    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and holds them against the entries of knip-baseline.json, keyed by file, issue type and name: every finding no entry holds, every entry of a reported issue type no finding matches any more (removed by `holdline knip prune`), every entry without a reason, and every configuration hint, which fails whatever the baseline holds. Exits 0 when nothing fails; 1 when something does; 2 when a report is missing, cannot be read or is not holdline's Knip report, when the baseline is missing, cannot be read or holds two entries for a file, issue type and name, or when an entry's issue type is reported by no report given. Never writes a file.",
+    examples: [
+      `${REPORTER} | holdline knip check`,
+      "knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report -",
+    ],
+    input: { flags: reject(ReportFlags) },
+    output: reject(KnipAnswerOutput),
+    exits: {},
+    verdicts,
+    run: ({ input }) =>
+      Effect.flatMap(check(inputs.check(input.flags.report)), answeredWith(inputs)),
+    render: renderKnipAnswer,
+    notes: knipRefusalNote,
+  });
+
 const initCommand = (inputs: KnipInputs): Command<never, unknown> =>
   defineCommand({
     name: "init",
@@ -72,5 +92,5 @@ export const knipGroup = (inputs: KnipInputs): Group<never, unknown> =>
   defineGroup({
     name: "knip",
     summary: "Holds Knip's findings against knip-baseline.json",
-    commands: [initCommand(inputs)],
+    commands: [checkCommand(inputs), initCommand(inputs)],
   });
