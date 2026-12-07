@@ -163,6 +163,29 @@ knip --no-exit-code --reporter holdline/knip-reporter | holdline knip check
 knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report -
 ```
 
+## `holdline knip prune`
+
+- **Usage:** `holdline knip prune [FLAGS]`
+
+Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at the base and at HEAD, never the working copy: drops each entry of the base's that HEAD does not hold, and each of a reported issue type that no finding matches any more, keeps every reason, adds nothing, and overwrites knip-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline knip check`'s to report; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report holds a configuration hint (fix Knip's configuration first), when the base names no commit, when the base or HEAD holds no baseline that can be read, or when an entry's issue type is reported by no report given, and nothing is written then.
+
+### Flags
+- **`--report <file>`** — A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report
+- **`--base <ref>`** — The commit whose committed knip-baseline.json is pruned. HEAD's still caps the result: a base other than HEAD can only shrink the file further, never restore what HEAD no longer accepts
+
+  **Default:** `HEAD`
+- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+
+### Examples
+
+```
+knip --no-exit-code --reporter holdline/knip-reporter | holdline knip prune
+```
+
+```
+knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --base origin/main --report reports/knip-default.json --report -
+```
+
 ## `holdline knip init`
 
 - **Usage:** `holdline knip init [--report <file>] [--json]`

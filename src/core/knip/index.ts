@@ -14,6 +14,8 @@ export { check } from "./check.query.js";
 export type { CheckInputs } from "./check.query.js";
 export { init } from "./init.command.js";
 export type { InitInputs } from "./init.command.js";
+export { prune } from "./prune.command.js";
+export type { PruneInputs } from "./prune.command.js";
 export type { ReportFile, ReportsInputs } from "./reports.reader.js";
 
 /** What the reporter prints, or why it prints nothing. */
