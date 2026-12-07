@@ -102,6 +102,10 @@ export interface FlagShape {
   /** Gain carried for upstream (flags backed by a variable): the note its field's `defaultNote`
    *  annotation gives for its default; `undefined` when it gives none. */
   readonly defaultNote: string | undefined;
+  /** Gain carried for upstream (repeatable flags): the field's encoded type is a list of strings,
+   *  so the option may be given any number of times and its values reach `run` in the order
+   *  given. Never a switch; it always takes a value and shows no default. */
+  readonly repeatable: boolean;
 }
 
 /** `dryRun` as `dry-run`: a hyphen before each uppercase letter, lowercased. */
@@ -324,6 +328,17 @@ function valueOptionalOf(written: Placed | undefined): boolean {
   return written !== undefined && fieldAnnotation(written, OptionalValueAnnotationId) === true;
 }
 
+/** Gain carried for upstream (repeatable flags): whether a field's encoded type, `undefined`
+ *  aside, is an array whose rest element is a string:
+ *  `Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([])))`. */
+function repeatableOf(ast: SchemaAST.AST): boolean {
+  return defined(ast).some((member) => {
+    if (!SchemaAST.isArrays(member)) return false;
+    const rest = member.rest[0];
+    return rest !== undefined && member.elements.length === 0 && SchemaAST.isString(rest);
+  });
+}
+
 /** A struct node's field by name, as placed. */
 function fieldOf(node: SchemaAST.Objects | undefined, field: string): Placed | undefined {
   const signature = node?.propertySignatures.find((candidate) => candidate.name === field);
@@ -357,6 +372,7 @@ export function flagShapes(contract: StructContract): ReadonlyArray<FlagShape> {
       valueOptional: !isSwitch && valueOptionalOf(written),
       env: textOf(written, "env"),
       defaultNote: textOf(written, "defaultNote"),
+      repeatable: !isSwitch && repeatableOf(encodedType),
     };
   });
 }
