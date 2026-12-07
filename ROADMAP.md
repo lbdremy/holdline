@@ -80,8 +80,11 @@ maintainer, 2026-12-03). The rules of the queue:
       Landed 2026-12-06 (#18): `holdline tsconfig check`, `init` and `prune`, the formats `tsconfig-baseline`,
       `tsconfig-resolved` and `tsconfig-answer`, `docs/tsconfig.md`; `init` edits the file keeping its comments
       and layout (`jsonc-parser`), and the pipe guard compares only the options holdline judges.
-- [ ] **`knip-baseline`** — `docs/briefs/knip-baseline.md` (2026-12-02), spec. phax's dead-code baseline
+- [x] **`knip-baseline`** — `docs/briefs/knip-baseline.md` (2026-12-02), spec. phax's dead-code baseline
       ported, one report on stdin or several with `--report`. Open: Knip's own JSON reporter or one of ours.
+      Landed 2026-12-07: `holdline knip init`, `check` and `prune`, holdline's own reporter `holdline/knip-reporter`
+      (the `./knip-reporter` export), the formats `knip-report`, `knip-baseline` and `knip-answer` with their JSON
+      Schemas, and `docs/knip.md`; the commands read both Knip modes, each finding by file, type and name.
 - [ ] **holdline holds itself** — once `oxlint-baseline` and `knip-baseline` have landed, holdline's own lint and
       dead-code gates go through them, from source, until the first release.
 
