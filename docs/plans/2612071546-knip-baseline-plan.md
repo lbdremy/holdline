@@ -36,53 +36,10 @@ The plan declares no interactive stop: two tools already set the pattern. To rev
 
 2. phax's sources, as q-phax-source decides. Under `local-ref`, from holdline's root: `git fetch --no-tags /Volumes/Work/github/phax main:refs/sources/phax-main`, then `git update-ref refs/sources/phax "$(git rev-parse --verify 'a5bbcf4^{commit}')"`, then `git update-ref -d refs/sources/phax-main` (fetch the phax branch that holds `a5bbcf4` if `main` does not). Then add `git show refs/sources/phax` and `git ls-tree refs/sources/phax` to `security.agentCommands` in `phax.json`. Under `outside-path`, grant `git -C /Volumes/Work/github/phax show a5bbcf4` instead and revise this plan's Required commands to match. Under `no-source`, remove the two `git` lines from Required commands.
 
-3. Knip's reporter input, as q-knip-versions decides. Under `maintainer-recorded`, make an empty folder outside any git repository holding exactly these files. `package.json`:
-
-```json
-{ "name": "knip-fixture", "version": "1.0.0", "private": true, "type": "module", "dependencies": { "left-pad": "1.3.0" } }
-```
-
-`knip.json`:
-
-```json
-{ "entry": ["src/index.ts", "src/nope.ts"], "project": ["src/**/*.ts"], "rules": { "types": "warn" } }
-```
-
-`src/index.ts`:
-
-```ts
-import { used } from "./a.js";
-import { usedB } from "./b.js";
-import { a } from "./dup.js";
-import { Color } from "./shapes.js";
-import type { Kept } from "./types.js";
-
-export const main = (kept: Kept): string => `${used}${String(usedB)}${String(a)}${Color.Red}${kept}`;
-```
-
-`src/a.ts`:
-
-```ts
-import pad from "lodash";
-import { missing } from "./missing.js";
-
-export const used = `${String(pad)}${String(missing)}`;
-```
-
-`src/b.ts`: `export const usedB = 1;` and `export const unusedB = 2;` on two lines. `src/dup.ts`: `export const a = 1;` and `export { a as b };` on two lines. `src/shapes.ts`: `export enum Color {`, `  Red = "red",`, `  Teal = "teal",`, `}` on four lines. `src/types.ts`: `export type Kept = string;` and `export type UnusedType = number;` on two lines. `src/orphan.ts`: `export const orphan = 1;`. Every file ends with a newline. Then add `recorder.mjs`:
-
-```js
-export default (options) => {
-  const { cwd } = options;
-  const relative = (key, value) => (typeof value === "string" ? value.replaceAll(cwd, "<cwd>") : value);
-  options.write(JSON.stringify(options, relative, 2));
-};
-```
-
-For each Knip release `V` from 6.48.0 to the newest, run `pnpm dlx knip@V --no-exit-code --reporter ./recorder.mjs --output-file <holdline>/src/contracts/testing/knipReporterInput/V.json` in that folder. Then run `pnpm format` in holdline and commit the files. The recorder replaces the folder's absolute path with `<cwd>`, so no path of your machine is committed. Under `installed-only`, record nothing: phase-03 records 6.48.0 itself.
+3. Knip 6.53.0, as q-knip-versions decides. Upgrade holdline's Knip to 6.53.0, the newest release: `package.json`'s `knip` to `^6.53.0` and the lockfile, committed with the other pre-run changes (`pnpm check:full` passes on 6.53.0). The installed Knip is then the newest at landing, and holdline's lockfile and the newest are the same release, so the maintainer records nothing: phase-03 records the installed Knip's reporter input itself, from a recorder and a fixture project that live in its tests.
 
 4. Nothing else changes.
-   - No dependency: Knip is a dev dependency (6.48.0 in the lockfile), Effect decodes what Knip hands the reporter, and the reporter imports nothing of `knip`.
+   - No new dependency: Knip stays a dev dependency (6.53.0 in the lockfile after item 3), Effect decodes what Knip hands the reporter, and the reporter imports nothing of `knip`.
    - No change to `knip.json`. Knip reads the package's `exports` and maps `./dist/cli/knipReporter.composition.js` to its source, as it already does for `./schemas`, so the reporter is an entry of both runs. If phase-03's `pnpm knip` reports `src/cli/knipReporter.composition.ts` as unused all the same, the run cannot pass that phase without the maintainer adding `"src/cli/knipReporter.composition.ts!"` to `knip.json`'s `entry`.
    - No change to `standard/**`: the reporter's entry is a `.composition.ts`, a place the standard already gives (see Technical arbitrations).
    - Every fixture `knip-baseline.json` is written in a temporary folder. `history.lock.json` stays `{ "formats": {} }`: nothing is released.
@@ -101,7 +58,7 @@ No file is deleted or renamed in this run, because a phase cannot write the git 
 - `git show refs/sources/phax`
 - `git ls-tree refs/sources/phax`
 
-The three generators are already granted in `security.agentCommands`. The two `git` commands read phax `a5bbcf4` from the local ref `refs/sources/phax` and assume q-phax-source is decided `local-ref`: a decision of `outside-path` replaces them with `git -C /Volumes/Work/github/phax show a5bbcf4`, and `no-source` removes them, which the maintainer applies to this list before approving. The gates come from the `standard` profile. The installed Knip (`node_modules/.bin/knip`, 6.48.0) and `tsc` run only inside the tests, on fixture folders in temporary directories; no phase runs `knip`, `pnpm dlx` or `phax`.
+The three generators are already granted in `security.agentCommands`. The two `git` commands read phax `a5bbcf4` from the local ref `refs/sources/phax` and assume q-phax-source is decided `local-ref`: a decision of `outside-path` replaces them with `git -C /Volumes/Work/github/phax show a5bbcf4`, and `no-source` removes them, which the maintainer applies to this list before approving. The gates come from the `standard` profile. The installed Knip (`node_modules/.bin/knip`, 6.53.0 once the maintainer has upgraded it) and `tsc` run only inside the tests, on fixture folders in temporary directories; no phase runs `knip`, `pnpm dlx` or `phax`.
 
 ## Technical arbitrations
 
@@ -109,7 +66,7 @@ The three generators are already granted in `security.agentCommands`. The two `g
 - **What moves into `src/core/baseline/` (phase-02).** The generic `Refusal<R extends string>` (`{ reason, message }`) and `Decision<A>` (`{ answer, write: string | null }`) move into a new `src/core/baseline/decision.logic.ts`, exported by the baseline facade. Oxlint's `Refusal` and `Decision` and tsconfig's `Refusal` become aliases of them; tsconfig keeps its own `Decision` with `writes`, because `init` writes both the configuration and the baseline. These stay in each tool's module: `tool` (each answer format's literal), `refused` (it builds each format's own empty body) and `BASELINE_FILE` (one constant per module, `<tool>-baseline.json`). Loss accepted: three `refused` functions that look alike but build different bodies.
 - **Knip's entries keep their own logic in `src/core/knip/`.** Today's shared entries are counted and keyed by file, rule and kind. Knip's entries are keyed by file, issue type and name, with no count (one issue per type, file and name), and are ordered by code point. Mapping them onto counted entries would put a name in a field called `kind` and report counts and lowerings that Knip has none of. So the knip module ports phax's `knipBaseline.ts` as sets: merge, compare, prune and the initial entries. From the shared module it takes `DEBT`, `isUnreasoned`, `Stdin`, `BaselineAtBase`, `counted`, `Refusal` and `Decision`, as the tsconfig module does. phase-02 updates the baseline facade's comment, which named Knip as a future user of the counted entries. Loss accepted: a second comparison and pruning beside the counted ones.
 - **Where holdline's reporter lives (phase-03).** The reporter is an entry another program loads. Its default export is `src/cli/knipReporter.composition.ts`, a cli composition like `main.ts`, which the standard lets import core facades, adapters, contracts and Effect. Package export: `"./knip-reporter": "./dist/cli/knipReporter.composition.js"`. Its pure part, from what Knip hands it to the report's text or the message naming the field that moved, is `src/core/knip/reporter.logic.ts`, behind the knip facade. The schema of Knip's reporter input is `src/contracts/knipReporterInput.ts`. It is not a registered format, because Knip hands an object in memory, not a document. The message goes to stderr through `writeStderr` of `src/adapters/system/stdout.ts`, and the report goes only through the `write` function Knip passes. So `standard/**` needs no change. Loss accepted: a file of `src/cli/` that is not part of the command line, and the `.oxlintrc.json` override for its default export.
-- **The reporter imports nothing of `knip`, not even types.** The brief asked whether Knip's `--production --strict` run accepts a type-only import of a dev dependency from production code. It does: `node_modules/knip/dist/graph/build.js` sets `skipTypeOnly: options.isStrict`, and the default run accepts any dev dependency. But no scope of `standard/steme.standard.json` may import `npm:knip`. So the reporter takes `options: unknown` and decodes it with Effect Schema, which also lets it name a field that moved (§5.8). Loss accepted: the compiler does not check the reporter against Knip's `Reporter` type. The recorded inputs and the real-Knip tests check it instead.
+- **The reporter imports nothing of `knip`, not even types.** The brief asked whether Knip's `--production --strict` run accepts a type-only import of a dev dependency from production code. It does: `node_modules/knip/dist/graph/build.js` sets `skipTypeOnly: options.isStrict`, and the default run accepts any dev dependency. But no scope of `standard/steme.standard.json` may import `npm:knip`. So the reporter takes `options: unknown` and decodes it with Effect Schema, which also lets it name a field that moved (§5.8). Loss accepted: the compiler does not check the reporter against Knip's `Reporter` type. The recorded input and the real-Knip tests check it instead.
 - **What `knip-report` holds (keys indicative):** `reported` (the issue types Knip's `report` marks `true`, ordered); `findings` (`{ file, type, name }`, ordered by file, type and name, by code point); `hints` (`{ type, identifier }`, ordered).
   - A finding is every issue of severity `error` of a reported type. Its file and name are the keys Knip files the issue under, in `issues.<type>[file][name]`, with `\` read as `/`. No line, column or position is kept.
   - A hint's identifier is its text, or a regular expression's `source`. Hints are `[]` when `isDisableConfigHints` is true.
@@ -118,8 +75,8 @@ The three generators are already granted in `security.agentCommands`. The two `g
 - **What Knip's reporter input must hold.** `report` (issue type to boolean), `issues`, `configurationHints` (a list of `{ type, identifier: string | RegExp }`), `isDisableConfigHints` and `write` (a function).
   - `issues` must hold the fourteen issue types the spec names (`files`, `dependencies`, `devDependencies`, `optionalPeerDependencies`, `unlisted`, `binaries`, `unresolved`, `exports`, `types`, `nsExports`, `nsTypes`, `enumMembers`, `namespaceMembers`, `duplicates`). Each is a record of files, each a record of names, each an issue with its `severity` (`error`, `warn` or `off`). Any other issue type Knip adds is read the same way.
   - Every other key is ignored.
-  - A mismatch prints no report and names, on stderr, the field's path and the Knip versions the reporter accepts (`KNIP_ACCEPTS`, from the recordings q-knip-versions settles).
-  - If Knip 6.48.0 leaves `severity` off some issue type (`node_modules/knip/dist/IssueCollector.js` says which), an absent severity reads as `error`, and the phase says so in its handoff.
+  - A mismatch prints no report and names, on stderr, the field's path and the Knip versions the reporter accepts (`KNIP_ACCEPTS`, which names 6.53.0, the release phase-03 records).
+  - If Knip 6.53.0 leaves `severity` off some issue type (`node_modules/knip/dist/IssueCollector.js` says which), an absent severity reads as `error`, and the phase says so in its handoff.
 - **What `knip-answer` holds (keys indicative):** `tool: "knip"`; `command` (`check`, `prune` or `init`); `ok` (true exactly when the exit is 0); the optional `refused`, `{ reason, message }`; `past` (`{ file, type, name }`); `stale` (`{ file, type, name, reason }`); `unreasoned` (`{ file, type, name }`); `hints` (`{ type, identifier }`); then the optional keys `baseline` (`{ entries, debt }`), `written` (`{ file, entries, debt }`) and `pruned` (`{ base, dropped: [{ file, type, name, reason }] }`).
   - The refusal reasons are `stdin-terminal`, `report-empty`, `not-json`, `not-knip-report`, `report-invalid`, `report-missing`, `report-unreadable`, `config-hints`, `uncovered-type`, `no-baseline`, `baseline-unreadable`, `duplicate-entries`, `baseline-exists` and `base-unresolved`.
   - A refused answer lists nothing, except `config-hints`, whose `hints` lists the hints it refuses on, so the renderer can align them.
@@ -136,7 +93,7 @@ The three generators are already granted in `security.agentCommands`. The two `g
 - **phax's tests.** phax's `tests/unit/knipBaseline.test.ts` at `a5bbcf4` is ported across `src/core/knip/phaxMerge.test.ts` (naming, merge, the initial baseline; phase-04), `phaxCompare.test.ts` (phase-05) and `phaxPrune.test.ts` (phase-06), one file each to stay under `max-lines`. phase-07 checks that every case has its port, or names the spec section that replaces it (a case about spawning Knip moves to the reports given). Where phax's tests and the spec disagree on a behaviour ported unchanged, phax's tests win, and the phase names the difference in its handoff. These behaviours are the spec's own, not phax's: `prune`'s base, overwrite and exit, the uncovered-type guard, and the refusal of a hint at `init` and `prune`.
 - **Real Knip only inside the tests, through a built package.** `--reporter holdline/knip-reporter` resolves through the package's `exports` to `dist/`, which only a build holds. A test builds holdline with `tsc -p tsconfig.build.json` into a temporary folder, as `src/contracts/door.test.ts` does. That builder moves into `src/contracts/testing/builtPackage.ts` in phase-03, so the door test and the Knip tests share it. The test links the build as `node_modules/holdline` of a fixture folder and runs `node_modules/.bin/knip` there, with no shell. Knip loads the reporter through jiti created at its working folder (`node_modules/knip/dist/util/jiti.js`), so the link resolves. Loss accepted: each such test file pays one build in its `beforeAll`.
 
-## Open questions
+## Arbitrated questions
 
 ### q-phax-source — How does a phase read phax's dead-code baseline at a5bbcf4 (`scripts/knipBaseline.ts`, `scripts/knip-baseline.ts`, `scripts/knip-reporter.ts`, `tests/unit/knipBaseline.test.ts`), which phase-03 to phase-07 port and §5.29 requires the port to pass? The ref `refs/sources/phax` the earlier runs used is no longer in holdline, and `phax.json` grants no `git` command.
 
@@ -146,12 +103,23 @@ The three generators are already granted in `security.agentCommands`. The two `g
 
 Recommendation: local-ref — Any read of phax is a grant to the session, so this needs the operator's decision. `local-ref` is the narrowest grant that keeps §5.29: the session reads holdline's own object store, not a folder outside its worktree, and the two earlier ports ran on exactly this grant. `outside-path` widens the sandbox's read scope to another repository for the same files. `no-source` gives up a requirement the spec and the ROADMAP settle. Under `outside-path` the Required commands become `git -C /Volumes/Work/github/phax show a5bbcf4`. Under `no-source` they lose both `git` lines, and each phase replaces "read phax through the ref" with the spec's account.
 
+Decision: local-ref — by operator (Rémy Loubradou), 2026-12-07
+Why: Any read of phax is a grant to the session, so this needs the operator's decision. `local-ref` is the narrowest grant that keeps §5.29: the session reads holdline's own object store, not a folder outside its worktree, and the two earlier ports ran on exactly this grant. `outside-path` widens the sandbox's read scope to another repository for the same files. `no-source` gives up a requirement the spec and the ROADMAP settle. Under `outside-path` the Required commands become `git -C /Volumes/Work/github/phax show a5bbcf4`. Under `no-source` they lose both `git` lines, and each phase replaces "read phax through the ref" with the spec's account. Advocate: The strongest case for no-source: it grants the session nothing beyond the gates and generators, so no session can read or write anything through a git command, and no ref or grant has to be added to phax.json before the run. Principles: C1, C2, E0. Reversibility: cheap. Revised: none. Phase: phase-03.
+
 ### q-knip-versions — The spec settles that the reporter accepts the Knip releases whose reporter input holdline's tests record, from 6.48.0 to the newest at landing. A phase can run only the installed Knip 6.48.0, and only inside a test. Who records the inputs, and which releases does `KNIP_ACCEPTS` name?
 
 - maintainer-recorded — Before the run, the maintainer records the reporter input of every Knip release from 6.48.0 to the newest, with the recorder and fixture project the preamble gives byte for byte, into `src/contracts/testing/knipReporterInput/<version>.json`. phase-03 decodes each, and `KNIP_ACCEPTS` names the lowest to the highest. — abandons: a run that starts from the plan alone: the maintainer runs one `pnpm dlx knip@<version>` per release before `phax run`, and a recording made from another project than the one given fails phase-03's expected-report test
 - installed-only — phase-03 records Knip 6.48.0's reporter input itself: a test runs the installed Knip with the recorder on the fixture project, and the phase writes the recording from the failing diff. `KNIP_ACCEPTS` names Knip 6.48.0; a later change records newer releases. — abandons: the spec's range when a Knip release newer than 6.48.0 exists at landing: holdline reads its input as long as the fields hold, but the reporter does not name it, and nothing proves it
 
 Recommendation: maintainer-recorded — It keeps the range the spec settles, as Oxlint's q-reports decision kept q-versions: a release is named because a recording proves it. The cost is one command per release on a project the preamble gives byte for byte, and only one command if 6.48.0 is still the newest. `installed-only` quietly narrows a promise the spec makes.
+
+Decision: other — by operator (Rémy Loubradou), 2026-12-07
+Why: The maintainer upgrades holdline's Knip to 6.53.0, the newest release, before the run (package.json `^6.53.0` and the lockfile, committed with the other pre-run changes). The installed Knip is then the newest at landing, so phase-03 records the installed Knip's reporter input itself, as installed-only describes, and `KNIP_ACCEPTS` names 6.53.0: the spec's range runs from holdline's lockfile to the newest, and both are 6.53.0. The preamble's recording step (the fixture folder, `recorder.mjs`, one `pnpm dlx knip@V` per release) goes; the recorder and the fixture project move into phase-03's tests. Every mention of 6.48.0 as the installed Knip becomes 6.53.0. The Knip internals the plan cites hold on 6.53.0, checked: `imported.default ?? imported` in `dist/util/loader.js`, `skipTypeOnly: options.isStrict` in `dist/graph/build.js`, `dist/util/jiti.js`, and the issue's `severity` set from the rules in `dist/IssueCollector.js`; holdline's `pnpm check:full` passes on 6.53.0. Advocate: The strongest case for maintainer-recorded: it keeps the spec's range as a promise proven by recordings of every release from the lockfile's to the newest, made on a project given byte for byte, so no release is named without a recording behind it. Principles: C1, C3, E0. Reversibility: cheap. Revised: preamble.summary, preamble.requiredCommandsNote, preamble.technicalArbitrations, phase-03, phase-07. Phase: phase-03.
+
+## Decision log
+
+- 2026-12-07 q-phax-source decided local-ref — operator (Rémy Loubradou)
+- 2026-12-07 q-knip-versions decided other — operator (Rémy Loubradou) — revised 5 sections
 
 ---
 
@@ -336,24 +304,24 @@ Knip loads holdline's reporter by its package name (`knip --no-exit-code --repor
 
 ### Detailed instructions
 
-- Read the preamble's Technical arbitrations and the decisions of q-phax-source and q-knip-versions first. Read phax's reporter through the ref: `git show refs/sources/phax:scripts/knip-reporter.ts` (and `scripts/knipBaseline.ts` for the naming). Take its behaviour, not its layout. Unlike phax's, holdline's reporter writes only through Knip's `write`, never `process.stdout`.
+- Read the preamble's Technical arbitrations and the decisions of q-phax-source and q-knip-versions first. The installed Knip is 6.53.0, the newest release, after the maintainer's upgrade. Read phax's reporter through the ref: `git show refs/sources/phax:scripts/knip-reporter.ts` (and `scripts/knipBaseline.ts` for the naming). Take its behaviour, not its layout. Unlike phax's, holdline's reporter writes only through Knip's `write`, never `process.stdout`.
 - `src/contracts/knipReport.ts`: the written format `knip-report` at stamp `0.1.0`, `comment: null`, `frozen: []`, its header comment in the style of `tsconfigAnswer.ts`. Body: `{ reported: Array<string>, findings: Array<{ file: string, type: string, name: string }>, hints: Array<{ type: string, identifier: string }> }`. Register it under `written` in `src/contracts/holdline.ts`, and rewrite that file's header comment (knip-report now, knip-baseline and knip-answer next). Run `pnpm gen:json-schemas` to write `json/knip-report.schema.json`; never write it by hand. `history.lock.json` stays `{ "formats": {} }`.
-- `src/contracts/knipReporterInput.ts`: the Effect Schema of Knip's reporter input as the preamble's arbitration states it, and `export const KNIP_ACCEPTS`, the sentence naming the accepted releases (`Knip 6.48.0 to <highest recorded>`, or `Knip 6.48.0` under `installed-only`). Decode `identifier` as a string or a `RegExp` (`Schema.instanceOf(RegExp)`). Decode `write` as a function with `Schema.declare((input) => typeof input === "function")`, an inferred predicate: write no `x is T` of your own. Ignore every key the reporter does not read. It is not registered in `holdline.ts`: Knip hands an object, not a document.
-- Recordings, as q-knip-versions decides. Under `maintainer-recorded`, `src/contracts/testing/knipReporterInput/*.json` are already committed, and `KNIP_ACCEPTS` names the lowest and the highest file. Under `installed-only`, write `src/contracts/testing/knipReporterInput/6.48.0.json` from a test. The test writes the preamble's `recorder.mjs` and the fixture project into a temporary folder, runs `node_modules/.bin/knip --no-exit-code --reporter ./recorder.mjs --output-file <tmp>/input.json` there with no shell, and compares the file with the committed recording. Write the recording from the failing diff. The test and the fixture's files stay in the repository.
+- `src/contracts/knipReporterInput.ts`: the Effect Schema of Knip's reporter input as the preamble's arbitration states it, and `export const KNIP_ACCEPTS`, the sentence naming the accepted release: `Knip 6.53.0`. Decode `identifier` as a string or a `RegExp` (`Schema.instanceOf(RegExp)`). Decode `write` as a function with `Schema.declare((input) => typeof input === "function")`, an inferred predicate: write no `x is T` of your own. Ignore every key the reporter does not read. It is not registered in `holdline.ts`: Knip hands an object, not a document.
+- The fixture project and the recorder, in `src/cli/testing/knipFixture.ts` byte for byte, as a record of path to text with a function that writes it into a folder, and the recorder's text exported as `RECORDER`. The project holds: `package.json`: `{ "name": "knip-fixture", "version": "1.0.0", "private": true, "type": "module", "dependencies": { "left-pad": "1.3.0" } }`; `knip.json`: `{ "entry": ["src/index.ts", "src/nope.ts"], "project": ["src/**/*.ts"], "rules": { "types": "warn" } }`; `src/index.ts`: `import { used } from "./a.js";`, `import { usedB } from "./b.js";`, `import { a } from "./dup.js";`, `import { Color } from "./shapes.js";`, `import type { Kept } from "./types.js";`, an empty line, then ``export const main = (kept: Kept): string => `${used}${String(usedB)}${String(a)}${Color.Red}${kept}`;``; `src/a.ts`: `import pad from "lodash";`, `import { missing } from "./missing.js";`, an empty line, then ``export const used = `${String(pad)}${String(missing)}`;``; `src/b.ts`: `export const usedB = 1;` and `export const unusedB = 2;`; `src/dup.ts`: `export const a = 1;` and `export { a as b };`; `src/shapes.ts`: `export enum Color {`, `  Red = "red",`, `  Teal = "teal",`, `}`; `src/types.ts`: `export type Kept = string;` and `export type UnusedType = number;`; `src/orphan.ts`: `export const orphan = 1;`. Every file ends with a newline. The recorder module is `export default (options) => { const { cwd } = options; const relative = (key, value) => (typeof value === "string" ? value.replaceAll(cwd, "<cwd>") : value); options.write(JSON.stringify(options, relative, 2)); };`, written on several lines. It replaces the folder's absolute path with `<cwd>`, so no path of any machine is committed.
+- The recording, from a test: `src/cli/knipRecording.test.ts` writes the fixture and the recorder into a temporary folder, runs `node_modules/.bin/knip --no-exit-code --reporter ./recorder.mjs --output-file <tmp>/input.json` there with no shell, and compares the file with the committed `src/contracts/testing/knipReporterInput/6.53.0.json`. Write the recording from the failing diff. `JSON.stringify` drops the `write` function, so the tests that decode the recording add a recording `write` to it first. The Knip release the recording names is the one `KNIP_ACCEPTS` names.
 - `src/core/knip/reporter.logic.ts`, exported by a new facade `src/core/knip/index.ts`: `reporterOutput(options: unknown)` answers `{ ok: true; text: string }` or `{ ok: false; message: string }`.
   - On success, `text` is `holdline.write("knip-report", body)`, the body built as the preamble's `knip-report` arbitration says. Findings are ordered by file, then type, then name, each compared by code point (write a comparison over `codePointAt`, not `<`). Each finding and each hint is kept once, and the types are ordered too.
-  - On failure, the message names the path of the field that does not match (`issues.exports`, `configurationHints`), what it should hold, and `KNIP_ACCEPTS`. For example: `holdline's Knip reporter cannot read issues.exports from what Knip gave it (expected …). It reads the reporter input of Knip 6.48.0 to 6.x.y: upgrade holdline, or run a Knip it reads.` Build the path from the decode failure's issue path, as `src/contracts/decode.ts` does for `invalid`.
+  - On failure, the message names the path of the field that does not match (`issues.exports`, `configurationHints`), what it should hold, and `KNIP_ACCEPTS`. For example: `holdline's Knip reporter cannot read issues.exports from what Knip gave it (expected …). It reads the reporter input of Knip 6.53.0: upgrade holdline, or run a Knip it reads.` Build the path from the decode failure's issue path, as `src/contracts/decode.ts` does for `invalid`.
 - `src/cli/knipReporter.composition.ts`: `export default async function knipReporter(options: unknown): Promise<void>`, named (`import/no-anonymous-default-export`), allowed by the `.oxlintrc.json` override the maintainer commits before the run. It calls `reporterOutput`.
   - On success, it reads `write` with `Reflect.get`, checks `typeof write === "function"` and calls it through `Reflect.apply(write, undefined, [text])`: no cast, no predicate of its own.
   - On failure, it awaits `writeStderr(`${message}\n`)` from `src/adapters/system/stdout.ts` and calls nothing else.
   - It never touches `process.stdout`.
   - Its header comment says what it is: the package export `holdline/knip-reporter`, the entry Knip loads, wired as `main.ts` wires the bin.
-- `package.json`: add `"./knip-reporter": "./dist/cli/knipReporter.composition.js"` to `exports`, after `./json/*`. Change nothing else. Knip maps the export to its source and reads it as an entry in both runs. If `pnpm knip` reports the file as unused all the same, stop and say so: `knip.json` is the maintainer's.
+- `package.json`: add `"./knip-reporter": "./dist/cli/knipReporter.composition.js"` to `exports`, after `./json/*`. Change nothing else (the Knip upgrade is the maintainer's, before the run). Knip maps the export to its source and reads it as an entry in both runs. If `pnpm knip` reports the file as unused all the same, stop and say so: `knip.json` is the maintainer's.
 - Move `buildPackage` (and what it needs) out of `src/contracts/door.test.ts` into `src/contracts/testing/builtPackage.ts`, exporting only what the two test files use, and import it back in the door test. Extend the door test: `FORMATS` and the listed formats gain `written knip-report`, in `holdline.ts`'s order.
-- `src/cli/testing/knipFixture.ts`: the fixture project of the preamble's item 3, byte for byte, as a record of path to text, and a function that writes it into a folder. The recordings, if any, were made from exactly this project.
 - Tests: one beside each module, as the Test strategy lists.
-  - `src/contracts/knipFormats.test.ts`: `knip-report` written then read back by `parseDocument` (format and stamp); a document stamped `https://unpkg.com/holdline@0.5.0/json/knip-report.schema.json` gives `newer-release`; a `findings[0].name` that is a number gives `invalid` at `findings[0].name`; every recording decodes with the reporter input's schema.
-  - `src/core/knip/reporter.logic.test.ts`, on every recording: the expected body. The fixture's findings by file, type and name are `src/orphan.ts files src/orphan.ts`, `src/b.ts exports unusedB`, `src/shapes.ts enumMembers Color.Teal`, `package.json dependencies left-pad`, `src/a.ts unlisted lodash`, `src/a.ts unresolved ./missing.js` and `src/dup.ts duplicates a|b`, with whatever else Knip reports there, and never `UnusedType`. The hints include `entry-empty`; the reported types are the run's. Then hand-written inputs: a `warn` or `off` issue dropped; an issue of an unreported type dropped; `isDisableConfigHints` giving no hint; a `RegExp` identifier written as its source; a finding or hint given twice kept once; a `\` path read with `/`; a recording without `issues.exports` and one whose `configurationHints` is not a list, each giving a message that names the path and `KNIP_ACCEPTS`; and no `line`, `col` or `pos` anywhere in a text.
+  - `src/contracts/knipFormats.test.ts`: `knip-report` written then read back by `parseDocument` (format and stamp); a document stamped `https://unpkg.com/holdline@0.5.0/json/knip-report.schema.json` gives `newer-release`; a `findings[0].name` that is a number gives `invalid` at `findings[0].name`; the recording decodes with the reporter input's schema.
+  - `src/core/knip/reporter.logic.test.ts`, on the recording: the expected body. The fixture's findings by file, type and name are `src/orphan.ts files src/orphan.ts`, `src/b.ts exports unusedB`, `src/shapes.ts enumMembers Color.Teal`, `package.json dependencies left-pad`, `src/a.ts unlisted lodash`, `src/a.ts unresolved ./missing.js` and `src/dup.ts duplicates a|b`, with whatever else Knip reports there, and never `UnusedType`. The hints include `entry-empty`; the reported types are the run's. Then hand-written inputs: a `warn` or `off` issue dropped; an issue of an unreported type dropped; `isDisableConfigHints` giving no hint; a `RegExp` identifier written as its source; a finding or hint given twice kept once; a `\` path read with `/`; a recording without `issues.exports` and one whose `configurationHints` is not a list, each giving a message that names the path and `KNIP_ACCEPTS`; and no `line`, `col` or `pos` anywhere in a text.
   - `src/cli/knipReporterRealKnip.test.ts`, in a `beforeAll`: build the package into a temporary folder, write the fixture into another, and link `node_modules/holdline` to the build. Then: `knip --no-exit-code --reporter holdline/knip-reporter` prints one document that `holdline.parse["knip-report"]` reads, its `$schema` `https://unpkg.com/holdline@0.1.0/json/knip-report.schema.json`, with the findings above and the `entry-empty` hint. Again with `--no-config-hints`: the same with no hint. With `--output-file reports/knip-default.json`: the file holds the report, stdout is empty. A child Node process in the fixture imports `holdline/knip-reporter` and calls it with a recording missing `issues.exports` and a `write` that records its calls: stdout is empty, `write` is never called, and stderr names `issues.exports` and `KNIP_ACCEPTS`.
 - `docs/formats.md`: add `knip-report` (written by holdline's reporter, stamped 0.1.0, read by `holdline knip`), with its schema reachable as `holdline/json/knip-report.schema.json`.
 - Guardrails: no `as`, `!`, `any`, `oxlint-disable` or `@ts-*` comment, no overload looser than its signature, no `process.env`, and no `new RegExp` built from a variable. Every parameter is read-only. Keep each file under `max-lines`; split a module rather than loosen anything.
@@ -364,12 +332,14 @@ Knip loads holdline's reporter by its package name (`knip --no-exit-code --repor
 - `src/contracts/knipReporterInput.ts`
 - `src/contracts/knipFormats.test.ts`
 - `src/contracts/testing/builtPackage.ts`
+- `src/contracts/testing/knipReporterInput/6.53.0.json`
 - `json/knip-report.schema.json`
 - `src/core/knip/index.ts`
 - `src/core/knip/reporter.logic.ts`
 - `src/core/knip/reporter.logic.test.ts`
 - `src/cli/knipReporter.composition.ts`
 - `src/cli/knipReporterRealKnip.test.ts`
+- `src/cli/knipRecording.test.ts`
 - `src/cli/testing/knipFixture.ts`
 
 ### Planned files to edit
@@ -381,7 +351,6 @@ Knip loads holdline's reporter by its package name (`knip --no-exit-code --repor
 
 ### Optional files that may be edited
 
-- `src/contracts/testing/knipReporterInput/6.48.0.json`
 - `src/contracts/jsonSchemas.test.ts`
 - `src/contracts/formats.test.ts`
 - `src/contracts/testing/jsonSchemaFiles.ts`
@@ -394,10 +363,11 @@ Knip, the consumer, calls the default export of `holdline/knip-reporter` with it
 ### Test strategy
 
 - a knip-report written by holdline reads back, a newer stamp is newer-release and a name that is a number is invalid at its path — small · example · parseDocument's format, stamp and failure kind with its path · in-phase
-- every recorded Knip reporter input decodes and gives the fixture's expected knip-report — small · table · the expected findings, reported types and hints per recording · in-phase
+- the recorded Knip reporter input decodes and gives the fixture's expected knip-report — small · example · the expected findings, reported types and hints for the recording · in-phase
+- the installed Knip's reporter input, recorded with the recorder on the fixture, equals the committed recording — medium · smoke · the committed 6.53.0.json · in-phase
 - only errors of reported types become findings, hints follow isDisableConfigHints, a regular expression is its source, each finding and hint once, paths with / — small · example · hand-written reporter inputs and their expected bodies · in-phase
 - an input without issues.exports or whose configurationHints is not a list gives no report and a message naming the path and the accepted Knip versions — small · example · the message text · in-phase
-- the real Knip 6.48.0 loads holdline/knip-reporter from a built install and prints one stamped knip-report naming each finding by file, type and name, with no line or position — medium · smoke · the fixture's expected findings and the knip-report parse · in-phase
+- the real Knip 6.53.0 loads holdline/knip-reporter from a built install and prints one stamped knip-report naming each finding by file, type and name, with no line or position — medium · smoke · the fixture's expected findings and the knip-report parse · in-phase
 - with --no-config-hints the report holds no hint, and with --output-file the file holds the report and stdout is empty — medium · smoke · the first run's report and an empty stdout · in-phase
 - the built reporter called with a moved input writes nothing through write or stdout and names the field on stderr — medium · example · the child process's stdout, stderr and recorded write calls · in-phase
 - the door lists knip-report and resolves its JSON Schema by name — medium · smoke · the door test's format list and resolved files · in-phase
@@ -405,10 +375,10 @@ Knip, the consumer, calls the default export of `holdline/knip-reporter` with it
 ### Implementation order
 
 1. The contracts: `knipReport.ts`, registered, `pnpm gen:json-schemas`; then `knipReporterInput.ts`.
-2. The recordings as q-knip-versions decides, then `KNIP_ACCEPTS`.
-3. `src/core/knip/reporter.logic.ts` and the facade, test-first against hand-written inputs and the recordings.
+2. The fixture, the recorder, and the recording of the installed Knip, then `KNIP_ACCEPTS`.
+3. `src/core/knip/reporter.logic.ts` and the facade, test-first against hand-written inputs and the recording.
 4. The composition and the `package.json` export.
-5. `builtPackage.ts`, the door test, `knipFixture.ts`, then the real-Knip test.
+5. `builtPackage.ts`, the door test, then the real-Knip test.
 6. `docs/formats.md`.
 
 ### Excluded scope
@@ -416,16 +386,17 @@ Knip, the consumer, calls the default export of `holdline/knip-reporter` with it
 - Any `holdline knip` command, `knip-baseline` or `knip-answer` (phase-04 onward).
 - Recording the run's mode or `hasConfigLoadErrors` in the report.
 - Knip's tag hints.
+- Recording any Knip release but the installed one, and upgrading Knip: the maintainer did that before the run.
 - Running Knip outside a test, or any `pnpm dlx`.
 
 ### Verification
 
-In the real-Knip test, Knip 6.48.0 resolves `holdline/knip-reporter` from a fixture folder whose `node_modules/holdline` links to a fresh build. Its stdout is one `knip-report` holding `src/dup.ts duplicates a|b` and `src/shapes.ts enumMembers Color.Teal` and no `UnusedType`. The same run with `--output-file` leaves stdout empty. `pnpm knip` passes in both modes with the new export and no change to `knip.json`.
+In the real-Knip test, Knip 6.53.0 resolves `holdline/knip-reporter` from a fixture folder whose `node_modules/holdline` links to a fresh build. Its stdout is one `knip-report` holding `src/dup.ts duplicates a|b` and `src/shapes.ts enumMembers Color.Teal` and no `UnusedType`. The same run with `--output-file` leaves stdout empty. `pnpm knip` passes in both modes with the new export and no change to `knip.json`.
 
 ### Expected handoff content
 
 - The exact exports of `src/core/knip/index.ts`, `src/contracts/knipReport.ts`, `src/contracts/knipReporterInput.ts` (`KNIP_ACCEPTS`'s text) and `src/contracts/testing/builtPackage.ts`, and `knipFixture.ts`'s shape.
-- The recordings present and how the reporter treats an absent `severity`.
+- The recording made, the Knip release it names, and how the reporter treats an absent `severity`.
 - Whether Knip saw the new export as an entry with no change to `knip.json`.
 - Any behaviour of phax's reporter left out, with the reason.
 - Every file created or edited beyond the planned files, and every change to code the phase did not plan to touch, with the reason.
@@ -436,7 +407,7 @@ In the real-Knip test, Knip 6.48.0 resolves `holdline/knip-reporter` from a fixt
 
 ### Commit body
 
-Knip loads holdline's reporter by its package name and it prints one stamped knip-report through the write function Knip passes, so --output-file sends it to a file: the issues of severity error of the reported types, each named by file, issue type and name and never by line, the reported types, and the configuration hints. What Knip hands it is decoded with Effect, and a field that moved prints no report and is named on stderr with the Knip versions accepted. The reporter imports nothing of knip. Covered by recorded reporter inputs and by the real Knip 6.48.0 loading the reporter from a built install.
+Knip loads holdline's reporter by its package name and it prints one stamped knip-report through the write function Knip passes, so --output-file sends it to a file: the issues of severity error of the reported types, each named by file, issue type and name and never by line, the reported types, and the configuration hints. What Knip hands it is decoded with Effect, and a field that moved prints no report and is named on stderr with the Knip version accepted. The reporter imports nothing of knip. Covered by the recorded reporter input of Knip 6.53.0 and by the real Knip loading the reporter from a built install.
 
 ---
 
@@ -815,7 +786,7 @@ holdline knip prune rewrites knip-baseline.json from the baseline committed at t
 **Recommended model:** claude-sonnet-5-5
 **Recommended effort:** medium
 
-Real Knip 6.48.0 reports, through holdline's reporter from a built install, reach `holdline knip init`, `check` and `prune` in the forms the docs show: both modes in one pipe, a report written by `--output-file`, a moved line that changes nothing. Every case of phax's `knipBaseline.test.ts` has its port or names the section that replaces it. `docs/knip.md` tells a maintainer how to run it in a shell, in CI and as phax steps, and the ROADMAP's `knip-baseline` item is ticked.
+Real Knip 6.53.0 reports, through holdline's reporter from a built install, reach `holdline knip init`, `check` and `prune` in the forms the docs show: both modes in one pipe, a report written by `--output-file`, a moved line that changes nothing. Every case of phax's `knipBaseline.test.ts` has its port or names the section that replaces it. `docs/knip.md` tells a maintainer how to run it in a shell, in CI and as phax steps, and the ROADMAP's `knip-baseline` item is ticked.
 
 ### Detailed instructions
 
@@ -835,7 +806,7 @@ Real Knip 6.48.0 reports, through holdline's reporter from a built install, reac
   - Why the same reports go to every command: a finding only the production run gives counts as removed when its report is left out, and a report that does not cover a type the baseline holds is refused. The warning against `--no-config-hints`.
   - The exit codes.
   - "In a phax run": the JSON of the next instruction.
-  - Knip versions: the reporter accepts `KNIP_ACCEPTS`'s releases, and a field that moved is named.
+  - Knip versions: the reporter accepts `KNIP_ACCEPTS`'s release (Knip 6.53.0), and a field that moved is named.
   - What holdline does not do: run Knip, guard Knip's configuration, compare with the git base.
   - See also.
 - The JSON of "In a phax run" follows `docs/oxlint.md`'s shape exactly. Under `gateProfiles.standard`:
@@ -890,7 +861,7 @@ Real Knip 6.48.0 reports, through holdline's reporter from a built install, reac
 
 ### Verification
 
-The real-Knip test passes on the installed Knip 6.48.0: two modes through one pipe, a moved line, `--output-file`, a moved reporter input and the built install, each as its test line says. The handoff's table maps every case title of phax's test to its port or to a spec section. `docs/knip.md`'s phax wiring uses only the keys `docs/oxlint.md`'s does.
+The real-Knip test passes on the installed Knip 6.53.0: two modes through one pipe, a moved line, `--output-file`, a moved reporter input and the built install, each as its test line says. The handoff's table maps every case title of phax's test to its port or to a spec section. `docs/knip.md`'s phax wiring uses only the keys `docs/oxlint.md`'s does.
 
 ### Expected handoff content
 
@@ -904,4 +875,4 @@ The real-Knip test passes on the installed Knip 6.48.0: two modes through one pi
 
 ### Commit body
 
-Real Knip 6.48.0 reports, through holdline/knip-reporter from a built install, reach holdline knip init, check and prune as the docs show them: both modes in one pipe with --report <file> --report -, a report written by --output-file, a moved line that changes nothing, a moved reporter input refused as an empty input. Every case of phax's knipBaseline tests is ported or named with the section that replaces it. docs/knip.md shows the shell and phax wiring, and the ROADMAP's knip-baseline item is ticked.
+Real Knip 6.53.0 reports, through holdline/knip-reporter from a built install, reach holdline knip init, check and prune as the docs show them: both modes in one pipe with --report <file> --report -, a report written by --output-file, a moved line that changes nothing, a moved reporter input refused as an empty input. Every case of phax's knipBaseline tests is ported or named with the section that replaces it. docs/knip.md shows the shell and phax wiring, and the ROADMAP's knip-baseline item is ticked.
