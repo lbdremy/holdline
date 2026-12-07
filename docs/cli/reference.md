@@ -136,3 +136,29 @@ Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the t
 ```
 tsc --showConfig -p tsconfig.json | holdline tsconfig prune
 ```
+
+## `holdline knip`
+
+- **Usage:** `holdline knip [SUBCOMMAND]`
+
+Holds Knip's findings against knip-baseline.json
+
+## `holdline knip init`
+
+- **Usage:** `holdline knip init [--report <file>] [--json]`
+
+Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and writes knip-baseline.json: one entry per finding, by file, issue type and name, with the reason `debt`. Exits 0 once written; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report holds a configuration hint (fix Knip's configuration first), or when the baseline exists, and nothing is written then.
+
+### Flags
+- **`--report <file>`** — A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report
+- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+
+### Examples
+
+```
+knip --no-exit-code --reporter holdline/knip-reporter | holdline knip init
+```
+
+```
+knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip init --report reports/knip-default.json --report -
+```

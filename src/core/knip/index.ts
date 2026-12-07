@@ -1,9 +1,18 @@
-// The knip module of the core, its facade. Today: holdline's Knip reporter (`reporterOutput`), the
-// use case the reporter's entry calls with what Knip hands it, answering one stamped
-// `knip-report`. The `holdline knip` commands, which read those reports against
-// knip-baseline.json, join it next.
+// The knip module of the core, its facade. holdline's Knip reporter (`reporterOutput`), the use case
+// the reporter's entry calls with what Knip hands it, answering one stamped `knip-report`; and the
+// `holdline knip` commands, one use case per command, each a function from the inputs it gathers
+// to `{ answer, write }`, with the ports its adapters implement (the reports given, from stdin or
+// the files `--report` names; whether the baseline exists). They read those reports against
+// knip-baseline.json, whose entries are keyed by file, issue type and name. stdin's port is the
+// shared baseline's (src/core/baseline/index.ts).
 import { holdline } from "../../contracts/holdline.js";
 import { readReporterInput } from "./reporter.logic.js";
+
+export { BASELINE_FILE } from "./baseline.reader.js";
+export type { Decision } from "./baseline.reader.js";
+export { init } from "./init.command.js";
+export type { InitInputs } from "./init.command.js";
+export type { ReportFile, ReportsInputs } from "./reports.reader.js";
 
 /** What the reporter prints, or why it prints nothing. */
 type ReporterOutput =
