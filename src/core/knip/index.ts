@@ -10,6 +10,8 @@ import { readReporterInput } from "./reporter.logic.js";
 
 export { BASELINE_FILE } from "./baseline.reader.js";
 export type { Decision } from "./baseline.reader.js";
+export { check } from "./check.query.js";
+export type { CheckInputs } from "./check.query.js";
 export { init } from "./init.command.js";
 export type { InitInputs } from "./init.command.js";
 export type { ReportFile, ReportsInputs } from "./reports.reader.js";

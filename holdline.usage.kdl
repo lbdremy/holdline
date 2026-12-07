@@ -48,6 +48,12 @@ cmd tsconfig help="Holds the TypeScript compiler options against the strictest s
     }
 }
 cmd knip help="Holds Knip's findings against knip-baseline.json" {
+    cmd check help="Compare Knip's reports with knip-baseline.json; write nothing" long_help="Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and holds them against the entries of knip-baseline.json, keyed by file, issue type and name: every finding no entry holds, every entry of a reported issue type no finding matches any more (removed by `holdline knip prune`), every entry without a reason, and every configuration hint, which fails whatever the baseline holds. Exits 0 when nothing fails; 1 when something does; 2 when a report is missing, cannot be read or is not holdline's Knip report, when the baseline is missing, cannot be read or holds two entries for a file, issue type and name, or when an entry's issue type is reported by no report given. Never writes a file." {
+        example "knip --no-exit-code --reporter holdline/knip-reporter | holdline knip check"
+        example "knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report -"
+        flag "--report <file>" var=#true help="A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report"
+        flag --json help="Answer in JSON: the output on stdout, messages as JSON lines on stderr"
+    }
     cmd init help="Write knip-baseline.json from Knip's reports, once" long_help="Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and writes knip-baseline.json: one entry per finding, by file, issue type and name, with the reason `debt`. Exits 0 once written; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report holds a configuration hint (fix Knip's configuration first), or when the baseline exists, and nothing is written then." {
         example "knip --no-exit-code --reporter holdline/knip-reporter | holdline knip init"
         example "knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip init --report reports/knip-default.json --report -"

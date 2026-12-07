@@ -41,6 +41,48 @@ describe("renderKnipAnswer", () => {
   });
 });
 
+describe("renderKnipAnswer for check", () => {
+  const checked = (body: Partial<KnipAnswer>): KnipAnswer => ({
+    tool: "knip",
+    command: "check",
+    ok: false,
+    ...EMPTY,
+    baseline: { entries: 3, debt: 2 },
+    ...body,
+  });
+
+  test("writes the pass line with the entries and the debt", () => {
+    expect(renderKnipAnswer(checked({ ok: true }))).toBe(
+      "✓ knip: nothing past the baseline (3 entries, 2 debt)",
+    );
+  });
+
+  test("lists past, stale and unreasoned in shared columns, then the hints in their own", () => {
+    const answer = checked({
+      past: [{ file: "src/new.ts", type: "exports", name: "a" }],
+      stale: [{ file: "package.json", type: "devDependencies", name: "vitest", reason: "debt" }],
+      unreasoned: [{ file: "src/old.ts", type: "types", name: "T" }],
+      hints: [
+        { type: "entry-empty", identifier: "src/nope.ts" },
+        { type: "ignore", identifier: "x" },
+      ],
+    });
+    expect(renderKnipAnswer(answer)).toBe(
+      [
+        "✗ past the baseline",
+        "  src/new.ts    exports          a",
+        "✗ no longer found — run `holdline knip prune`",
+        "  package.json  devDependencies  vitest",
+        "✗ without a reason",
+        "  src/old.ts    types            T",
+        "✗ a configuration hint — fix Knip's configuration",
+        "  entry-empty  src/nope.ts",
+        "  ignore       x",
+      ].join("\n"),
+    );
+  });
+});
+
 describe("knipRefusalNote", () => {
   test("is the refusal's sentence", () => {
     expect(knipRefusalNote(refusedFor({ reason: "not-json", message: "stdin is not JSON" }))).toBe(

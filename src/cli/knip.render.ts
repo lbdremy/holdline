@@ -16,12 +16,54 @@ function writtenLines({ written }: KnipAnswer): readonly string[] {
   ];
 }
 
+/** The line of a check that passed, with the baseline's entries. */
+function passedLines({ command, ok, baseline }: KnipAnswer): readonly string[] {
+  if (command !== "check" || !ok || baseline === undefined) {
+    return [];
+  }
+  const { entries, debt } = baseline;
+  return [
+    `✓ knip: nothing past the baseline (${counted(entries, "entry", "entries")}, ${String(debt)} debt)`,
+  ];
+}
+
+/** The cells of a finding or an entry: its file, its issue type and its name. */
+const placeOf = ({
+  file,
+  type,
+  name,
+}: Readonly<{ file: string; type: string; name: string }>): readonly string[] => [file, type, name];
+
+/** A heading and its rows, nothing when there are no rows. */
+const section = (
+  heading: string,
+  rows: readonly (readonly string[])[],
+  line: (row: readonly string[]) => string,
+): readonly string[] => (rows.length === 0 ? [] : [heading, ...rows.map((row) => line(row))]);
+
+/** The lines of what fails: the findings past the baseline, the stale entries and the entries
+ *  without a reason, their columns aligned together, then the hints, aligned on their own; each
+ *  list under its heading when it holds anything. */
+function failureLines({ past, stale, unreasoned, hints }: KnipAnswer): readonly string[] {
+  const pastRows = past.map((item) => placeOf(item));
+  const staleRows = stale.map((item) => placeOf(item));
+  const unreasonedRows = unreasoned.map((item) => placeOf(item));
+  const line = columns([...pastRows, ...staleRows, ...unreasonedRows]);
+  const hintRows = hints.map(({ type, identifier }) => [type, identifier]);
+  return [
+    ...section("✗ past the baseline", pastRows, line),
+    ...section("✗ no longer found — run `holdline knip prune`", staleRows, line),
+    ...section("✗ without a reason", unreasonedRows, line),
+    ...section("✗ a configuration hint — fix Knip's configuration", hintRows, columns(hintRows)),
+  ];
+}
+
 /** The answer's lines on stdout; none for a refused run. */
 export function renderKnipAnswer(answer: KnipAnswer): string {
   if (answer.refused !== undefined) {
     return "";
   }
-  return writtenLines(answer).join("\n");
+  return [...passedLines(answer), ...writtenLines(answer), ...failureLines(answer)].join("\n");
 }
 
 /** The refusal's sentence on stderr; for a configuration hint, the hints' rows, aligned, and what
