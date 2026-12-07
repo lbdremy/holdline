@@ -41,7 +41,7 @@
     "@holdline/standard": "link:standard",
     "@types/node": "^26.6.6",
     "fast-check": "^4.10.2",
-    "knip": "^6.45.1",
+    "knip": "^6.53.0",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.93.0",
     "oxlint-tsgolint": "^7.0.2007",
