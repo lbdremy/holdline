@@ -1,0 +1,199 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://unpkg.com/holdline@0.1.0/json/knip-answer.schema.json",
+  "title": "holdline knip-answer",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://unpkg.com/holdline@0.1.0/json/knip-answer.schema.json"
+    },
+    "tool": {
+      "type": "string",
+      "enum": ["knip"]
+    },
+    "command": {
+      "type": "string",
+      "enum": ["check", "prune", "init"]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "refused": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "stdin-terminal",
+            "report-empty",
+            "not-json",
+            "not-knip-report",
+            "report-invalid",
+            "report-missing",
+            "report-unreadable",
+            "config-hints",
+            "uncovered-type",
+            "no-baseline",
+            "baseline-unreadable",
+            "duplicate-entries",
+            "baseline-exists",
+            "base-unresolved"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": ["reason", "message"],
+      "additionalProperties": false
+    },
+    "past": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["file", "type", "name"],
+        "additionalProperties": false
+      }
+    },
+    "stale": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": ["file", "type", "name", "reason"],
+        "additionalProperties": false
+      }
+    },
+    "unreasoned": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["file", "type", "name"],
+        "additionalProperties": false
+      }
+    },
+    "hints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "identifier": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "identifier"],
+        "additionalProperties": false
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "debt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["entries", "debt"],
+      "additionalProperties": false
+    },
+    "written": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "debt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["file", "entries", "debt"],
+      "additionalProperties": false
+    },
+    "pruned": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "dropped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": ["file", "type", "name", "reason"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["base", "dropped"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["$schema", "tool", "command", "ok", "past", "stale", "unreasoned", "hints"],
+  "additionalProperties": false
+}

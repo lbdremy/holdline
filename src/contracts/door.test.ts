@@ -37,6 +37,8 @@ const FORMATS = [
   "tsconfig-baseline",
   "tsconfig-answer",
   "knip-report",
+  "knip-baseline",
+  "knip-answer",
   "oxlint-report",
   "tsconfig-resolved",
 ];
@@ -139,7 +141,7 @@ describe("the holdline/schemas door in a fresh Node process", () => {
     expect(answer?.broken).toMatchObject({ ok: false, failure: { kind: "not-json" } });
   });
 
-  test("lists the five written formats and the two read ones", () => {
+  test("lists the seven written formats and the two read ones", () => {
     const [[answer] = []] = printed;
     expect(answer?.formats).toStrictEqual([
       "written oxlint-baseline",
@@ -147,6 +149,8 @@ describe("the holdline/schemas door in a fresh Node process", () => {
       "written tsconfig-baseline",
       "written tsconfig-answer",
       "written knip-report",
+      "written knip-baseline",
+      "written knip-answer",
       "read oxlint-report",
       "read tsconfig-resolved",
     ]);
