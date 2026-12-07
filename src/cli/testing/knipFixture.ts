@@ -46,6 +46,26 @@ export const KNIP_FIXTURE: Readonly<Record<string, string>> = {
   "src/orphan.ts": "export const orphan = 1;\n",
 };
 
+/** A second project, for the two modes: `onlyTested` is used only by a test, which the default run
+ *  takes as an entry and the production run (`--production --strict`) does not, so only the
+ *  production run reports `src/c.ts exports onlyTested`. `parseLegacy` is unused in both. */
+export const KNIP_MODES_FIXTURE: Readonly<Record<string, string>> = {
+  "package.json": `${JSON.stringify({
+    name: "knip-modes-fixture",
+    version: "1.0.0",
+    private: true,
+    type: "module",
+  })}\n`,
+  "knip.json": `${JSON.stringify({
+    entry: ["src/index.ts!", "src/**/*.test.ts"],
+    project: ["src/**/*.ts!"],
+  })}\n`,
+  "src/index.ts": 'import "./c.js";\nimport "./core/parse.js";\n\nexport const main = 1;\n',
+  "src/c.ts": "export const onlyTested = 1;\n",
+  "src/c.test.ts": 'import { onlyTested } from "./c.js";\n\nexport const tested = onlyTested;\n',
+  "src/core/parse.ts": "export const parseLegacy = 1;\n",
+};
+
 /** A reporter Knip loads by path (`--reporter ./recorder.mjs`): it writes what Knip hands it as
  *  JSON, the project's folder replaced by `<cwd>`, so no machine's path is recorded. JSON leaves
  *  out the `write` function. */

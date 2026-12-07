@@ -1,0 +1,261 @@
+# Holding Knip's dead code with holdline
+
+For a maintainer adding holdline to a project checked by Knip, and for the agent working in it.
+
+holdline keeps the dead code your project accepts in `knip-baseline.json`, committed beside the code, each entry with
+its reason. An entry is one Knip issue: a file, an issue type (`files`, `exports`, `dependencies`…) and a name.
+Anything the code has beyond that file fails the check. holdline reads the reports of Knip's two modes; you run Knip.
+
+Run every command from the folder you run Knip in, usually the root of the project, inside a git repository.
+
+## Run Knip in both modes
+
+holdline reads a report that its own Knip reporter, `holdline/knip-reporter`, prints. Knip loads it by name from your
+`node_modules`, so install holdline first. Knip runs twice: the default run, and the production run. A finding only the
+production run gives (an export only a test uses) counts too.
+
+```sh
+mkdir -p reports
+knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json
+knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report -
+```
+
+- `--no-exit-code` keeps Knip's exit at 0 for the findings your baseline accepts. holdline judges instead; if Knip
+  crashes, it prints no valid report, and holdline exits 2. No `|| true`, so the commands work in a shell and as
+  phax steps alike.
+- `--output-file` writes the default report to a file. `--report <file>` reads it, and `--report -` reads stdin, the
+  production report. `--report` can be repeated, and `-` at most once.
+- With no `--report`, stdin is the one report.
+- `reports/` belongs in `.gitignore`.
+
+Pass the same reports to `init`, `check` and `prune`.
+
+## Write the baseline once
+
+```sh
+knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json
+knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip init --report reports/knip-default.json --report -
+git add knip-baseline.json
+```
+
+```
+✓ wrote knip-baseline.json: 42 entries, each with the reason `debt`
+```
+
+`init` writes one entry per file, issue type and name the reports hold, once even when both modes report it. The reason
+is `debt`, to be paid by a clean-up. When the file exists, `init` writes nothing and exits 2.
+
+Commit the file: `prune` starts from the committed one.
+
+## Check in CI, and before each commit
+
+```sh
+knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json
+knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report -
+```
+
+```
+✓ knip: nothing past the baseline (42 entries, 30 debt)
+```
+
+When something fails, one run lists every failure:
+
+```
+✗ past the baseline
+  src/cli/run.ts     exports  runLegacy
+  src/core/parse.ts  exports  parseLegacy
+✗ no longer found — run `holdline knip prune`
+  src/legacy/old.ts  files    src/legacy/old.ts
+✗ without a reason
+  src/core/io.ts     exports  readAll
+✗ a configuration hint — fix Knip's configuration
+  entry-empty  src/nope.ts
+```
+
+What to do:
+
+- **Past the baseline**: remove the dead code. Only the maintainer accepts a new exception.
+- **No longer found**: you removed something. Run `prune`.
+- **Without a reason**: an entry's `reason` is empty. Write one.
+- **A configuration hint**: see below.
+
+`check` never writes a file. A finding is never tied to a line: moving code changes nothing.
+
+## Prune after removing dead code
+
+```sh
+knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json
+knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report -
+```
+
+```
+✓ pruned knip-baseline.json from HEAD: 1 dropped
+  src/legacy/old.ts  files  src/legacy/old.ts  debt
+```
+
+`prune` reads the baseline **committed at `HEAD`**, never the file in your working copy. It drops the entries Knip no
+longer finds, keeps every reason, adds nothing, and overwrites `knip-baseline.json`. So an entry added by hand and not
+committed is erased: commit it first.
+
+`--base <ref>` starts from another commit's baseline:
+
+```sh
+knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --base origin/main --report reports/knip-default.json --report -
+```
+
+The baseline committed at `HEAD` still caps the result: an entry `HEAD` no longer has stays dropped, and an entry the
+base does not have is not written. With no baseline committed at `HEAD` or at the base, `prune` exits 2 and writes
+nothing. `prune` exits 0 once it has written, whatever is still past. Run `check` to know where you stand.
+
+## Accept a finding
+
+An agent removes the dead code and does not add entries. The maintainer accepts a finding by hand, with its reason:
+
+```json
+{
+  "file": "src/legacy/old.ts",
+  "type": "exports",
+  "name": "parseLegacy",
+  "reason": "Called by the plugin loader, which Knip cannot see, until it is rewritten."
+}
+```
+
+- `file` is the path from the folder holdline runs in, with `/` between folders.
+- `type` is Knip's issue type: `files`, `dependencies`, `devDependencies`, `unlisted`, `unresolved`, `exports`,
+  `types`, `enumMembers`…
+- `name` is what Knip files the issue under: the export, the package, the enum member (`Color.Teal`), or the file.
+- There is at most one entry per file, type and name, ordered by file, type and name. Lines are never recorded.
+
+For a whole kind of file, configure Knip (`ignore`, `ignoreDependencies`) and say why there. The baseline has no globs.
+
+## Configuration hints
+
+Knip reports hints about its own configuration: an `entry` that matches no file, a redundant `ignore`. The reporter
+keeps them. A hint fails `check` and refuses `init` and `prune`: no baseline holds one, and a configuration that
+Knip itself calls wrong makes its findings untrustworthy. Fix Knip's configuration, then run the command again.
+
+Do not use `--no-config-hints` to quiet them: it hides the hint from every command, and the configuration decays
+unseen.
+
+## Why every command gets the same reports
+
+holdline counts what the reports hold. A finding that only the production run gives counts as removed when its
+report is left out, and `prune` drops its entry. A report that does not cover a type the baseline holds, such as a
+run with `--include` that leaves out `exports`, is refused (exit 2) rather than read as clean. Pass the default and
+production reports to `init`, `check` and `prune` alike.
+
+## Exit codes
+
+| Code | Meaning                                                              |
+| ---- | -------------------------------------------------------------------- |
+| 0    | `check`: nothing fails. `init` and `prune`: the baseline is written. |
+| 1    | `check`: something fails.                                            |
+| 2    | No verdict, and nothing written.                                     |
+| 64   | The call itself is wrong, such as an unknown option or `--report -` twice. |
+| 70   | A defect in holdline, or a file it could not read or write.          |
+
+holdline exits 2 when:
+
+- stdin is a terminal, empty, not JSON or not a `knip-report` (Knip's own JSON reporter is named as such), or a
+  field moved; a `--report` file is missing or unreadable;
+- the report comes from a newer holdline;
+- `init` or `prune` meets a configuration hint;
+- the baseline is missing, unreadable, or has two entries for one file, type and name;
+- a baseline entry has a type no report covers;
+- `init` finds a baseline already there, or `prune` finds none at its base.
+
+## `--json`
+
+All three commands take `--json`. stdout then holds one `knip-answer` document, refusals included, with the same exit
+code:
+
+```json
+{
+  "$schema": "https://unpkg.com/holdline@0.1.0/json/knip-answer.schema.json",
+  "tool": "knip",
+  "command": "check",
+  "ok": false,
+  "past": [{ "file": "src/core/parse.ts", "type": "exports", "name": "parseLegacy" }],
+  "stale": [],
+  "unreasoned": [],
+  "hints": [],
+  "baseline": { "entries": 42, "debt": 30 }
+}
+```
+
+A refused run has `refused: { reason, message }`. `prune` adds `pruned`, `init` adds `written`. See
+[formats](formats.md).
+
+## In a phax run
+
+phax runs a step's command without a shell, so it takes the pipe as an object: `{ "pipe": [producer, consumer],
+"exit": "last" }`. With `"exit": "last"`, holdline's exit is the step's. `prune` runs as a protected writer before the
+gate, the one step phax lets rewrite the baseline, and `check` runs in the gate:
+
+```json
+{
+  "gateProfiles": {
+    "standard": {
+      "protectedPaths": [],
+      "beforeGate": [
+        {
+          "id": "prune-dead-code",
+          "command": [
+            "pnpm exec knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json",
+            {
+              "pipe": [
+                "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
+                "pnpm exec holdline knip prune --report reports/knip-default.json --report -"
+              ],
+              "exit": "last"
+            },
+            "pnpm exec oxfmt knip-baseline.json"
+          ],
+          "protectedWrites": ["knip-baseline.json"],
+          "runsFrom": ["knip.json"]
+        }
+      ],
+      "steps": [
+        {
+          "command": {
+            "pipe": [
+              "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
+              "pnpm exec holdline knip check --report reports/knip-default.json --report -"
+            ],
+            "exit": "last"
+          },
+          "surface": "structural",
+          "firing": "every-phase"
+        }
+      ]
+    }
+  }
+}
+```
+
+- The gate step reads the default report the before-gate step wrote, because a gate step holds one command.
+- While the before-gate steps run, `HEAD` is the phase's base, so `prune` starts from the baseline committed there and
+  the agent's own edits to the file are not read.
+- holdline and Knip run from `node_modules`, which no `runsFrom` can name, as every gate command already does. Name
+  the configuration that decides what Knip reports (`knip.json`).
+- Check the wiring with `phax validate`.
+
+## Knip versions
+
+The reporter accepts Knip 6.53.0, the release whose reporter input holdline's tests record. If a field of that input
+moves in another release, the reporter prints no report, names the field on stderr, and `check` then refuses the
+empty input (exit 2).
+
+## What holdline does not do
+
+- It does not run Knip or choose its flags.
+- It does not guard Knip's configuration (only the hints Knip itself gives). Rules turned off or `ignore` patterns
+  make findings vanish, and `prune` then drops their entries. Guard the configuration itself.
+- `check` compares the baseline file with the code. It does not compare the file with the git base, so review the
+  changes to `knip-baseline.json`.
+
+## See also
+
+- [Formats](formats.md): `knip-baseline`, `knip-answer`, `knip-report` and their JSON Schemas.
+- [Command reference](cli/reference.md): every command and option.
+- [Oxlint](oxlint.md) and [TypeScript](tsconfig.md): the same pattern for the other tools.
