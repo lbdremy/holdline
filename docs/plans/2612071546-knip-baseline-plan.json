@@ -1,8 +1,8 @@
 {
   "$schema": "https://docs.phax.run/schemas/plan-document/0.43.0.json",
   "kind": "plan",
-  "sourceSpec": null,
-  "completesSpec": null,
+  "sourceSpec": "docs/specs/2612062048-knip-baseline.md",
+  "completesSpec": true,
   "run": {
     "shortName": "knip-baseline",
     "title": "knip-baseline",

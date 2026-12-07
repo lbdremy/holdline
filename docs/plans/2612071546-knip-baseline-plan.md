@@ -1,6 +1,7 @@
 ---
 status: Draft
-source-spec: null
+source-spec: docs/specs/2612062048-knip-baseline.md
+completes-spec: true
 ---
 # knip-baseline
 
