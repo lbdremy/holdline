@@ -70,12 +70,13 @@ describe("oxlint-baseline", () => {
 });
 
 describe("the formats the door lists", () => {
-  test("are the four written formats at 0.1.0 and the two read ones", () => {
+  test("are the five written formats at 0.1.0 and the two read ones", () => {
     expect(holdline.formats).toStrictEqual([
       expect.objectContaining({ kind: "written", name: "oxlint-baseline", stamp: "0.1.0" }),
       expect.objectContaining({ kind: "written", name: "check-answer", stamp: "0.1.0" }),
       expect.objectContaining({ kind: "written", name: "tsconfig-baseline", stamp: "0.1.0" }),
       expect.objectContaining({ kind: "written", name: "tsconfig-answer", stamp: "0.1.0" }),
+      expect.objectContaining({ kind: "written", name: "knip-report", stamp: "0.1.0" }),
       expect.objectContaining({ kind: "read", name: "oxlint-report" }),
       expect.objectContaining({ kind: "read", name: "tsconfig-resolved", accepts: "tsc 7.0.2" }),
     ]);
