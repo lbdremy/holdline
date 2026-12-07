@@ -27,7 +27,13 @@
     ".github/**"
   ],
   "security": {
-    "agentCommands": ["pnpm gen:usage-spec", "pnpm gen:reference", "pnpm gen:json-schemas"]
+    "agentCommands": [
+      "pnpm gen:usage-spec",
+      "pnpm gen:reference",
+      "pnpm gen:json-schemas",
+      "git show refs/sources/phax",
+      "git ls-tree refs/sources/phax"
+    ]
   },
   "publish": {
     "auto": true,
