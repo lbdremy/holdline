@@ -727,7 +727,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-input",
       "question": "How do the configuration hints reach holdline, given that Knip's JSON reporter carries none and Knip's exit cannot tell a hint from a finding?",
@@ -749,7 +750,30 @@
         }
       ],
       "recommendation": "reporter",
-      "rationale": "It is the only option that meets the settled rule from structured data, and phax has run it since November 2026. Its loss is bounded. The reporter decodes what Knip hands it and names the field that moved, so a change in Knip's interface is a loud refusal (a message on stderr, exit 2 in holdline), never zero findings. It is also the only option that gives the severity and the reported types, which the guard against a partial run needs. Both JSON options give up the rule the brief settles: one passes hints silently, the other depends on scraped text."
+      "rationale": "It is the only option that meets the settled rule from structured data, and phax has run it since November 2026. Its loss is bounded. The reporter decodes what Knip hands it and names the field that moved, so a change in Knip's interface is a loud refusal (a message on stderr, exit 2 in holdline), never zero findings. It is also the only option that gives the severity and the reported types, which the guard against a partial run needs. Both JSON options give up the rule the brief settles: one passes hints silently, the other depends on scraped text.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "reporter",
+        "abandoned": [
+          "json-hints-to-knip",
+          "json-plus-text"
+        ],
+        "why": "It is the only option that meets the settled rule from structured data, and phax has run it since November 2026. Its loss is bounded. The reporter decodes what Knip hands it and names the field that moved, so a change in Knip's interface is a loud refusal (a message on stderr, exit 2 in holdline), never zero findings. It is also the only option that gives the severity and the reported types, which the guard against a partial run needs. Both JSON options give up the rule the brief settles: one passes hints silently, the other depends on scraped text.",
+        "advocate": "The strongest case for json-hints-to-knip: it uses only Knip's public, documented JSON format, so holdline ships no code that runs inside Knip and is not coupled to Knip's reporter interface, which any release may change.",
+        "principles": [
+          "S1",
+          "C2",
+          "C3"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-07T15:43:39.693Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-hint-writes",
@@ -767,7 +791,29 @@
         }
       ],
       "recommendation": "refuse",
-      "rationale": "A hint says Knip is not reading the project as configured, so its findings are not the project's. holdline refuses an input it cannot trust before writing, as it refuses an Oxlint report that covers only part of the files. The fix is one edit to Knip's configuration, whereas an entry dropped by a misread run needs the maintainer to write it back with its reason."
+      "rationale": "A hint says Knip is not reading the project as configured, so its findings are not the project's. holdline refuses an input it cannot trust before writing, as it refuses an Oxlint report that covers only part of the files. The fix is one edit to Knip's configuration, whereas an entry dropped by a misread run needs the maintainer to write it back with its reason.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "refuse",
+        "abandoned": [
+          "write-and-fail"
+        ],
+        "why": "A hint says Knip is not reading the project as configured, so its findings are not the project's. holdline refuses an input it cannot trust before writing, as it refuses an Oxlint report that covers only part of the files. The fix is one edit to Knip's configuration, whereas an entry dropped by a misread run needs the maintainer to write it back with its reason.",
+        "advocate": "The strongest case for write-and-fail: a project with a harmless hint, such as a redundant entry pattern, can adopt holdline or prune in one step, the failure still shows on the next check, and nothing blocks the work.",
+        "principles": [
+          "S1",
+          "S3",
+          "C2"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-07T15:43:39.693Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-uncovered",
@@ -790,7 +836,30 @@
         }
       ],
       "recommendation": "refuse",
-      "rationale": "It is the Knip counterpart of Oxlint's file-count guard: a report that does not cover what the baseline holds is never read as clean. holdline's reporter puts the reported types in each report, so the guard needs no configuration, and turning a type off is a change only the maintainer makes anyway."
+      "rationale": "It is the Knip counterpart of Oxlint's file-count guard: a report that does not cover what the baseline holds is never read as clean. holdline's reporter puts the reported types in each report, so the guard needs no configuration, and turning a type off is a change only the maintainer makes anyway.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "refuse",
+        "abandoned": [
+          "stale",
+          "ignored"
+        ],
+        "why": "It is the Knip counterpart of Oxlint's file-count guard: a report that does not cover what the baseline holds is never read as clean. holdline's reporter puts the reported types in each report, so the guard needs no configuration, and turning a type off is a change only the maintainer makes anyway.",
+        "advocate": "The strongest case for stale: turning an issue type off becomes one step, because `prune` drops the entries of a type no report covers and the maintainer edits nothing by hand.",
+        "principles": [
+          "S1",
+          "S3",
+          "C3"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-07T15:43:39.693Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-answer",
@@ -808,10 +877,31 @@
         }
       ],
       "recommendation": "knip-answer",
-      "rationale": "`check-answer` is Oxlint's shape (a literal `tool: \"oxlint\"`, counted items, `ruleless`). Widening it admits combinations no run produces, against the rule that the explicit beats the permissive, and `tsconfig` already chose a format of its own for the same reason. The answers still share `tool`, `command`, `ok`, `refused`, `stale`, `unreasoned` and `baseline`, so a script reading all three checks `tool` first."
+      "rationale": "`check-answer` is Oxlint's shape (a literal `tool: \"oxlint\"`, counted items, `ruleless`). Widening it admits combinations no run produces, against the rule that the explicit beats the permissive, and `tsconfig` already chose a format of its own for the same reason. The answers still share `tool`, `command`, `ok`, `refused`, `stale`, `unreasoned` and `baseline`, so a script reading all three checks `tool` first.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "knip-answer",
+        "abandoned": [
+          "check-answer"
+        ],
+        "why": "`check-answer` is Oxlint's shape (a literal `tool: \"oxlint\"`, counted items, `ruleless`). Widening it admits combinations no run produces, against the rule that the explicit beats the permissive, and `tsconfig` already chose a format of its own for the same reason. The answers still share `tool`, `command`, `ok`, `refused`, `stale`, `unreasoned` and `baseline`, so a script reading all three checks `tool` first.",
+        "advocate": "The strongest case for check-answer: one answer format for every tool means a script or dashboard that reads the verdicts of Oxlint and Knip handles a single shape.",
+        "principles": [
+          "S1",
+          "C1",
+          "C2"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-07T15:43:39.693Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "Normative: the commands `holdline knip check`, `prune` and `init`; the options `--report <file>` (repeatable; `-` names stdin, which is read only when `-` is among the reports, and `-` given twice is a refused call, exit 64) and `prune`'s `--base <ref>`; the file `knip-baseline.json` at the root of the folder holdline runs in; the reporter's specifier `holdline/knip-reporter`; and the exit codes 0, 1 and 2, with the program's 64 and 70. The sentences of the text answers are indicative.",

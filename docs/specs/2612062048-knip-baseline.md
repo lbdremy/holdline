@@ -501,6 +501,10 @@ Given holdline packed and installed in a fixture project with Knip 6.48.0, when 
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-input — How do the configuration hints reach holdline, given that Knip's JSON reporter carries none and Knip's exit cannot tell a hint from a finding?
 
 - reporter — holdline ships a reporter that Knip loads, `holdline/knip-reporter`, printing a stamped `knip-report` that holdline reads: `{ knip --reporter holdline/knip-reporter || true; } | holdline knip check`, or each mode's report given with `--report` — abandons: independence from Knip's reporter interface: holdline ships code that runs inside Knip and reads what Knip hands a reporter, which any Knip release may change; and holdline must be installed where Knip runs for the specifier to resolve
@@ -509,12 +513,18 @@ Given holdline packed and installed in a fixture project with Knip 6.48.0, when 
 
 Recommendation: reporter — It is the only option that meets the settled rule from structured data, and phax has run it since November 2026. Its loss is bounded. The reporter decodes what Knip hands it and names the field that moved, so a change in Knip's interface is a loud refusal (a message on stderr, exit 2 in holdline), never zero findings. It is also the only option that gives the severity and the reported types, which the guard against a partial run needs. Both JSON options give up the rule the brief settles: one passes hints silently, the other depends on scraped text.
 
+Decision: reporter — by operator (Rémy Loubradou), 2026-12-07
+Why: It is the only option that meets the settled rule from structured data, and phax has run it since November 2026. Its loss is bounded. The reporter decodes what Knip hands it and names the field that moved, so a change in Knip's interface is a loud refusal (a message on stderr, exit 2 in holdline), never zero findings. It is also the only option that gives the severity and the reported types, which the guard against a partial run needs. Both JSON options give up the rule the brief settles: one passes hints silently, the other depends on scraped text. Advocate: The strongest case for json-hints-to-knip: it uses only Knip's public, documented JSON format, so holdline ships no code that runs inside Knip and is not coupled to Knip's reporter interface, which any release may change. Principles: S1, C2, C3. Reversibility: costly. Revised: none.
+
 ### q-hint-writes — What do `init` and `prune` do with a report that holds a configuration hint?
 
 - refuse — Both exit 2, naming the hints, and write nothing: fix Knip's configuration first — abandons: adopting or pruning in one step: a project with a harmless hint (a redundant entry pattern) must edit Knip's configuration before its first baseline or its next prune
 - write-and-fail — `init` writes the baseline and exits 1 naming the hints, as it does for Oxlint's directive that names no rule; `prune` writes and exits 0, as it does whatever is past — abandons: a baseline written from a run that reads the project as configured: an entry pattern that matches nothing makes every file unused, and `init` records them all as `debt`; an ignore that is too wide hides findings, and `prune` drops their entries, which only the maintainer can write back
 
 Recommendation: refuse — A hint says Knip is not reading the project as configured, so its findings are not the project's. holdline refuses an input it cannot trust before writing, as it refuses an Oxlint report that covers only part of the files. The fix is one edit to Knip's configuration, whereas an entry dropped by a misread run needs the maintainer to write it back with its reason.
+
+Decision: refuse — by operator (Rémy Loubradou), 2026-12-07
+Why: A hint says Knip is not reading the project as configured, so its findings are not the project's. holdline refuses an input it cannot trust before writing, as it refuses an Oxlint report that covers only part of the files. The fix is one edit to Knip's configuration, whereas an entry dropped by a misread run needs the maintainer to write it back with its reason. Advocate: The strongest case for write-and-fail: a project with a harmless hint, such as a redundant entry pattern, can adopt holdline or prune in one step, the failure still shows on the next check, and nothing blocks the work. Principles: S1, S3, C2. Reversibility: cheap. Revised: none.
 
 ### q-uncovered — What happens to an entry whose issue type none of the reports reports (a run with `--include exports`, a run that does not report `devDependencies`, a type turned off)?
 
@@ -524,6 +534,9 @@ Recommendation: refuse — A hint says Knip is not reading the project as config
 
 Recommendation: refuse — It is the Knip counterpart of Oxlint's file-count guard: a report that does not cover what the baseline holds is never read as clean. holdline's reporter puts the reported types in each report, so the guard needs no configuration, and turning a type off is a change only the maintainer makes anyway.
 
+Decision: refuse — by operator (Rémy Loubradou), 2026-12-07
+Why: It is the Knip counterpart of Oxlint's file-count guard: a report that does not cover what the baseline holds is never read as clean. holdline's reporter puts the reported types in each report, so the guard needs no configuration, and turning a type off is a change only the maintainer makes anyway. Advocate: The strongest case for stale: turning an issue type off becomes one step, because `prune` drops the entries of a type no report covers and the maintainer edits nothing by hand. Principles: S1, S3, C3. Reversibility: cheap. Revised: none.
+
 ### q-answer — Which document does `holdline knip … --json` answer with?
 
 - knip-answer — A format of its own, `knip-answer`, as `tsconfig` chose `tsconfig-answer`: findings by file, type and name, stale entries with their reasons, and hints — abandons: one answer format for every tool: a script that reads both Oxlint's and Knip's answers handles two shapes
@@ -531,9 +544,8 @@ Recommendation: refuse — It is the Knip counterpart of Oxlint's file-count gua
 
 Recommendation: knip-answer — `check-answer` is Oxlint's shape (a literal `tool: "oxlint"`, counted items, `ruleless`). Widening it admits combinations no run produces, against the rule that the explicit beats the permissive, and `tsconfig` already chose a format of its own for the same reason. The answers still share `tool`, `command`, `ok`, `refused`, `stale`, `unreasoned` and `baseline`, so a script reading all three checks `tool` first.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: knip-answer — by operator (Rémy Loubradou), 2026-12-07
+Why: `check-answer` is Oxlint's shape (a literal `tool: "oxlint"`, counted items, `ruleless`). Widening it admits combinations no run produces, against the rule that the explicit beats the permissive, and `tsconfig` already chose a format of its own for the same reason. The answers still share `tool`, `command`, `ok`, `refused`, `stale`, `unreasoned` and `baseline`, so a script reading all three checks `tool` first. Advocate: The strongest case for check-answer: one answer format for every tool means a script or dashboard that reads the verdicts of Oxlint and Knip handles a single shape. Principles: S1, C1, C2. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -610,3 +622,10 @@ knip --production --strict --no-exit-code --reporter holdline/knip-reporter | ho
   ]
 }
 # holdline and Knip run from node_modules, which no runsFrom can name: they stay unprotected, as every gate command's tools already do.
+
+## 12. Decision log
+
+- 2026-12-07 q-input decided reporter — operator (Rémy Loubradou)
+- 2026-12-07 q-hint-writes decided refuse — operator (Rémy Loubradou)
+- 2026-12-07 q-uncovered decided refuse — operator (Rémy Loubradou)
+- 2026-12-07 q-answer decided knip-answer — operator (Rémy Loubradou)
