@@ -49,6 +49,9 @@ export interface CommandSpec {
       /** Gain (an option with an optional value): declared as `--hold [selection]`; Commander
        *  answers `true` when it is given bare and its value when given one. */
       readonly valueOptional?: boolean | undefined;
+      /** Gain (repeatable flags): given any number of times; Commander collects each value, in
+       *  order. */
+      readonly repeatable?: boolean | undefined;
     }
   >;
   /** What the command reads on stdin, when it declares a read: JSON, or text (gain). */
@@ -139,16 +142,29 @@ interface Refused {
 }
 
 /** A command matched: every operand as a string, and the options given, by field name, as
- *  strings or Booleans. Nothing is defaulted. `command` is its full name, its words joined by
+ *  strings or Booleans (gain, repeatable flags: a list of strings for a repeatable option).
+ *  Nothing is defaulted. `command` is its full name, its words joined by
  *  a space. */
 interface Matched {
   readonly tag: "Matched";
   readonly command: string;
   readonly operands: ReadonlyArray<string>;
-  readonly options: Readonly<Record<string, string | boolean>>;
+  readonly options: Readonly<Record<string, string | boolean | readonly string[]>>;
 }
 
 export type ParseResult = Shown | Refused | Matched;
+
+/** Gain carried for upstream (repeatable flags): Commander's argument parser that appends each
+ *  value of a repeatable option to the ones given before it. */
+const collect = (value: string, previous: readonly string[] | undefined): readonly string[] => [
+  ...(previous ?? []),
+  value,
+];
+
+/** Gain carried for upstream (repeatable flags): whether a value Commander kept is a list of
+ *  strings. */
+const isStrings = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((each) => typeof each === "string");
 
 const camelCase = (kebab: string): string =>
   kebab.replace(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase());
@@ -198,7 +214,10 @@ function declare(
       : flag.valueOptional === true
         ? `${names} [${flag.valueName}]`
         : `${names} <${flag.valueName}>`;
-    if (flag.optional) command.option(flags, describing(flag));
+    if (flag.repeatable === true) {
+      if (flag.optional) command.option(flags, describing(flag), collect);
+      else command.requiredOption(flags, describing(flag), collect);
+    } else if (flag.optional) command.option(flags, describing(flag));
     else command.requiredOption(flags, describing(flag));
   }
   const stdinFlag = spec.stdinFlag;
@@ -235,8 +254,8 @@ function declare(
     );
   }
   command.action(() => {
-    const given = command.opts<Record<string, string | boolean | undefined>>();
-    const options: Record<string, string | boolean> = {};
+    const given = command.opts<Record<string, unknown>>();
+    const options: Record<string, string | boolean | readonly string[]> = {};
     for (const flag of spec.flags) {
       // Fix: Commander keeps a negated switch, `--no-probe`, under its positive attribute
       // (`probe`), true by default and false when given. The field (`noProbe`) is true when the
@@ -247,7 +266,9 @@ function declare(
         continue;
       }
       const value = given[camelCase(flag.option)];
-      if (value !== undefined) options[flag.field] = value;
+      if (typeof value === "string" || typeof value === "boolean" || isStrings(value)) {
+        options[flag.field] = value;
+      }
     }
     matched.current = {
       tag: "Matched",

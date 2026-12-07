@@ -89,7 +89,7 @@ function optionNode(flag: FlagShape, depth: number, global: boolean): ReadonlyAr
   // note of its default after its help.
   return node(
     depth,
-    `flag ${usageOf(usage)}${global ? " global=#true" : ""}${property("env", flag.env)}${property("help", withDefaultNote(flag.help, flag.defaultNote))}${property("default", flag.default)}${
+    `flag ${usageOf(usage)}${flag.repeatable ? " var=#true" : ""}${global ? " global=#true" : ""}${property("env", flag.env)}${property("help", withDefaultNote(flag.help, flag.defaultNote))}${property("default", flag.default)}${
       flag.optional || flag.switch ? "" : " required=#true"
     }`,
     choicesNode(depth + 1, flag.choices),

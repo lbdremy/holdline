@@ -533,6 +533,7 @@ function precheck<R>(
           takesValue: !flag.switch,
           alias: flag.alias,
           valueOptional: flag.valueOptional,
+          repeatable: flag.repeatable,
         })),
   );
   if (read.help) return { words: [...path, "--help"] };
@@ -621,15 +622,15 @@ function precheck<R>(
  *  is absent otherwise. */
 function backedOptions(
   flags: NonNullable<Inputs["flags"]>,
-  given: Readonly<Record<string, string | boolean>>,
+  given: Readonly<Record<string, string | boolean | readonly string[]>>,
   env: Io["env"],
-): Readonly<Record<string, string | boolean>> {
+): Readonly<Record<string, string | boolean | readonly string[]>> {
   const backing = new Map<string, string>();
   for (const flag of flagShapes(flags.contract)) {
     if (flag.env !== undefined) backing.set(flag.field, flag.env);
   }
   if (backing.size === 0) return given;
-  const options: Record<string, string | boolean> = Object.fromEntries(
+  const options: Record<string, string | boolean | readonly string[]> = Object.fromEntries(
     Object.entries(given).filter(([field, value]) => !(backing.has(field) && value === "")),
   );
   for (const [field, variable] of backing) {

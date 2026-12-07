@@ -7,6 +7,9 @@ export interface DeclaredOption {
   /** Gain (an option with an optional value): the next word is its value when it is not an
    *  option, as Commander reads `--hold [selection]`; given bare, it misses nothing. */
   readonly valueOptional?: boolean | undefined;
+  /** Gain (repeatable flags): given any number of times, each occurrence kept. A lone `-` is a
+   *  value of it, as a file name that stands for stdin (`--report -`). */
+  readonly repeatable?: boolean | undefined;
 }
 
 /** The words after a command's name, read once, before Commander sees any of them. */
@@ -93,7 +96,7 @@ export function readWords(
     kept.push(word);
     if (!option.takesValue || equals !== -1) continue;
     const next = words[index + 1];
-    if (next === undefined || isOption(next)) {
+    if (next === undefined || (isOption(next) && !(option.repeatable === true && next === "-"))) {
       if (option.valueOptional !== true) valueMissing ??= word;
       continue;
     }
