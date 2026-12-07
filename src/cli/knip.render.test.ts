@@ -83,6 +83,38 @@ describe("renderKnipAnswer for check", () => {
   });
 });
 
+describe("renderKnipAnswer for prune", () => {
+  const pruned = (dropped: NonNullable<KnipAnswer["pruned"]>["dropped"]): KnipAnswer => ({
+    tool: "knip",
+    command: "prune",
+    ok: true,
+    ...EMPTY,
+    baseline: { entries: 3, debt: 2 },
+    pruned: { base: "main", dropped },
+  });
+
+  test("writes the pruned line, then the dropped entries in aligned rows", () => {
+    expect(
+      renderKnipAnswer(
+        pruned([
+          { file: "src/a.ts", type: "exports", name: "a", reason: "debt" },
+          { file: "package.json", type: "devDependencies", name: "vitest", reason: "why" },
+        ]),
+      ),
+    ).toBe(
+      [
+        "✓ pruned knip-baseline.json from main: 2 dropped",
+        "  src/a.ts      exports          a",
+        "  package.json  devDependencies  vitest",
+      ].join("\n"),
+    );
+  });
+
+  test("writes only the pruned line when nothing was dropped", () => {
+    expect(renderKnipAnswer(pruned([]))).toBe("✓ pruned knip-baseline.json from main: 0 dropped");
+  });
+});
+
 describe("knipRefusalNote", () => {
   test("is the refusal's sentence", () => {
     expect(knipRefusalNote(refusedFor({ reason: "not-json", message: "stdin is not JSON" }))).toBe(

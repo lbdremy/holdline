@@ -9,8 +9,8 @@
 import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
-import { check, init } from "../core/knip/index.js";
-import type { CheckInputs, Decision, InitInputs } from "../core/knip/index.js";
+import { check, init, prune } from "../core/knip/index.js";
+import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/knip/index.js";
 import { knipRefusalNote, renderKnipAnswer } from "./knip.render.js";
 import { KnipAnswerOutput, stampedKnip, verdicts } from "./verdicts.contract.js";
 
@@ -18,6 +18,7 @@ import { KnipAnswerOutput, stampedKnip, verdicts } from "./verdicts.contract.js"
  *  `--report` values, and how a decided baseline is written. */
 export interface KnipInputs {
   readonly check: (reports: readonly string[]) => CheckInputs;
+  readonly prune: (reports: readonly string[], base: string) => PruneInputs;
   readonly init: (reports: readonly string[]) => InitInputs;
   readonly writeBaseline: (text: string) => Effect.Effect<void>;
 }
@@ -41,6 +42,16 @@ const ReportFlags = Schema.Struct({
       description:
         "A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report",
     }),
+});
+
+/** `prune`'s options: the reports, and the base. */
+const PruneFlags = Schema.Struct({
+  ...ReportFlags.fields,
+  base: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("HEAD"))).annotateKey({
+    identifier: "ref",
+    description:
+      "The commit whose committed knip-baseline.json is pruned. HEAD's still caps the result: a base other than HEAD can only shrink the file further, never restore what HEAD no longer accepts",
+  }),
 });
 
 /** The stamped answer of a decision, once `writeBaseline` has written its baseline, when it has
@@ -69,6 +80,28 @@ const checkCommand = (inputs: KnipInputs): Command<never, unknown> =>
     notes: knipRefusalNote,
   });
 
+const pruneCommand = (inputs: KnipInputs): Command<never, unknown> =>
+  defineCommand({
+    name: "prune",
+    summary: "Rewrite knip-baseline.json from the base's, without the entries nothing matches",
+    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at the base and at HEAD, never the working copy: drops each entry of the base's that HEAD does not hold, and each of a reported issue type that no finding matches any more, keeps every reason, adds nothing, and overwrites knip-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline knip check`'s to report; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report holds a configuration hint (fix Knip's configuration first), when the base names no commit, when the base or HEAD holds no baseline that can be read, or when an entry's issue type is reported by no report given, and nothing is written then.",
+    examples: [
+      `${REPORTER} | holdline knip prune`,
+      "knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --base origin/main --report reports/knip-default.json --report -",
+    ],
+    input: { flags: reject(PruneFlags) },
+    output: reject(KnipAnswerOutput),
+    exits: {},
+    verdicts,
+    run: ({ input }) =>
+      Effect.flatMap(
+        prune(inputs.prune(input.flags.report, input.flags.base)),
+        answeredWith(inputs),
+      ),
+    render: renderKnipAnswer,
+    notes: knipRefusalNote,
+  });
+
 const initCommand = (inputs: KnipInputs): Command<never, unknown> =>
   defineCommand({
     name: "init",
@@ -92,5 +125,5 @@ export const knipGroup = (inputs: KnipInputs): Group<never, unknown> =>
   defineGroup({
     name: "knip",
     summary: "Holds Knip's findings against knip-baseline.json",
-    commands: [checkCommand(inputs), initCommand(inputs)],
+    commands: [checkCommand(inputs), pruneCommand(inputs), initCommand(inputs)],
   });

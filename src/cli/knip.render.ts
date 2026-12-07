@@ -5,6 +5,9 @@ import type { KnipAnswer } from "../contracts/knipAnswer.js";
 import { counted } from "../core/baseline/index.js";
 import { columns } from "./lines.contract.js";
 
+/** The baseline a pruned answer names; the core's `BASELINE_FILE` is the composition's to give. */
+const BASELINE_FILE = "knip-baseline.json";
+
 /** The line of a baseline written: its file and its entries, each `debt`. */
 function writtenLines({ written }: KnipAnswer): readonly string[] {
   if (written === undefined) {
@@ -13,6 +16,27 @@ function writtenLines({ written }: KnipAnswer): readonly string[] {
   const { file, entries } = written;
   return [
     `✓ wrote ${file}: ${counted(entries, "entry", "entries")}, each with the reason \`debt\``,
+  ];
+}
+
+/** The cells of a finding or an entry: its file, its issue type and its name. */
+const placeOf = ({
+  file,
+  type,
+  name,
+}: Readonly<{ file: string; type: string; name: string }>): readonly string[] => [file, type, name];
+
+/** The line of a baseline pruned: its base and how many entries it dropped, then each dropped
+ *  entry's row, aligned together. */
+function prunedLines({ pruned }: KnipAnswer): readonly string[] {
+  if (pruned === undefined) {
+    return [];
+  }
+  const { base, dropped } = pruned;
+  const rows = dropped.map((item) => placeOf(item));
+  return [
+    `✓ pruned ${BASELINE_FILE} from ${base}: ${String(dropped.length)} dropped`,
+    ...rows.map(columns(rows)),
   ];
 }
 
@@ -26,13 +50,6 @@ function passedLines({ command, ok, baseline }: KnipAnswer): readonly string[] {
     `✓ knip: nothing past the baseline (${counted(entries, "entry", "entries")}, ${String(debt)} debt)`,
   ];
 }
-
-/** The cells of a finding or an entry: its file, its issue type and its name. */
-const placeOf = ({
-  file,
-  type,
-  name,
-}: Readonly<{ file: string; type: string; name: string }>): readonly string[] => [file, type, name];
 
 /** A heading and its rows, nothing when there are no rows. */
 const section = (
@@ -63,7 +80,12 @@ export function renderKnipAnswer(answer: KnipAnswer): string {
   if (answer.refused !== undefined) {
     return "";
   }
-  return [...passedLines(answer), ...writtenLines(answer), ...failureLines(answer)].join("\n");
+  return [
+    ...passedLines(answer),
+    ...writtenLines(answer),
+    ...prunedLines(answer),
+    ...failureLines(answer),
+  ].join("\n");
 }
 
 /** The refusal's sentence on stderr; for a configuration hint, the hints' rows, aligned, and what
