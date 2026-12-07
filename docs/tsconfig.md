@@ -203,6 +203,70 @@ of `tsconfig-baseline.json` for one configuration and option, with its reason:
 
 Commit the entry before you next run `prune`.
 
+## In a phax run
+
+phax (0.46 and later) runs a step's command without a shell, so it takes the pipe as an object, `"exit": "last"`
+making holdline's exit the step's. `prune` runs as a protected writer before the gate, the one step phax lets rewrite
+the baseline, with one pipe per configuration in its command list; `check` runs in the gate, one step per
+configuration:
+
+```json
+{
+  "gateProfiles": {
+    "standard": {
+      "protectedPaths": [],
+      "beforeGate": [
+        {
+          "id": "prune-tsconfig",
+          "command": [
+            {
+              "pipe": ["pnpm exec tsc --showConfig -p tsconfig.json", "pnpm exec holdline tsconfig prune"],
+              "exit": "last"
+            },
+            {
+              "pipe": [
+                "pnpm exec tsc --showConfig -p tsconfig.test.json",
+                "pnpm exec holdline tsconfig prune --project tsconfig.test.json"
+              ],
+              "exit": "last"
+            },
+            "pnpm exec oxfmt tsconfig-baseline.json"
+          ],
+          "protectedWrites": ["tsconfig-baseline.json"],
+          "runsFrom": ["tsconfig.json", "tsconfig.test.json"]
+        }
+      ],
+      "steps": [
+        {
+          "command": {
+            "pipe": ["pnpm exec tsc --showConfig -p tsconfig.json", "pnpm exec holdline tsconfig check"],
+            "exit": "last"
+          },
+          "surface": "local",
+          "firing": "every-phase"
+        },
+        {
+          "command": {
+            "pipe": [
+              "pnpm exec tsc --showConfig -p tsconfig.test.json",
+              "pnpm exec holdline tsconfig check --project tsconfig.test.json"
+            ],
+            "exit": "last"
+          },
+          "surface": "local",
+          "firing": "every-phase"
+        }
+      ]
+    }
+  }
+}
+```
+
+- While the before-gate steps run, `HEAD` is the phase's base, so `prune` starts from the baseline committed there.
+- `runsFrom` names the tracked files the step runs from: here the configurations, which the agent then may not
+  loosen. holdline and `tsc` run from `node_modules`, which no `runsFrom` can name, as every gate command already
+  does.
+
 ## Exit codes
 
 | Code | Meaning                                                                          |

@@ -196,6 +196,62 @@ example because of `--ignore-path`, or files of another extension. holdline read
 `.oxlintrc.json` at the root of the folder it runs in: not from `oxlint.config.ts`, nor from a nested configuration.
 holdline does not support such a layout yet.
 
+## In a phax run
+
+phax (0.46 and later) runs a step's command without a shell, so it takes the pipe as an object: `{ "pipe": [producer,
+consumer], "exit": "last" }`. With `"exit": "last"`, holdline's exit is the step's, as in a shell pipe without
+`pipefail`: Oxlint's exit 1 for the findings your baseline accepts does not fail it, and a report Oxlint cut short is
+holdline's to refuse (exit 2). `prune` runs as a protected writer before the gate, the one step phax lets rewrite the
+baseline, and `check` runs in the gate:
+
+```json
+{
+  "gateProfiles": {
+    "standard": {
+      "protectedPaths": [],
+      "beforeGate": [
+        {
+          "id": "prune-lint",
+          "command": [
+            {
+              "pipe": [
+                "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
+                "pnpm exec holdline oxlint prune"
+              ],
+              "exit": "last"
+            },
+            "pnpm exec oxfmt oxlint-baseline.json"
+          ],
+          "protectedWrites": ["oxlint-baseline.json"],
+          "runsFrom": [".oxlintrc.json"]
+        }
+      ],
+      "steps": [
+        {
+          "command": {
+            "pipe": [
+              "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
+              "pnpm exec holdline oxlint check"
+            ],
+            "exit": "last"
+          },
+          "surface": "local",
+          "firing": "every-phase"
+        }
+      ]
+    }
+  }
+}
+```
+
+- While the before-gate steps run, `HEAD` is the phase's base, so `prune` starts from the baseline committed there and
+  the agent's own edits to the file are not read.
+- The formatter after `prune` is your project's, if it formats JSON otherwise than holdline writes it; a protected
+  writer owns the format of what it writes, so both commands are one step.
+- `runsFrom` names the tracked files the step runs from. holdline and Oxlint run from `node_modules`, which no
+  `runsFrom` can name, as every gate command already does. Name the configuration that decides what Oxlint reports
+  (`.oxlintrc.json`), and the lockfile if you choose to, which then forbids the agent any change of dependency.
+
 ## Oxlint versions
 
 holdline reads the report of Oxlint 1.93.0 to 1.96.0. A report carries no version number, so a newer release is read
