@@ -3,8 +3,8 @@
 For the author of a tool that reads holdline's files (a dashboard of the debt left, a review bot), and for anyone who
 wants to know what a baseline's `$schema` promises across upgrades.
 
-holdline is not released yet. Its formats are added by its adapters, and come today from Oxlint's commands and
-TypeScript's (`holdline tsconfig`):
+holdline is not released yet. Its formats are added by its adapters, and come today from Oxlint's commands,
+TypeScript's (`holdline tsconfig`) and holdline's Knip reporter:
 
 | Format              | Kind    | Stamp or versions accepted | What it is                                                                 |
 | ------------------- | ------- | -------------------------- | -------------------------------------------------------------------------- |
@@ -12,6 +12,7 @@ TypeScript's (`holdline tsconfig`):
 | `check-answer`      | written | 0.1.0                      | What `holdline oxlint` answers under `--json`, a refusal included          |
 | `tsconfig-baseline` | written | 0.1.0                      | `tsconfig-baseline.json`, the compiler options a project keeps looser than the strictest: a baseline, with its `$comment` |
 | `tsconfig-answer`   | written | 0.1.0                      | What `holdline tsconfig` answers under `--json`, a refusal included        |
+| `knip-report`       | written | 0.1.0                      | What holdline's Knip reporter prints (`knip --no-exit-code --reporter holdline/knip-reporter`), read by `holdline knip`: each finding by file, issue type and name, the reported types and the configuration hints |
 | `oxlint-report`     | read    | Oxlint 1.93.0 to 1.96.0    | Oxlint's JSON report (`oxlint -f json`), piped into `holdline oxlint`       |
 | `tsconfig-resolved` | read    | tsc 7.0.2                  | What `tsc --showConfig -p <config>` prints, piped into `holdline tsconfig`  |
 

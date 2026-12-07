@@ -1,26 +1,15 @@
 // The holdline/schemas door as a dependent tool meets it: the compiled build, imported by its name in
 // a fresh Node process, with every module that process resolves recorded. The build goes to a
-// temporary package carrying this package.json's name, type and exports, so the name resolves by
-// self-reference through the real `exports`, to the JavaScript a release publishes, and to the
-// JSON Schemas of json/ it ships beside.
-import { spawnSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+// temporary package (testing/builtPackage.ts) carrying this package.json's name, type and exports,
+// so the name resolves by self-reference through the real `exports`, to the JavaScript a release
+// publishes, and to the JSON Schemas of json/ it ships beside.
+import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Schema } from "effect";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-
-const ROOT = path.join(import.meta.dirname, "../..");
+import { buildPackage, run } from "./testing/builtPackage.js";
 
 /** The module the child process runs first: it records the URL of every module resolved after it,
  *  by `import` or `require`, and prints them as one line of JSON on exit. */
@@ -47,6 +36,7 @@ const FORMATS = [
   "check-answer",
   "tsconfig-baseline",
   "tsconfig-answer",
+  "knip-report",
   "oxlint-report",
   "tsconfig-resolved",
 ];
@@ -76,39 +66,6 @@ const Printed = Schema.Tuple([
   }),
   Schema.Array(Schema.String),
 ]);
-
-const Manifest = Schema.Struct({
-  name: Schema.String,
-  type: Schema.String,
-  exports: Schema.Record(Schema.String, Schema.String),
-});
-
-/** Runs `command` with `args` in `cwd`, with no shell, and returns its stdout. */
-function run(command: string, args: readonly string[], cwd: string): string {
-  const { status, stdout, stderr, error } = spawnSync(command, args, { cwd, encoding: "utf8" });
-  if (status !== 0) {
-    throw new Error(`${command} ended with ${String(status)}:\n${stdout}${stderr}`, {
-      cause: error,
-    });
-  }
-  return stdout;
-}
-
-/** Makes `dir` the package: src/ compiled into `dist/`, the manifest's doors, json/, the
- *  dependencies. */
-function buildPackage(dir: string): void {
-  run(
-    path.join(ROOT, "node_modules/.bin/tsc"),
-    ["-p", "tsconfig.build.json", "--outDir", path.join(dir, "dist")],
-    ROOT,
-  );
-  const manifest = Schema.decodeUnknownSync(Manifest)(
-    JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")),
-  );
-  writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
-  symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"), "dir");
-  cpSync(path.join(ROOT, "json"), path.join(dir, "json"), { recursive: true });
-}
 
 /** Imports the door from a fresh Node process in `dir`: what it answered, and what it loaded. */
 function importDoor(dir: string): typeof Printed.Type {
@@ -182,13 +139,14 @@ describe("the holdline/schemas door in a fresh Node process", () => {
     expect(answer?.broken).toMatchObject({ ok: false, failure: { kind: "not-json" } });
   });
 
-  test("lists the four written formats and the two read ones", () => {
+  test("lists the five written formats and the two read ones", () => {
     const [[answer] = []] = printed;
     expect(answer?.formats).toStrictEqual([
       "written oxlint-baseline",
       "written check-answer",
       "written tsconfig-baseline",
       "written tsconfig-answer",
+      "written knip-report",
       "read oxlint-report",
       "read tsconfig-resolved",
     ]);

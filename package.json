@@ -14,7 +14,8 @@
   "type": "module",
   "exports": {
     "./schemas": "./dist/contracts/index.js",
-    "./json/*": "./json/*"
+    "./json/*": "./json/*",
+    "./knip-reporter": "./dist/cli/knipReporter.composition.js"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
