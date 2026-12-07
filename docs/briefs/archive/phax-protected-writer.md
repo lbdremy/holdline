@@ -1,3 +1,8 @@
+> Retired 2026-12-07: phax 0.46.0 (`piped-writers`) runs a step's command as a pipe of two commands without a shell,
+> so holdline keeps reading the report on stdin and spawns no tool. phax states that what runs from `node_modules` is
+> protected by nobody and leaves `runsFrom` to the project. The wiring is shown in `docs/oxlint.md` and
+> `docs/tsconfig.md` ("In a phax run"), and the `knip-baseline` spec shows Knip's.
+
 `phax-protected-writer`: what holdline needs so that `holdline … prune` can run as a protected writer in a phax run,
 the step phax trusts alone to rewrite a baseline. Two things phax 0.45.0 asks of such a step decide holdline's
 command line and how a project installs it: a command phax runs without a shell, and the files the command runs

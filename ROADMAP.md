@@ -91,23 +91,12 @@ maintainer, 2026-12-03). The rules of the queue:
       when the baseline grew against the base branch: a new entry, a higher count, `debt` relabelled as an
       exception. An agent may then prune in the same change. Open: which base, no base, renamed files.
 
-- [ ] **`prune-from-base`** — `docs/briefs/prune-from-base.md` (2026-12-03), spec. `prune --from <rev>`
-      starts from the baseline committed at that revision (by default `HEAD`) and rewrites the file with
-      authority, whatever it held on disk. Raised by phax's `gate-tolerances`. Open: the flag's form, no file
-      at the revision, whether `check` needs it beside `shrink-against-base`.
-
 - [ ] **`prune`'s report** — raised by the code review of `strictest-tsconfig` (F4, deferred 2026-12-06).
       `prune --base` reports against the base, not the file it overwrites, for Oxlint and TypeScript alike:
       `dropped` may name an entry HEAD had already removed, an entry HEAD holds and the base does not is erased
       without a word, and `baseline` counts the base before pruning. Report against the written-over file
       instead: what is gone, split into no longer needed and not at the base, and the written file's size. The
       docs state today's meaning meanwhile.
-
-- [ ] **`phax-protected-writer`** — `docs/briefs/phax-protected-writer.md` (2026-12-04), spec. What
-      `holdline … prune` needs to run as a phax 0.45.0 protected writer: a command with no shell (no pipe, so
-      holdline may run the tool itself) and a `runsFrom` of tracked files, when holdline's code lives in
-      `node_modules`. Open: who spawns the tool, a configuration file, the `runsFrom` to recommend. Before
-      "phax uses holdline".
 
 ### Then — the first release
 

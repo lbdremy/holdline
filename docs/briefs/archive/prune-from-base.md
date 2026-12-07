@@ -1,3 +1,7 @@
+> Retired 2026-12-07: delivered by `oxlint-baseline` (#14) and `strictest-tsconfig` (#18). `prune` reads the baseline
+> committed at `--base <ref>` (by default `HEAD`), never the file on disk, capped by `HEAD`'s; the flag is `--base`, not
+> `--from`. `init` refuses an existing file, and `check` from a revision is left to `shrink-against-base`.
+
 `prune-from-base`: `prune` takes the baseline from a git revision (`--from <rev>`, by default `HEAD`) instead of
 the file on disk, removes or lowers what the report no longer has, and writes the file whatever it held. What it puts
 back derives from the committed baseline alone, so an edit of the file that nobody judged never survives a prune. New
