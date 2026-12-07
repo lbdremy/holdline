@@ -1,14 +1,12 @@
 // What an Oxlint command answers: one `check-answer` body for every outcome, a refusal included.
 import type { CheckAnswer, RefusalReasonName } from "../../contracts/checkAnswer.js";
+import type { Refusal as SharedRefusal } from "../baseline/index.js";
 
 /** The Oxlint command a run answers for. */
 export type OxlintCommand = CheckAnswer["command"];
 
 /** Why a run gives no verdict on the code: its reason, and the sentence a person reads. */
-export interface Refusal {
-  readonly reason: RefusalReasonName;
-  readonly message: string;
-}
+export type Refusal = SharedRefusal<RefusalReasonName>;
 
 /** The answer of a run, `ok` derived here and nowhere else: not refused, and nothing past, stale,
  *  without a reason or ruleless. */
