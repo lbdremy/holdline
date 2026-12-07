@@ -1,14 +1,12 @@
 // What a tsconfig command answers: one `tsconfig-answer` body for every outcome, a refusal included.
 import type { TsconfigAnswer, TsconfigRefusalReasonName } from "../../contracts/tsconfigAnswer.js";
+import type { Refusal as SharedRefusal } from "../baseline/index.js";
 
 /** The tsconfig command a run answers for. */
 export type TsconfigCommand = TsconfigAnswer["command"];
 
 /** Why a run gives no verdict on the configuration: its reason, and the sentence a person reads. */
-export interface Refusal {
-  readonly reason: TsconfigRefusalReasonName;
-  readonly message: string;
-}
+export type Refusal = SharedRefusal<TsconfigRefusalReasonName>;
 
 /** The answer of a run, `ok` derived here and nowhere else: not refused, and nothing looser, stale
  *  or without a reason. */
