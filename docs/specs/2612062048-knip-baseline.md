@@ -1,8 +1,11 @@
 ---
-status: Draft
+status: Approved
 date: 2026-12-06
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
+approved:
+  date: 2026-12-07
+  baseline: 28eaf11
 ---
 # The Knip baseline: holdline knip check, prune and init
 

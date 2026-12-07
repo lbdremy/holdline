@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-approval-record/0.25.0.json",
+  "artifact": "docs/specs/2612062048-knip-baseline.md",
+  "specFingerprint": "64e47a65f16b1c7f8d6bf84489aeb2e40fb23d9bfff12729ed7cc676661c46b9",
+  "approvedAt": "2026-12-07T15:45:51.546Z",
+  "baseline": "28eaf11fd33a206ecbb1aef4f893387b48da16e9",
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
