@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612062048-knip-baseline.md
 completes-spec: true
 approved:
