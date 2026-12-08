@@ -60,6 +60,8 @@ const KnipAnswerShape = Schema.Struct({
       Schema.Struct({
         ...Named.fields,
         growth: Schema.Literals(["new-entry", "debt-relabelled"]),
+        /** The path the file had at the base, when git renamed it since. */
+        renamedFrom: Schema.optionalKey(Schema.String),
       }),
     ),
   ),

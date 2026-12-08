@@ -55,6 +55,18 @@ export function pointOriginMainAt(cwd: string, ref = "HEAD"): void {
   git(cwd, ["update-ref", "refs/remotes/origin/main", hashOf(cwd, ref)]);
 }
 
+/** Gives the repository at `cwd` a bare remote `origin` in a temporary folder, pushes its branch
+ *  `main` there and fetches, so that `refs/remotes/origin/main` and `.git/FETCH_HEAD` are the ones a
+ *  clone has. Returns the remote's folder, which the caller removes. */
+export function addRemote(cwd: string): string {
+  const remote = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-remote-")));
+  git(remote, ["init", "--quiet", "--bare", "--initial-branch=main"]);
+  git(cwd, ["remote", "add", "origin", remote]);
+  git(cwd, ["push", "--quiet", "origin", "main"]);
+  git(cwd, ["fetch", "--quiet", "origin"]);
+  return remote;
+}
+
 /** A new repository in a temporary folder, on the branch `main`, with no commit. */
 export function fixtureRepository(): FixtureRepository {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-repository-")));

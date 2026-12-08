@@ -201,6 +201,9 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "renamedFrom": {
+            "type": "string"
           }
         },
         "required": ["file", "rule", "kind", "growth", "base", "count"],

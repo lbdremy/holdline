@@ -1,11 +1,11 @@
 // git's files in a fixture repository: tracked and untracked unignored, each once, relative to the
 // folder asked; the failure outside a repository; and the baseline as a commit holds it.
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Effect } from "effect";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { baselineAt, gitFiles } from "./git.js";
+import { baselineAt, gitFiles, renamesSince } from "./git.js";
 import { fixtureRepository, git } from "../testing/fixtureRepository.js";
 import type { FixtureRepository } from "../testing/fixtureRepository.js";
 
@@ -139,5 +139,92 @@ describe("baselineAt", () => {
       commit: hashOf("HEAD"),
       text: "app\n",
     });
+  });
+});
+
+describe("renamesSince", () => {
+  const since = (commit: string, folder = "."): unknown =>
+    Effect.runSync(renamesSince(commit, path.join(repository.dir, folder)));
+  const head = (): string => git(repository.dir, ["rev-parse", "HEAD"]).trim();
+  const BODY = "a line of text long enough to be recognised as the same file\n".repeat(5);
+
+  test("lists a staged rename, with the old path and the new one", () => {
+    repository.write({ "src/read.ts": BODY });
+    repository.commit();
+    git(repository.dir, ["mv", "src/read.ts", "src/load.ts"]);
+    expect(since(head())).toStrictEqual({
+      ok: true,
+      renames: [{ from: "src/read.ts", to: "src/load.ts" }],
+    });
+  });
+
+  test("lists a rename that is committed", () => {
+    repository.write({ "a.ts": BODY });
+    repository.commit();
+    const base = head();
+    git(repository.dir, ["mv", "a.ts", "b.ts"]);
+    repository.commit("move");
+    expect(since(base)).toStrictEqual({ ok: true, renames: [{ from: "a.ts", to: "b.ts" }] });
+    expect(since(head())).toStrictEqual({ ok: true, renames: [] });
+  });
+
+  test("does not list a move git has not been told of", () => {
+    repository.write({ "a.ts": BODY });
+    repository.commit();
+    renameSync(path.join(repository.dir, "a.ts"), path.join(repository.dir, "b.ts"));
+    expect(since(head())).toStrictEqual({ ok: true, renames: [] });
+  });
+
+  test("does not list a file that changed too much to be the same", () => {
+    repository.write({ "a.ts": BODY });
+    repository.commit();
+    git(repository.dir, ["mv", "a.ts", "b.ts"]);
+    repository.write({ "b.ts": "nothing like it\n".repeat(9) });
+    git(repository.dir, ["add", "b.ts"]);
+    expect(since(head())).toStrictEqual({ ok: true, renames: [] });
+  });
+
+  test("reads paths relative to the folder asked", () => {
+    repository.write({ "packages/app/src/a.ts": BODY, "other.ts": "x\n" });
+    repository.commit();
+    git(repository.dir, ["mv", "packages/app/src/a.ts", "packages/app/src/b.ts"]);
+    git(repository.dir, ["mv", "other.ts", "elsewhere.ts"]);
+    expect(since(head(), "packages/app")).toStrictEqual({
+      ok: true,
+      renames: [{ from: "src/a.ts", to: "src/b.ts" }],
+    });
+  });
+
+  test("returns a name with a space or a newline whole", () => {
+    repository.write({ "a b.ts": BODY });
+    repository.commit();
+    git(repository.dir, ["mv", "a b.ts", "c\nd.ts"]);
+    expect(since(head())).toStrictEqual({
+      ok: true,
+      renames: [{ from: "a b.ts", to: "c\nd.ts" }],
+    });
+  });
+
+  test("leaves .git/index as it was, and writes no ref", () => {
+    repository.write({ "a.ts": BODY, "b.ts": "other\n" });
+    repository.commit();
+    git(repository.dir, ["mv", "a.ts", "c.ts"]);
+    // A rewritten file makes the index's cached stat data stale, which a refresh would write back.
+    repository.write({ "b.ts": "other\n" });
+    const index = path.join(repository.dir, ".git/index");
+    const before = readFileSync(index);
+    const refs = git(repository.dir, ["for-each-ref"]);
+    since(head());
+    expect(readFileSync(index).equals(before)).toBe(true);
+    expect(git(repository.dir, ["for-each-ref"])).toBe(refs);
+  });
+
+  test("answers why when git cannot list them", () => {
+    repository.write({ "a.ts": BODY });
+    repository.commit();
+    const read = since("0".repeat(40));
+    expect(read).toMatchObject({ ok: false });
+    expect(read).toHaveProperty("message", expect.stringMatching(/\S/u));
+    expect(since(head(), "missing")).toMatchObject({ ok: false });
   });
 });

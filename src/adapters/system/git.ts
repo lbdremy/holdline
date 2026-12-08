@@ -1,13 +1,15 @@
 // git, as the commands ask it: the files of the working directory it tracks, and the untracked
-// ones it does not ignore, each once, relative to that directory with `/` between folders; and a
-// baseline of that directory, named by its command, as a commit holds it. git is spawned with an
-// argument list and no shell.
+// ones it does not ignore, each once, relative to that directory with `/` between folders; a
+// baseline of that directory, named by its command, as a commit holds it; and the files git renamed
+// since a commit. git is spawned with an argument list and no shell, and never writes the index, a
+// ref or a file, nor fetches.
 import { spawnSync } from "node:child_process";
 import type { SpawnSyncReturns } from "node:child_process";
 import process from "node:process";
 import { Effect } from "effect";
-import type { BaselineAtBase } from "../../core/baseline/index.js";
+import type { BaselineAtBase, Renames } from "../../core/baseline/index.js";
 import type { Listing } from "../../core/oxlint/index.js";
+import { parseRenames } from "./gitRenames.js";
 
 /** git's output may be long in a large repository. */
 const MAX_BUFFER = 256 * 1024 * 1024;
@@ -72,4 +74,31 @@ export const baselineAt = (
     return shown.status === 0
       ? { kind: "text", commit: hash, text: shown.stdout }
       : { kind: "missing", commit: hash };
+  });
+
+/** The files git renamed between the commit `commit` (a resolved hash) and the working tree, for
+ *  the files it tracks, staged or committed, with paths relative to `cwd`; or why it could not list
+ *  them. A move git does not see yet (not added) is not one. git takes no optional lock here, so
+ *  the index is not refreshed on disk. */
+export const renamesSince = (commit: string, cwd: string = process.cwd()): Effect.Effect<Renames> =>
+  Effect.sync((): Renames => {
+    const { status, stdout, stderr, error } = run(cwd, [
+      "--no-optional-locks",
+      "diff",
+      "--name-status",
+      "-z",
+      "-M",
+      "--diff-filter=R",
+      "--relative",
+      "--no-ext-diff",
+      commit,
+      "--",
+    ]);
+    if (error !== undefined) {
+      return { ok: false, message: error.message };
+    }
+    if (status !== 0) {
+      return { ok: false, message: whyNot(stderr) };
+    }
+    return parseRenames(stdout);
   });

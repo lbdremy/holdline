@@ -60,13 +60,20 @@ const baseText = ({ ref, commit }: NonNullable<CheckAnswer["base"]>): string =>
   `${ref} (${commit.slice(0, 7)})`;
 
 /** How an entry grew, as its row says it: its counts, `new` for a new entry, or the reason `debt`
- *  turned into an exception. */
-function growthText({ growth, base, count }: NonNullable<CheckAnswer["grown"]>[number]): string {
-  if (growth === "debt-relabelled") {
-    return "debt → exception";
-  }
+ *  turned into an exception; then the old path of a file git renamed. */
+function growthText({
+  growth,
+  base,
+  count,
+  renamedFrom,
+}: NonNullable<CheckAnswer["grown"]>[number]): string {
   const counts = `${String(base)} → ${String(count)}`;
-  return growth === "new-entry" ? `${counts}, new` : counts;
+  const how = {
+    "debt-relabelled": "debt → exception",
+    "new-entry": `${counts}, new`,
+    "higher-count": counts,
+  }[growth];
+  return renamedFrom === undefined ? how : `${how}, renamed from ${renamedFrom}`;
 }
 
 /** The lines of what grew since the base, under their heading when anything did. */
