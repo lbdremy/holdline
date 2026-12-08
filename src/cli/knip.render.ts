@@ -40,14 +40,34 @@ function prunedLines({ pruned }: KnipAnswer): readonly string[] {
   ];
 }
 
-/** The line of a check that passed, with the baseline's entries. */
-function passedLines({ command, ok, baseline }: KnipAnswer): readonly string[] {
+/** The base as a line names it: its ref and the first 7 characters of its commit. */
+const baseText = ({ ref, commit }: NonNullable<KnipAnswer["base"]>): string =>
+  `${ref} (${commit.slice(0, 7)})`;
+
+/** The line of a check that passed, with the baseline's entries and the base it compared with. */
+function passedLines({ command, ok, baseline, base }: KnipAnswer): readonly string[] {
   if (command !== "check" || !ok || baseline === undefined) {
     return [];
   }
   const { entries, debt } = baseline;
+  const since = base === undefined ? "" : `, nothing grown since ${baseText(base)}`;
   return [
-    `✓ knip: nothing past the baseline (${counted(entries, "entry", "entries")}, ${String(debt)} debt)`,
+    `✓ knip: nothing past the baseline (${counted(entries, "entry", "entries")}, ${String(debt)} debt)${since}`,
+  ];
+}
+
+/** The lines of what grew since the base, under their heading when anything did. */
+function grownLines({ grown, base }: KnipAnswer): readonly string[] {
+  if (grown === undefined || grown.length === 0 || base === undefined) {
+    return [];
+  }
+  const rows = grown.map((item) => [
+    ...placeOf(item),
+    item.growth === "new-entry" ? "new" : "debt → exception",
+  ]);
+  return [
+    `✗ grown since ${baseText(base)} — only the maintainer raises the baseline`,
+    ...rows.map(columns(rows)),
   ];
 }
 
@@ -85,6 +105,7 @@ export function renderKnipAnswer(answer: KnipAnswer): string {
     ...writtenLines(answer),
     ...prunedLines(answer),
     ...failureLines(answer),
+    ...grownLines(answer),
   ].join("\n");
 }
 

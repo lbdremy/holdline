@@ -58,11 +58,9 @@ const BOTH = ["--report", "default.json", "--report", "production.json"];
 
 describe("holdline knip check passes", () => {
   test("when the baseline holds exactly the two reports' findings, its bytes unchanged", () => {
-    expect(check(BOTH, "{oops")).toStrictEqual({
-      code: 0,
-      stdout: "✓ knip: nothing past the baseline (3 entries, 3 debt)\n",
-      stderr: "",
-    });
+    const ran = check(BOTH, "{oops");
+    expect([ran.code, ran.stderr]).toStrictEqual([0, ""]);
+    expect(ran.stdout).toContain("(3 entries, 3 debt), nothing grown since HEAD (");
     expect(repository.read(BASELINE)).toBe(THREE);
   });
 
@@ -73,8 +71,10 @@ describe("holdline knip check passes", () => {
     const piped = check([], DEFAULT);
     const given = check(["--report", "default.json"], "{oops");
     expect(piped.code).toBe(0);
-    expect(given).toStrictEqual(piped);
-    expect(piped.stdout).toBe("✓ knip: nothing past the baseline (2 entries, 2 debt)\n");
+    // Each `check` commits, so the two runs name two commits.
+    expect(given.stdout.replace(/\(\w{7}\)/u, "")).toBe(piped.stdout.replace(/\(\w{7}\)/u, ""));
+    expect(given.stderr).toBe(piped.stderr);
+    expect(piped.stdout).toContain("(2 entries, 2 debt), nothing grown since HEAD (");
   });
 });
 

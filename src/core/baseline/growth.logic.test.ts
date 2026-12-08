@@ -2,7 +2,7 @@
 // the property that every lowering is free.
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { growthSince } from "./index.js";
+import { growthSince, uncountedGrowthSince } from "./index.js";
 
 /** The growth kinds and the projection `growthSince` is typed with. */
 type Growth = ReturnType<typeof growthSince>[number]["growth"];
@@ -97,25 +97,39 @@ describe("growthSince", () => {
       ["b", "new-entry", 0],
     ]);
   });
+});
 
-  test("reads the count of a tool without one as 1", () => {
-    const countless: Projection<{ key: string; reason: string }> = {
-      key: ({ key }) => key,
-      reason: ({ reason }) => reason,
-      count: () => 1,
-    };
-    const grown = growthSince(
-      [{ key: "a", reason: "debt" }],
-      [
-        { key: "a", reason: "why" },
-        { key: "b", reason: "debt" },
-      ],
-      countless,
-    );
-    expect(grown.map(({ entry, growth, base }) => [entry.key, growth, base])).toStrictEqual([
-      ["a", "debt-relabelled", 1],
-      ["b", "new-entry", 0],
+describe("uncountedGrowthSince", () => {
+  interface Item {
+    readonly key: string;
+    readonly reason: string;
+  }
+  const item = (key: string, reason: string): Item => ({ key, reason });
+  const growthOfItems = (
+    base: readonly Item[],
+    now: readonly Item[],
+  ): readonly [string, string][] =>
+    uncountedGrowthSince(base, now, {
+      key: (entry) => entry.key,
+      reason: (entry) => entry.reason,
+    }).map(({ entry, growth }) => [entry.key, growth]);
+
+  test("lists a new key and relabelled debt, in the order of the working copy", () => {
+    expect(
+      growthOfItems(
+        [item("a", "debt"), item("c", "kept")],
+        [item("b", "debt"), item("a", "why"), item("c", "reworded")],
+      ),
+    ).toStrictEqual([
+      ["b", "new-entry"],
+      ["a", "debt-relabelled"],
     ]);
+  });
+
+  test("does not list a lowering", () => {
+    expect(
+      growthOfItems([item("a", "kept"), item("b", "debt")], [item("a", "debt")]),
+    ).toStrictEqual([]);
   });
 });
 

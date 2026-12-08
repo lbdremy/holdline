@@ -67,7 +67,8 @@ function checked(reports: readonly KnipReport[], baseline: string): Decision["an
       reportFile: (file) => Effect.succeed({ kind: "text", text: files.get(file) ?? "" } as const),
       baselineText: () => Effect.succeed(baseline),
       base: "main",
-      baselineAtBase: () => Effect.succeed({ kind: "missing", commit: "0".repeat(40) } as const),
+      baselineAtBase: () =>
+        Effect.succeed({ kind: "text", commit: "0".repeat(40), text: baseline } as const),
     }),
   ).answer;
 }

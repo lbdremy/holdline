@@ -52,6 +52,17 @@ const KnipAnswerShape = Schema.Struct({
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
   /** The base a `check` compared with: the ref the call named and the full commit it resolved to. */
   base: Schema.optionalKey(Schema.Struct({ ref: Schema.String, commit: Schema.String })),
+  /** What grew since the base, one item per way an entry grew: a `check` that resolved its base sets
+   *  it, empty when nothing grew. An entry holds no count, so it grows by being new or by `debt`
+   *  relabelled as an exception. */
+  grown: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        ...Named.fields,
+        growth: Schema.Literals(["new-entry", "debt-relabelled"]),
+      }),
+    ),
+  ),
   /** The baseline the run wrote: its file, its entries and how many of them carry `debt`. */
   written: Schema.optionalKey(Schema.Struct({ file: Schema.String, entries: Count, debt: Count })),
   /** What `prune` did: the base the baseline was read from, and the stale entries it dropped, with

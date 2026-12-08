@@ -156,6 +156,29 @@
       "required": ["ref", "commit"],
       "additionalProperties": false
     },
+    "grown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "growth": {
+            "type": "string",
+            "enum": ["new-entry", "debt-relabelled"]
+          }
+        },
+        "required": ["file", "type", "name", "growth"],
+        "additionalProperties": false
+      }
+    },
     "written": {
       "type": "object",
       "properties": {
