@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.phax.run/schemas/plan-approval-record/0.40.0.json",
+  "artifact": "docs/plans/2612081403-shrink-against-base-plan.md",
+  "planFingerprint": "4660a099fc9eae10038f6028de1d0e82094888b57a579693d022248c7f34b8d5",
+  "approvedAt": "2026-12-08T15:11:35.488Z",
+  "baseline": "a6857697883d7386d5016faf14e8e9f3d2af863e",
+  "code": null,
+  "sourceSpec": {
+    "path": "docs/specs/2612080937-shrink-against-base.md",
+    "fingerprint": "f6368609762ec5ff09626a6d5c6fb52aa780f9df5e49890d7e566ee5f9129b7b"
+  },
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}

@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612080937-shrink-against-base.md
 completes-spec: true
+approved:
+  date: 2026-12-08
+  baseline: a685769
 ---
 # Shrink against the base
 
