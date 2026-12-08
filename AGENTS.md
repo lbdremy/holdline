@@ -16,23 +16,30 @@ This repo uses **pnpm** (the `packageManager` field of `package.json`) and the t
 `npm`/`yarn` or commit a `package-lock.json`. Use the package scripts, not raw tool invocations.
 
 - `pnpm check:full`: every check below, in order. Run it before considering work done.
-- `pnpm typecheck`: TypeScript 7 at its strictest, over the code, the tests and the tools' configuration
-  (`tsconfig.test.json`).
+- `pnpm typecheck`: TypeScript 7, over the code, the tests and the tools' configuration (`tsconfig.test.json`).
 - `pnpm test`: vitest.
-- `pnpm lint`: **Oxlint** (not ESLint), type-aware, every category but `nursery`, as errors.
+- `pnpm tsconfig:check`: the compiler options of `tsconfig.json` and `tsconfig.test.json` held to the strictest set
+  by `holdline tsconfig check`, against `tsconfig-baseline.json`. `pnpm tsconfig:prune` lowers the baseline after an
+  option is turned on.
+- `pnpm lint`: **Oxlint** (not ESLint), type-aware, every category but `nursery`, as errors, judged by
+  `holdline oxlint check` against `oxlint-baseline.json`. `pnpm lint:prune` lowers the baseline after a fix.
 - `pnpm format` / `format:check`: **oxfmt** (not Prettier).
-- `pnpm knip`: dead code and unused dependencies, in default and `--production --strict` mode.
+- `pnpm knip`: dead code and unused dependencies, in default and `--production --strict` mode, judged by
+  `holdline knip check` against `knip-baseline.json`. `pnpm knip:prune` lowers the baseline after a fix.
 - `pnpm audit:security`: dependencies, secrets, code and release surface (`scripts/security/`).
 
 ## The guardrails are the maintainer's
 
-Every check starts at its strictest and holdline carries no debt: no finding is accepted.
+Every check starts at its strictest, and holdline holds itself: its gates go through its own commands, against the
+baselines at the root. No lint or dead-code finding is accepted; the only debt is the three compiler options
+`tsconfig-baseline.json` lists, each paid off by a later change.
 
 - A failing check is fixed in the code. The files that hold the checks are protected paths of `phax.json` (the
   tools' configurations, the tsconfigs, `vitest.config.ts`, `guardrails.test.ts`, `mise.*`, the security scripts,
   the boundaries, `.github/`); loosening one is the maintainer's decision, never a phase's.
-- No comment that silences a checker: no `oxlint-disable`, no `@ts-expect-error` or `@ts-ignore`. Once holdline
-  holds itself, its own baselines list the accepted exceptions, and they start empty.
+- No comment that silences a checker: no `oxlint-disable`, no `@ts-expect-error` or `@ts-ignore`. An accepted
+  exception is an entry of a baseline, with its reason, which only the maintainer adds; `*-baseline.json` are
+  protected paths, and a phax run only prunes them.
 - No way out of the type checker: no `as`, no `!`, no `any`. Decode what comes from outside instead.
 
 ## Architecture

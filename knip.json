@@ -2,7 +2,7 @@
   // Knip starts from what holdline runs. The tests are entries through vitest.config.ts, which
   // knip reads; the entries below are suffixed `!`, and src/ is a project suffixed `!`, so that
   // `knip --production` reads them. The `holdline/schemas` door joins when its code lands. Knip
-  // runs in both modes; until holdline holds itself, any finding fails.
+  // runs in both modes, through `holdline knip check` against knip-baseline.json.
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   // The command library's two doors, whose exports a copy keeps whole (spec command-contracts,
   // q-copy); the command line's entry is package.json's bin, which knip maps to its source. The

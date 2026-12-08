@@ -1,0 +1,37 @@
+{
+  "$schema": "https://unpkg.com/holdline@0.1.0/json/tsconfig-baseline.schema.json",
+  "$comment": "Written by holdline: the compiler options this repository keeps looser than the strictest, each with its reason. Turn an option on and run `holdline tsconfig prune` to remove its entry; only the maintainer adds one, by hand, with its reason.",
+  "configs": ["tsconfig.json", "tsconfig.test.json"],
+  "entries": [
+    {
+      "config": "tsconfig.json",
+      "option": "erasableSyntaxOnly",
+      "reason": "debt"
+    },
+    {
+      "config": "tsconfig.json",
+      "option": "isolatedDeclarations",
+      "reason": "debt"
+    },
+    {
+      "config": "tsconfig.json",
+      "option": "skipLibCheck",
+      "reason": "debt"
+    },
+    {
+      "config": "tsconfig.test.json",
+      "option": "erasableSyntaxOnly",
+      "reason": "debt"
+    },
+    {
+      "config": "tsconfig.test.json",
+      "option": "isolatedDeclarations",
+      "reason": "debt"
+    },
+    {
+      "config": "tsconfig.test.json",
+      "option": "skipLibCheck",
+      "reason": "debt"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json",
+  "$comment": "Written by holdline: the Oxlint findings and disable directives this repository accepts, each with its reason. Fix the code and run `holdline oxlint prune` to remove an entry; only the maintainer adds one, by hand, with its reason.",
+  "entries": []
+}
