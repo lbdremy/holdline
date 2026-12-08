@@ -20,6 +20,7 @@ const reportOf = (
     findings: findings.map(([file, type, name]) => ({ file, type, name })),
     hints: hints.map(([type, identifier]) => ({ type, identifier })),
     hintsGiven: true,
+    configLoadErrors: false,
   }),
 });
 
@@ -63,6 +64,7 @@ describe("init refuses, in order, asking nothing after a refusal", () => {
         findings: [],
         hints: [],
         hintsGiven: false,
+        configLoadErrors: false,
       }),
     };
     expect(run(unseen, true)).toMatchObject({

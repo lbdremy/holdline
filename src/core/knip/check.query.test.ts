@@ -18,6 +18,7 @@ const report = (
     findings: findings.map(([file, type, name]) => ({ file, type, name })),
     hints: hints.map(([type, identifier]) => ({ type, identifier })),
     hintsGiven: true,
+    configLoadErrors: false,
   });
 
 const baseline = (entries: readonly (readonly [string, string, string, string])[]): string =>

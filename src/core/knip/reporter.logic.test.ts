@@ -38,6 +38,7 @@ function inputWith(fields: Readonly<Record<string, unknown>>): Readonly<Record<s
     issues: NO_ISSUES,
     configurationHints: [],
     isDisableConfigHints: false,
+    hasConfigLoadErrors: false,
     write,
     ...fields,
   };
@@ -102,6 +103,7 @@ describe("the recorded input of Knip 6.53.0, on the fixture", () => {
       ],
       hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
       hintsGiven: true,
+      configLoadErrors: false,
     });
   });
 
@@ -139,6 +141,7 @@ describe("the findings", () => {
       findings: [{ file: "package.json", type: "subpaths", name: "./x" }],
       hints: [],
       hintsGiven: true,
+      configLoadErrors: false,
     });
   });
 
@@ -150,6 +153,7 @@ describe("the findings", () => {
       findings: [{ file: "src/dup.ts", type: "duplicates", name: "a|b" }],
       hints: [],
       hintsGiven: true,
+      configLoadErrors: false,
     });
   });
 
@@ -181,10 +185,12 @@ describe("the hints", () => {
     expect(bodyOf(inputWith({ configurationHints, isDisableConfigHints: true }))).toMatchObject({
       hints: [],
       hintsGiven: false,
+      configLoadErrors: false,
     });
     expect(bodyOf(inputWith({ configurationHints }))).toMatchObject({
       hints: configurationHints,
       hintsGiven: true,
+      configLoadErrors: false,
     });
   });
 
@@ -200,6 +206,15 @@ describe("the hints", () => {
         { type: "ignore", identifier: String.raw`^src\/gen\/` },
       ],
     });
+  });
+});
+
+describe("a configuration that failed to load", () => {
+  test("is recorded when Knip says one did, and not otherwise", () => {
+    expect(bodyOf(inputWith({ hasConfigLoadErrors: true }))).toMatchObject({
+      configLoadErrors: true,
+    });
+    expect(bodyOf(inputWith({}))).toMatchObject({ configLoadErrors: false });
   });
 });
 
@@ -224,6 +239,11 @@ describe("an input whose field moved", () => {
       Schema.Record(Schema.String, Schema.Unknown),
     )(recorded["issues"]);
     expect(messageOf({ ...recorded, issues, write })).toContain("issues.exports");
+  });
+
+  test("without hasConfigLoadErrors, names it", () => {
+    const { hasConfigLoadErrors: _dropped, ...input } = inputWith({});
+    expect(messageOf(input)).toContain("cannot read hasConfigLoadErrors from what Knip gave it");
   });
 
   test("without write, names it", () => {

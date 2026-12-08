@@ -66,6 +66,22 @@ export const KNIP_MODES_FIXTURE: Readonly<Record<string, string>> = {
   "src/core/parse.ts": "export const parseLegacy = 1;\n",
 };
 
+/** A project whose Vitest configuration throws when Knip loads it: Knip 6.53.0 then records a
+ *  configuration load error (`hasConfigLoadErrors`), still runs the reporters, and exits 2 even
+ *  with `--no-exit-code`. */
+export const KNIP_CONFIG_ERROR_FIXTURE: Readonly<Record<string, string>> = {
+  "package.json": `${JSON.stringify({
+    name: "knip-config-error-fixture",
+    version: "1.0.0",
+    private: true,
+    type: "module",
+    devDependencies: { vitest: "1.0.0" },
+  })}\n`,
+  "knip.json": `${JSON.stringify({ entry: ["src/index.ts"], project: ["src/**/*.ts"] })}\n`,
+  "vitest.config.ts": 'throw new Error("broken config");\n',
+  "src/index.ts": "export const main = 1;\n",
+};
+
 /** A reporter Knip loads by path (`--reporter ./recorder.mjs`): it writes what Knip hands it as
  *  JSON, the project's folder replaced by `<cwd>`, so no machine's path is recorded. JSON leaves
  *  out the `write` function. */

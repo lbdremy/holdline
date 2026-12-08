@@ -17,6 +17,7 @@ const report = (findings: readonly string[], hints: readonly string[] = []): str
     findings: findings.map((name) => ({ file: "src/b.ts", type: "exports", name })),
     hints: hints.map((identifier) => ({ type: "entry-empty", identifier })),
     hintsGiven: true,
+    configLoadErrors: false,
   });
 
 /** The reads of a call naming `reports`, stdin holding `stdin` and the files `files`. */
@@ -85,6 +86,7 @@ describe("readReports", () => {
         })),
         hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
         hintsGiven: true,
+        configLoadErrors: false,
       },
     });
   });
@@ -97,6 +99,7 @@ describe("readReports", () => {
         findings: [{ file: "src/b.ts", type: "exports", name }],
         hints: [],
         hintsGiven: false,
+        configLoadErrors: false,
       }),
     });
     const files = { "a.json": unseen("onlyA"), "b.json": unseen("onlyB") };
@@ -111,7 +114,10 @@ describe("readReports", () => {
       },
     });
     const withDefault = run(["a.json", "-"], { files });
-    expect(withDefault.read).toMatchObject({ ok: true, report: { hintsGiven: true } });
+    expect(withDefault.read).toMatchObject({
+      ok: true,
+      report: { hintsGiven: true, configLoadErrors: false },
+    });
   });
 
   test("refuses the first report it cannot read, naming it, and reads nothing after it", () => {

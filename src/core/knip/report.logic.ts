@@ -1,9 +1,10 @@
 // One Knip report as a command reads it, from stdin or from a file `--report` names: the
 // `knip-report` holdline's reporter wrote, or refused. Nothing a pipe or a file can carry is read as
 // zero findings: a terminal, a missing or unreadable file, an empty text, text that is not JSON,
-// JSON that is not holdline's report (Knip's own JSON reporter named as such), and a report a newer
-// holdline wrote or whose field moved are each refused with their own reason, naming where the
-// report came from and the reporter invocation that writes one.
+// JSON that is not holdline's report (Knip's own JSON reporter named as such), a report a newer
+// holdline wrote or whose field moved, and the report of a run that could not load a configuration
+// file are each refused with their own reason, naming where the report came from and the reporter
+// invocation that writes one.
 import { holdline } from "../../contracts/holdline.js";
 import type { KnipReport } from "../../contracts/knipReport.js";
 import { pipeInto, REPORTER } from "./answer.logic.js";
@@ -100,6 +101,12 @@ function readText(
     return refuse(
       "report-invalid",
       `${named} cannot be read as a knip-report (${kind}): ${message} holdline reads the report its own reporter writes: ${remedy}`,
+    );
+  }
+  if (read.value.configLoadErrors) {
+    return refuse(
+      "config-load-errors",
+      `${named} is the report of a Knip run that could not load a configuration file, so its findings miss what that file adds (Knip exits 2 then, even with \`--no-exit-code\`): fix the file Knip names on stderr, then ${remedy}`,
     );
   }
   return { ok: true, report: read.value };

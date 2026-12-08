@@ -18,6 +18,7 @@ const REPORTER = "knip --no-exit-code --reporter holdline/knip-reporter";
 const DEFAULT = reportText(["src/b.ts exports unusedB", "package.json devDependencies vitest"]);
 const PRODUCTION = reportText(["src/b.ts exports unusedB", "src/c.ts exports onlyTested"], {
   hintsGiven: false,
+  configLoadErrors: false,
 });
 
 /** The baseline holding `places`, each `file type name`, in that order, each with the reason
@@ -146,6 +147,17 @@ describe("holdline knip init refuses", () => {
       stdout: "",
       stderr: `✗ stdin is a terminal, not a pipe: pipe \`${REPORTER}\` into \`holdline knip init\`\n`,
     });
+    expect(written()).toBe(false);
+  });
+
+  test("the report of a run whose configuration failed to load, with 2, writing nothing", () => {
+    const broken = reportText(["src/b.ts exports unusedB"], { configLoadErrors: true });
+    const ran = init(["--report", "default.json", "--report", "-"], broken);
+    expect(ran.code).toBe(2);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toContain(
+      "✗ stdin is the report of a Knip run that could not load a configuration file",
+    );
     expect(written()).toBe(false);
   });
 

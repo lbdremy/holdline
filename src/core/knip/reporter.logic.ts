@@ -4,7 +4,8 @@
 //
 // Ported from phax's scripts/knip-reporter.ts at a5bbcf4: only the issue types the run reports,
 // only the issues rated `error`, and the configuration hints only when the run gives them, which
-// the report records (`hintsGiven`: Knip's `--production` run never gives them). A
+// the report records (`hintsGiven`: Knip's `--production` run never gives them), and whether a
+// configuration file failed to load (`configLoadErrors`). A
 // finding is named by the keys Knip files it under, its file and its name (an enum's member as
 // `Color.Teal`), never by its line.
 import { Result, Schema, SchemaIssue } from "effect";
@@ -55,6 +56,7 @@ interface Read {
   readonly issues: KnipIssues;
   readonly hints: readonly Hint[];
   readonly hintsGiven: boolean;
+  readonly configLoadErrors: boolean;
 }
 
 /** The `knip-report` body of what Knip handed the reporter. */
@@ -71,6 +73,7 @@ function reportOf(read: Read): KnipReport {
     ]),
     hints: uniqueOrdered(read.hints, ({ type, identifier }) => [type, identifier]),
     hintsGiven: read.hintsGiven,
+    configLoadErrors: read.configLoadErrors,
   };
 }
 
@@ -109,7 +112,8 @@ export function readReporterInput(options: unknown): ReporterRead {
     );
     return { ok: false, message };
   }
-  const { report, issues, configurationHints, isDisableConfigHints } = decoded.success;
+  const { report, issues, configurationHints, isDisableConfigHints, hasConfigLoadErrors } =
+    decoded.success;
   // A regular expression's identifier is its source; no hint when the run gives none.
   const hints = isDisableConfigHints
     ? []
@@ -119,6 +123,12 @@ export function readReporterInput(options: unknown): ReporterRead {
       }));
   return {
     ok: true,
-    report: reportOf({ report, issues, hints, hintsGiven: !isDisableConfigHints }),
+    report: reportOf({
+      report,
+      issues,
+      hints,
+      hintsGiven: !isDisableConfigHints,
+      configLoadErrors: hasConfigLoadErrors,
+    }),
   };
 }
