@@ -61,12 +61,27 @@ Commit the file: `prune` starts from the committed one.
 mkdir -p reports && rm -f reports/knip-default.json &&
   knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
   knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
-  holdline knip check --report reports/knip-default.json --report -
+  holdline knip check --report reports/knip-default.json --report - --base origin/main
 ```
 
 ```
-✓ knip: nothing past the baseline (42 entries, 30 debt)
+✓ knip: nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)
 ```
+
+`--base <ref>` is required (exit 64 without it). `check` also compares the baseline file with the one committed at
+the base, and fails when it grew since: an entry the base does not have, or `debt` relabelled as an exception. The
+base's commit must be in the clone (`fetch-depth: 0` in CI); see [Holding a baseline against the base](against-the-base.md).
+
+```
+✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline
+  src/cli/run.ts     exports  runLegacy         new
+  src/core/parse.ts  exports  parseLegacy       debt → exception
+  src/core/load.ts   files    src/core/load.ts  debt → exception, renamed from src/core/read.ts
+```
+
+- **Grown**: remove the entry. Only the maintainer raises the baseline, by landing the change on the base branch.
+- A file git sees renamed (`git mv`, staged or committed) keeps its entries; a `files` entry's name follows the file.
+  A plain `mv` is not followed, and its entries fail as new until the move is staged.
 
 When something fails, one run lists every failure:
 
@@ -97,7 +112,7 @@ What to do:
 mkdir -p reports && rm -f reports/knip-default.json &&
   knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
   knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
-  holdline knip prune --report reports/knip-default.json --report -
+  holdline knip prune --report reports/knip-default.json --report - --base HEAD
 ```
 
 ```
@@ -109,13 +124,14 @@ mkdir -p reports && rm -f reports/knip-default.json &&
 longer finds, keeps every reason, adds nothing, and overwrites `knip-baseline.json`. So an entry added by hand and not
 committed is erased: commit it first.
 
-`--base <ref>` starts from another commit's baseline:
+`--base <ref>` is required: `HEAD` starts from the baseline committed at `HEAD`, and another commit's baseline is
+read the same way:
 
 ```sh
 mkdir -p reports && rm -f reports/knip-default.json &&
   knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
   knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
-  holdline knip prune --base origin/main --report reports/knip-default.json --report -
+  holdline knip prune --report reports/knip-default.json --report - --base origin/main
 ```
 
 The baseline committed at `HEAD` still caps the result: an entry `HEAD` no longer has stays dropped, and an entry the
@@ -183,7 +199,9 @@ holdline exits 2 when:
 - `init` or `prune` meets a configuration hint;
 - the baseline is missing, unreadable, or has two entries for one file, type and name;
 - a baseline entry has a type no report covers;
-- `init` finds a baseline already there, or `prune` finds none at its base.
+- `init` finds a baseline already there, or `prune` finds none at its base;
+- `--base` names no commit (`base-unresolved`), or the baseline committed there cannot be read;
+- git cannot list the renames since the base.
 
 ## `--json`
 
@@ -204,7 +222,15 @@ code:
 }
 ```
 
-A refused run has `refused: { reason, message }`. `prune` adds `pruned`, `init` adds `written`. See
+`check` also names `base: { ref, commit }`, the commit `--base` names, and lists in `grown` every entry that grew
+since it, each with `growth` (`new-entry` or `debt-relabelled`), and `renamedFrom` when the file was renamed:
+
+```json
+"grown": [{ "file": "src/core/load.ts", "type": "files", "name": "src/core/load.ts", "growth": "debt-relabelled", "renamedFrom": "src/core/read.ts" }]
+```
+
+A refused run has no `base`, and `refused: { reason, message }`; a ref that names no commit is refused with
+`base-unresolved`. `prune` adds `pruned`, `init` adds `written`. See
 [formats](formats.md).
 
 ## In a phax run
@@ -230,7 +256,7 @@ step phax lets rewrite the baseline, and `check` runs in the gate:
             {
               "pipe": [
                 "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
-                "pnpm exec holdline knip prune --report reports/knip-default.json --report -"
+                "pnpm holdline knip prune --report reports/knip-default.json --report - --base HEAD"
               ],
               "exit": "first-failure"
             },
@@ -245,7 +271,7 @@ step phax lets rewrite the baseline, and `check` runs in the gate:
           "command": {
             "pipe": [
               "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
-              "pnpm exec holdline knip check --report reports/knip-default.json --report -"
+              "pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main"
             ],
             "exit": "first-failure"
           },
@@ -263,6 +289,10 @@ step phax lets rewrite the baseline, and `check` runs in the gate:
   the agent's own edits to the file are not read.
 - holdline and Knip run from `node_modules`, which no `runsFrom` can name, as every gate command already does. Name
   the configuration that decides what Knip reports (`knip.json`).
+- `prune` starts from `HEAD` (`--base HEAD`) and `check` compares with `origin/main` (`--base origin/main`), so the
+  clone must hold `origin/main`: `fetch-depth: 0` in CI, and a `git fetch origin` in the main checkout that phax's
+  worktrees share. If the gate step exits 2 with `base-unresolved`, fetch, then `phax resume`.
+- `*-baseline.json` stays a protected path: only the maintainer raises a baseline.
 - Check the wiring with `phax validate`.
 
 ## Knip versions
@@ -276,11 +306,12 @@ empty input (exit 2).
 - It does not run Knip or choose its flags.
 - It does not guard Knip's configuration (only the hints Knip itself gives). Rules turned off or `ignore` patterns
   make findings vanish, and `prune` then drops their entries. Guard the configuration itself.
-- `check` compares the baseline file with the code. It does not compare the file with the git base, so review the
-  changes to `knip-baseline.json`.
+- It does not raise a baseline: `check --base` fails on growth, and only the maintainer, by landing the change on the
+  base branch, accepts a new entry.
 
 ## See also
 
+- [Holding a baseline against the base](against-the-base.md): `--base`, growth, renames, CI and phax wiring.
 - [Formats](formats.md): `knip-baseline`, `knip-answer`, `knip-report` and their JSON Schemas.
 - [Command reference](cli/reference.md): every command and option.
 - [Oxlint](oxlint.md) and [TypeScript](tsconfig.md): the same pattern for the other tools.

@@ -40,12 +40,16 @@ and the next run without `--quiet` fails on all of them.
 ## Check in CI, and before each commit
 
 ```sh
-{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check --base origin/main
 ```
 
 ```
-✓ oxlint: nothing past the baseline (42 entries, 30 debt)
+✓ oxlint: nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)
 ```
+
+`--base <ref>` is required: without it `check` exits 64. `check` also compares the baseline file with the one committed
+at the base, and fails when it grew since. The commit must be in the clone (`fetch-depth: 0` in CI). See
+[Holding a baseline against the base](against-the-base.md).
 
 Why `|| true`: Oxlint exits 1 when it finds errors, including those your baseline accepts. Under `pipefail` (GitHub
 Actions' `shell: bash`), that alone would fail the pipeline. holdline judges instead. If Oxlint crashes, it prints no
@@ -63,10 +67,19 @@ When something fails, one run lists every failure:
   src/core/io.ts     no-await-in-loop            diagnostic
 ✗ a directive that names no rule
   src/adapters/git.ts:14  oxlint-disable-next-line
+✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline
+  src/cli/run.ts     no-console                  line        0 → 1, new
+  src/core/parse.ts  typescript/no-explicit-any  diagnostic  2 → 3
+  src/legacy/old.ts  unicorn/no-process-exit     line        debt → exception
+  src/core/load.ts   no-await-in-loop            diagnostic  2 → 3, renamed from src/core/read.ts
 ```
 
-The two numbers are the entry's count and the count found. What to do:
+The two numbers are the entry's count and the count found; under grown, the base's count and the baseline's. What to
+do:
 
+- **Grown**: a new entry, a higher count, or `debt` relabelled as an exception, since the base. Remove it. Only the
+  maintainer raises the baseline, by landing the change on the base branch. A file git sees renamed (`git mv`, staged
+  or committed) keeps its entries; a plain `mv` is not followed, and its entries fail as new until the move is staged.
 - **Past the baseline**: fix the code. Only the maintainer accepts a new exception.
 - **Above what the code has**: you fixed something. Run `prune`.
 - **Without a reason**: an entry's `reason` is empty. Write one.
@@ -77,7 +90,7 @@ The two numbers are the entry's count and the count found. What to do:
 ## Prune after fixing code
 
 ```sh
-{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune --base HEAD
 ```
 
 ```
@@ -90,7 +103,8 @@ The two numbers are the entry's count and the count found. What to do:
 the code has, drops the entries that reach 0, keeps every reason, adds or raises nothing, and overwrites
 `oxlint-baseline.json`. So an entry added or edited by hand and not committed is erased: commit it first.
 
-`--base <ref>` starts from another commit's baseline:
+`--base <ref>` is required: `HEAD` starts from the baseline committed at `HEAD`, and another commit's baseline is
+read the same way:
 
 ```sh
 { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune --base origin/main
@@ -149,8 +163,10 @@ holdline exits 2 when:
   type;
 - the report covers another number of files than holdline lists, or git cannot list them;
 - `init` finds a baseline already there;
-- `check` finds none, or `prune` finds none committed at the base or at `HEAD`, or the base names no commit;
-- the baseline cannot be read, comes from a newer holdline, or has two entries for one file, rule and kind.
+- `check` finds none, or `prune` finds none committed at the base or at `HEAD`, or the base names no commit
+  (`base-unresolved`);
+- git cannot list the renames since the base;
+- the baseline, or the one committed at the base, cannot be read, comes from a newer holdline, or has two entries for one file, rule and kind.
 
 ## `--json`
 
@@ -171,7 +187,15 @@ code:
 }
 ```
 
-A refused run has `refused: { reason, message }`. `prune` adds `pruned`, `init` adds `written`, and `prune` leaves the
+`check` also names `base: { ref, commit }`, the commit `--base` names, and lists in `grown` every entry that grew
+since it, each with `growth` (`new-entry`, `higher-count` or `debt-relabelled`), the base's `base` count, the
+baseline's `count`, and `renamedFrom` when the file was renamed:
+
+```json
+"grown": [{ "file": "src/core/load.ts", "rule": "no-await-in-loop", "kind": "diagnostic", "growth": "higher-count", "base": 2, "count": 3, "renamedFrom": "src/core/read.ts" }]
+```
+
+A refused run has no `base`, and has `refused: { reason, message }`. `prune` adds `pruned`, `init` adds `written`, and `prune` leaves the
 four failure lists empty. In `pruned`, `found` is the count written: what the code has, capped by `HEAD`'s count. See
 [formats](formats.md).
 
@@ -216,7 +240,7 @@ baseline, and `check` runs in the gate:
             {
               "pipe": [
                 "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
-                "pnpm exec holdline oxlint prune"
+                "pnpm holdline oxlint prune --base HEAD"
               ],
               "exit": "last"
             },
@@ -231,7 +255,7 @@ baseline, and `check` runs in the gate:
           "command": {
             "pipe": [
               "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
-              "pnpm exec holdline oxlint check"
+              "pnpm holdline oxlint check --base origin/main"
             ],
             "exit": "last"
           },
@@ -246,6 +270,9 @@ baseline, and `check` runs in the gate:
 
 - While the before-gate steps run, `HEAD` is the phase's base, so `prune` starts from the baseline committed there and
   the agent's own edits to the file are not read.
+- `check` compares with `origin/main`, so the clone must hold it: `fetch-depth: 0` in CI, and a `git fetch origin` in
+  the main checkout that phax's worktrees share. If the gate step exits 2 with `base-unresolved`, fetch, then
+  `phax resume`. `*-baseline.json` stays a protected path.
 - The formatter after `prune` is your project's, if it formats JSON otherwise than holdline writes it; a protected
   writer owns the format of what it writes, so both commands are one step.
 - `runsFrom` names the tracked files the step runs from. holdline and Oxlint run from `node_modules`, which no
@@ -262,10 +289,11 @@ too as long as the fields holdline reads are unchanged. If one moves, holdline e
 - It does not run Oxlint or choose its flags.
 - It does not read which rules your configuration turns on (only `ignorePatterns`). A rule turned off makes its
   findings vanish, and `prune` then drops their entries. Guard the configuration itself.
-- `check` compares the baseline file with the code. It does not compare the file with the git base, so review the
-  changes to `oxlint-baseline.json`.
+- It does not raise a baseline: `check --base` fails on growth, and only the maintainer, by landing the change on the
+  base branch, accepts a new entry.
 
 ## See also
 
+- [Holding a baseline against the base](against-the-base.md): `--base`, growth, renames, CI and phax wiring.
 - [Formats](formats.md): `oxlint-baseline`, `check-answer`, `oxlint-report` and their JSON Schemas.
 - [Command reference](cli/reference.md): every command and option.

@@ -114,6 +114,27 @@ A file holdline writes may not carry a key its shape does not name.
 `parse["<format>"]` answers `unknown-format` when it is given a file of another format; its message names the format it
 expected and the `$schema` it found.
 
+## What `check --base` adds to the answers
+
+`holdline <tool> check --base <ref>` compares the baseline with the one committed at `<ref>`
+([against the base](against-the-base.md)). The three answers gain keys, changed in place at 0.1.0, before the first
+release; each is absent when it has no value, and every refused answer omits them:
+
+| Key            | In                                       | What it holds                                                                                 |
+| -------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `base`         | all three answers                        | `{ ref, commit }`: the ref given, and the full commit it names                                |
+| `grown`        | all three answers                        | Every entry that grew since the base, one item per way it grew                                |
+| `grownConfigs` | `tsconfig-answer`                        | The configurations the baseline lists and the base does not                                   |
+| `renamedFrom`  | the `grown` items of `check-answer` and `knip-answer` | The file's old path, when git saw it renamed since the base                       |
+
+- `check-answer`: each `grown` item is `{ file, rule, kind, growth, base, count }`, with `growth` one of `new-entry`,
+  `higher-count` or `debt-relabelled`, `base` the count at the base (0 for a new entry) and `count` the baseline's.
+- `knip-answer`: each item is `{ file, type, name, growth }`, with `growth` one of `new-entry` or `debt-relabelled`.
+- `tsconfig-answer`: each item is `{ config, option, growth }`, with `growth` one of `new-entry` or
+  `debt-relabelled`, and `grownConfigs` lists the configurations newly listed.
+
+An entry that grew in two ways is listed once per way. Growth makes `ok` false, with exit 1.
+
 ## The tools' reports
 
 holdline also reads the JSON reports of the tools it holds. It does not own them, so they are never stamped: no
