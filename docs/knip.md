@@ -95,6 +95,7 @@ When something fails, one run lists every failure:
   src/core/io.ts     exports  readAll
 ✗ a configuration hint — fix Knip's configuration
   entry-empty  src/nope.ts
+✓ nothing grown since origin/main (3f2a1c9)
 ```
 
 What to do:

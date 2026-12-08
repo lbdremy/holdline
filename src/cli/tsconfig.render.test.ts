@@ -169,6 +169,24 @@ describe("renderTsconfigAnswer, growth since the base", () => {
     );
   });
 
+  test("names the base on a last line when the check fails and nothing grew", () => {
+    const answer: TsconfigAnswer = {
+      ...PASSED,
+      ok: false,
+      base,
+      grownConfigs: [],
+      grown: [],
+      unreasoned: [{ option: "skipLibCheck" }],
+    };
+    expect(renderTsconfigAnswer(answer)).toBe(
+      [
+        "✗ without a reason",
+        "  tsconfig.json  skipLibCheck",
+        "✓ nothing grown since origin/main (0123456)",
+      ].join("\n"),
+    );
+  });
+
   test("lists the new configurations first, then the entries, under one heading", () => {
     const answer: TsconfigAnswer = {
       ...PASSED,

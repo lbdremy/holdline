@@ -8,6 +8,7 @@ import {
   entry,
   heldBytes,
   keysOf,
+  nothingGrownSinceHead,
   passedLine,
   projectWith,
   recordedResolved as recorded,
@@ -66,6 +67,7 @@ describe("holdline tsconfig check judges the configuration", () => {
         "  tsconfig.json  erasableSyntaxOnly    false  strictest: true",
         "  tsconfig.json  skipLibCheck          true   strictest: false",
         "  tsconfig.json  isolatedDeclarations  false  strictest: true (declarations are emitted)",
+        nothingGrownSinceHead(project),
         "",
       ].join("\n"),
       stderr: "",
@@ -78,8 +80,7 @@ describe("holdline tsconfig check judges the configuration", () => {
     const project = projectOf(weakened);
     expect(check(project, resolvedOf(weakened))).toMatchObject({
       code: 1,
-      stdout:
-        "✗ looser than the strictest for TypeScript 7.0.2\n  tsconfig.json  strictNullChecks  false  strictest: true\n",
+      stdout: `✗ looser than the strictest for TypeScript 7.0.2\n  tsconfig.json  strictNullChecks  false  strictest: true\n${nothingGrownSinceHead(project)}\n`,
     });
   });
 
@@ -101,6 +102,7 @@ describe("holdline tsconfig check judges the configuration", () => {
         "  tsconfig.json  erasableSyntaxOnly",
         "✗ without a reason",
         "  tsconfig.json  skipLibCheck",
+        nothingGrownSinceHead(project),
         "",
       ].join("\n"),
     );
@@ -141,8 +143,7 @@ describe("the running TypeScript", () => {
     const project = projectOf(WITHOUT_ERASABLE);
     expect(check(project, resolvedOf(WITHOUT_ERASABLE), ["--typescript", "9.0.0"])).toMatchObject({
       code: 1,
-      stdout:
-        "✗ looser than the strictest for TypeScript 9.0.0 (the set of TypeScript 7.0, the newest holdline ships)\n  tsconfig.json  erasableSyntaxOnly  false  strictest: true\n",
+      stdout: `✗ looser than the strictest for TypeScript 9.0.0 (the set of TypeScript 7.0, the newest holdline ships)\n  tsconfig.json  erasableSyntaxOnly  false  strictest: true\n${nothingGrownSinceHead(project)}\n`,
     });
   });
 

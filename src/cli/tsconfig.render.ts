@@ -3,7 +3,7 @@
 // stdout.
 import type { TsconfigAnswer } from "../contracts/tsconfigAnswer.js";
 import { counted } from "../core/baseline/index.js";
-import { columns } from "./lines.contract.js";
+import { baseText, columns, nothingGrownLines } from "./lines.contract.js";
 
 /** The option `isolatedDeclarations`, asked only because the configuration emits declarations. */
 const DECLARATIONS_ONLY = "isolatedDeclarations";
@@ -51,10 +51,6 @@ function failureLines(answer: TsconfigAnswer): readonly string[] {
     rows.length === 0 ? [] : [heading, rows.map((row) => line(row))].flat(),
   );
 }
-
-/** A base as a person reads it: its ref and the first 7 characters of its commit. */
-const baseText = ({ ref, commit }: NonNullable<TsconfigAnswer["base"]>): string =>
-  `${ref} (${commit.slice(0, 7)})`;
 
 /** The lines of what the whole file grew since the base, under their heading when anything did:
  *  the configurations newly listed first, then the entries. */
@@ -132,6 +128,10 @@ export function renderTsconfigAnswer(answer: TsconfigAnswer): string {
     ...prunedLines(answer),
     ...failureLines(answer),
     ...grownLines(answer),
+    ...nothingGrownLines({
+      ...answer,
+      grown: (answer.grownConfigs ?? []).length + (answer.grown ?? []).length,
+    }),
   ].join("\n");
 }
 

@@ -5,7 +5,7 @@
 // printed.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fixtureRepository } from "../../adapters/testing/fixtureRepository.js";
+import { fixtureRepository, hashOf } from "../../adapters/testing/fixtureRepository.js";
 import type { FixtureRepository } from "../../adapters/testing/fixtureRepository.js";
 import { holdline } from "../../contracts/holdline.js";
 import type { RecordedName } from "../../contracts/testing/tsconfigProjects.js";
@@ -115,6 +115,10 @@ export const passedLine = (version: string, size: string): RegExp =>
     String.raw`^✓ tsconfig\.json: at the strictest for TypeScript ${version.replaceAll(".", String.raw`\.`)} \(${size}\), nothing grown since HEAD \([0-9a-f]{7}\)\n$`,
     "u",
   );
+
+/** The last line of a failing `check --base HEAD` in `project` that grew nothing since HEAD. */
+export const nothingGrownSinceHead = (project: Pick<FixtureRepository, "dir">): string =>
+  `✓ nothing grown since HEAD (${hashOf(project.dir).slice(0, 7)})`;
 
 /** An entry of `tsconfig.json` for `option`, of reason `debt` unless given. */
 export const entry = (option: string, reason = "debt", config = "tsconfig.json"): Entry => ({

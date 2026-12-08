@@ -12,7 +12,13 @@ import { holdline } from "../contracts/holdline.js";
 import { tsconfigProjects } from "../contracts/testing/tsconfigProjects.js";
 import type { RecordedName } from "../contracts/testing/tsconfigProjects.js";
 import { defaultOf, parseVersion } from "../core/tsconfig/strictest.logic.js";
-import { baselineOf, passedLine, STRICTEST, tsconfigProject } from "./testing/tsconfigProject.js";
+import {
+  baselineOf,
+  nothingGrownSinceHead,
+  passedLine,
+  STRICTEST,
+  tsconfigProject,
+} from "./testing/tsconfigProject.js";
 
 const TSC = path.join(import.meta.dirname, "../../node_modules/.bin/tsc");
 const RECORDED = path.join(import.meta.dirname, "../contracts/testing/tsconfigResolved/7.0.2");
@@ -172,8 +178,7 @@ describe("a configuration weakened beneath the strictest one, piped from the ins
       expect(project.holdline(["check", "--project", "tsconfig.test.json"], beneath)).toStrictEqual(
         {
           code: 1,
-          stdout:
-            "✗ looser than the strictest for TypeScript 7.0.2\n  tsconfig.test.json  noUnusedLocals  false  strictest: true\n",
+          stdout: `✗ looser than the strictest for TypeScript 7.0.2\n  tsconfig.test.json  noUnusedLocals  false  strictest: true\n${nothingGrownSinceHead(project)}\n`,
           stderr: "",
         },
       );

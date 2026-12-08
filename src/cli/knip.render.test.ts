@@ -82,6 +82,21 @@ describe("renderKnipAnswer for check", () => {
     );
   });
 
+  test("names the base on a last line when the check fails and nothing grew", () => {
+    const answer = checked({
+      base,
+      grown: [],
+      past: [{ file: "src/new.ts", type: "exports", name: "a" }],
+    });
+    expect(renderKnipAnswer(answer)).toBe(
+      [
+        "✗ past the baseline",
+        "  src/new.ts  exports  a",
+        "✓ nothing grown since origin/main (0123456)",
+      ].join("\n"),
+    );
+  });
+
   test("ends the row of a renamed file with renamed from and its old path", () => {
     const answer = checked({
       base,

@@ -61,6 +61,10 @@ function check(input: string, args: readonly string[] = [], terminal = false): R
   return ran;
 }
 
+/** The last line of a failing `check` that grew nothing since HEAD, the base it names. */
+const sinceHead = (): string =>
+  `✓ nothing grown since HEAD (${git(repository.dir, ["rev-parse", "--short=7", "HEAD"]).trim()})`;
+
 describe("holdline oxlint check judges the project", () => {
   test("passes a baseline that matches, with 0", () => {
     project();
@@ -87,15 +91,16 @@ describe("holdline oxlint check judges the project", () => {
     expect(answerOf(ran.stdout).past).toStrictEqual([
       { file: "src/a.ts", rule: "no-console", kind: "line", baseline: 0, found: 1 },
     ]);
-    expect(check(CLEAN).stdout).toBe("✗ past the baseline\n  src/a.ts  no-console  line  0 → 1\n");
+    expect(check(CLEAN).stdout).toBe(
+      `✗ past the baseline\n  src/a.ts  no-console  line  0 → 1\n${sinceHead()}\n`,
+    );
   });
 
   test("names a stale entry, its counts and holdline oxlint prune", () => {
     project(SOURCE, baselineOf(entry("no-console", "line", { count: 2 })));
     expect(check(CLEAN)).toMatchObject({
       code: 1,
-      stdout:
-        "✗ above what the code has — run `holdline oxlint prune`\n  src/a.ts  no-console  line  2 → 1\n",
+      stdout: `✗ above what the code has — run \`holdline oxlint prune\`\n  src/a.ts  no-console  line  2 → 1\n${sinceHead()}\n`,
     });
   });
 
@@ -103,7 +108,7 @@ describe("holdline oxlint check judges the project", () => {
     project(`${"\n".repeat(13)}// oxlint-disable-next-line\nconsole.log(1);\n`, baselineOf());
     expect(check(CLEAN)).toMatchObject({
       code: 1,
-      stdout: "✗ a directive that names no rule\n  src/a.ts:14  oxlint-disable-next-line\n",
+      stdout: `✗ a directive that names no rule\n  src/a.ts:14  oxlint-disable-next-line\n${sinceHead()}\n`,
     });
   });
 
