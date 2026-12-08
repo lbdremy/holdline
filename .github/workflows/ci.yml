@@ -38,6 +38,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Compiler options
+        run: pnpm tsconfig:check
+
       - name: Test
         run: pnpm test
 

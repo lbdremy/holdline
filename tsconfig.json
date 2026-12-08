@@ -22,6 +22,8 @@
     "allowUnusedLabels": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "erasableSyntaxOnly": false,
+    "isolatedDeclarations": false,
     "forceConsistentCasingInFileNames": true,
     "outDir": "./dist",
     "rootDir": "./src",

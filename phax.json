@@ -57,10 +57,94 @@
   "gateProfiles": {
     "standard": {
       "protectedPaths": [],
-      "beforeGate": [],
+      "beforeGate": [
+        {
+          "id": "prune-tsconfig",
+          "command": [
+            {
+              "pipe": [
+                "pnpm exec tsc --showConfig -p tsconfig.json",
+                "pnpm holdline tsconfig prune"
+              ],
+              "exit": "last"
+            },
+            {
+              "pipe": [
+                "pnpm exec tsc --showConfig -p tsconfig.test.json",
+                "pnpm holdline tsconfig prune --project tsconfig.test.json"
+              ],
+              "exit": "last"
+            },
+            "pnpm exec oxfmt tsconfig-baseline.json"
+          ],
+          "protectedWrites": ["tsconfig-baseline.json"],
+          "runsFrom": ["tsconfig.json", "tsconfig.test.json"]
+        },
+        {
+          "id": "prune-lint",
+          "command": [
+            {
+              "pipe": [
+                "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
+                "pnpm holdline oxlint prune"
+              ],
+              "exit": "last"
+            },
+            "pnpm exec oxfmt oxlint-baseline.json"
+          ],
+          "protectedWrites": ["oxlint-baseline.json"],
+          "runsFrom": [".oxlintrc.json"]
+        },
+        {
+          "id": "prune-dead-code",
+          "command": [
+            "rm -f reports/knip-default.json",
+            "pnpm exec knip --no-exit-code --reporter ./src/cli/knipReporter.composition.ts --output-file reports/knip-default.json",
+            {
+              "pipe": [
+                "pnpm exec knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts",
+                "pnpm holdline knip prune --report reports/knip-default.json --report -"
+              ],
+              "exit": "first-failure"
+            },
+            "pnpm exec oxfmt knip-baseline.json"
+          ],
+          "protectedWrites": ["knip-baseline.json"],
+          "runsFrom": ["knip.json"]
+        }
+      ],
       "steps": [
         { "command": "pnpm typecheck", "surface": "local", "firing": "every-phase" },
-        { "command": "pnpm lint", "surface": "local", "firing": "every-phase" },
+        {
+          "command": {
+            "pipe": ["pnpm exec tsc --showConfig -p tsconfig.json", "pnpm holdline tsconfig check"],
+            "exit": "last"
+          },
+          "surface": "local",
+          "firing": "every-phase"
+        },
+        {
+          "command": {
+            "pipe": [
+              "pnpm exec tsc --showConfig -p tsconfig.test.json",
+              "pnpm holdline tsconfig check --project tsconfig.test.json"
+            ],
+            "exit": "last"
+          },
+          "surface": "local",
+          "firing": "every-phase"
+        },
+        {
+          "command": {
+            "pipe": [
+              "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
+              "pnpm holdline oxlint check"
+            ],
+            "exit": "last"
+          },
+          "surface": "local",
+          "firing": "every-phase"
+        },
         { "command": "pnpm format:check", "surface": "local", "firing": "every-phase" },
         {
           "command": "pnpm test",
@@ -68,7 +152,17 @@
           "firing": "every-phase",
           "partial": { "files": "pnpm test <files>", "diff": "pnpm test --changed" }
         },
-        { "command": "pnpm knip", "surface": "structural", "firing": "every-phase" },
+        {
+          "command": {
+            "pipe": [
+              "pnpm exec knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts",
+              "pnpm holdline knip check --report reports/knip-default.json --report -"
+            ],
+            "exit": "first-failure"
+          },
+          "surface": "structural",
+          "firing": "every-phase"
+        },
         {
           "command": "steme audit --format phax",
           "surface": "structural",

@@ -85,9 +85,16 @@ maintainer, 2026-12-03). The rules of the queue:
       Landed 2026-12-07: `holdline knip init`, `check` and `prune`, holdline's own reporter `holdline/knip-reporter`
       (the `./knip-reporter` export), the formats `knip-report`, `knip-baseline` and `knip-answer` with their JSON
       Schemas, and `docs/knip.md`; the commands read both Knip modes, each finding by file, type and name.
-- [ ] **holdline holds itself** — `docs/briefs/holds-itself.md` (2026-12-08), spec. holdline's own lint and
+- [x] **holdline holds itself** — `docs/briefs/holds-itself.md` (2026-12-08), spec. holdline's own lint and
       dead-code gates go through it, from source, against baselines that start empty, until the first release.
-      Open: tsconfig too, the scripts, Knip's reporter from source, phax's wiring, how it lands.
+      Landed 2026-12-08, as the maintainer's own change with the spec as its contract: `pnpm lint`, `pnpm knip` and
+      `pnpm tsconfig:check` judge through holdline from source, with `*:prune` scripts; `oxlint-baseline.json` and
+      `knip-baseline.json` empty, `tsconfig-baseline.json` holding `erasableSyntaxOnly`, `isolatedDeclarations` and
+      `skipLibCheck` as debt for `tsconfig.json` and `tsconfig.test.json`; phax prunes before the gate and checks in it.
+
+- [ ] **tsconfig debt** — raised by `holds-itself` (2026-12-08). `tsconfig-baseline.json` holds
+      `erasableSyntaxOnly`, `isolatedDeclarations` and `skipLibCheck` as `debt`: one change each turns the option on
+      in `tsconfig.json`, fixes what it reveals, and runs `pnpm tsconfig:prune`.
 
 ### Then — what phax does not have
 
