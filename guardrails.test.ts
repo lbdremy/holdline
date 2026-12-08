@@ -30,6 +30,7 @@ const guardrails = [
   "tsconfig.json",
   "tsconfig.test.json",
   "vitest.config.ts",
+  "wirings.test.ts",
 ];
 
 const root = new URL("./", import.meta.url);

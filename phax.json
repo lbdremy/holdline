@@ -12,6 +12,7 @@
     "tsconfig.test.json",
     "vitest.config.ts",
     "guardrails.test.ts",
+    "wirings.test.ts",
     "history.lock.json",
     "src/contracts/history.test.ts",
     "src/contracts/history.modules.test.ts",
