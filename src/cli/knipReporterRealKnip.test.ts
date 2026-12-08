@@ -18,6 +18,7 @@ const FINDINGS = [
   { file: "src/a.ts", type: "unlisted", name: "lodash" },
   { file: "src/a.ts", type: "unresolved", name: "./missing.js" },
   { file: "src/b.ts", type: "exports", name: "unusedB" },
+  { file: "src/dup.ts", type: "duplicates", name: "a|b" },
   { file: "src/dup.ts", type: "exports", name: "b" },
   { file: "src/orphan.ts", type: "files", name: "src/orphan.ts" },
   { file: "src/shapes.ts", type: "enumMembers", name: "Color.Teal" },

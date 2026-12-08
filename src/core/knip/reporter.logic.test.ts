@@ -95,6 +95,7 @@ describe("the recorded input of Knip 6.53.0, on the fixture", () => {
         { file: "src/a.ts", type: "unlisted", name: "lodash" },
         { file: "src/a.ts", type: "unresolved", name: "./missing.js" },
         { file: "src/b.ts", type: "exports", name: "unusedB" },
+        { file: "src/dup.ts", type: "duplicates", name: "a|b" },
         { file: "src/dup.ts", type: "exports", name: "b" },
         { file: "src/orphan.ts", type: "files", name: "src/orphan.ts" },
         { file: "src/shapes.ts", type: "enumMembers", name: "Color.Teal" },
@@ -135,6 +136,16 @@ describe("the findings", () => {
     expect(bodyOf(inputWith({ issues, report }))).toStrictEqual({
       reported: ["exports", "subpaths"],
       findings: [{ file: "package.json", type: "subpaths", name: "./x" }],
+      hints: [],
+    });
+  });
+
+  test("name a duplicate export by its names joined with |", () => {
+    const issues = { ...NO_ISSUES, duplicates: { "src/dup.ts": { "a|b": { severity: "error" } } } };
+    const report = { duplicates: true };
+    expect(bodyOf(inputWith({ issues, report }))).toStrictEqual({
+      reported: ["duplicates"],
+      findings: [{ file: "src/dup.ts", type: "duplicates", name: "a|b" }],
       hints: [],
     });
   });

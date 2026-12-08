@@ -84,10 +84,10 @@
           "workspace": ".",
           "symbol": "b",
           "symbolType": "unknown",
-          "pos": 34,
+          "pos": 33,
           "line": 2,
-          "col": 15,
-          "fixes": [[29, 35, 3]],
+          "col": 14,
+          "fixes": [[20, 27, 0]],
           "severity": "error"
         }
       }
@@ -127,7 +127,22 @@
       }
     },
     "namespaceMembers": {},
-    "duplicates": {},
+    "duplicates": {
+      "src/dup.ts": {
+        "a|b": {
+          "type": "duplicates",
+          "filePath": "<cwd>/src/dup.ts",
+          "workspace": ".",
+          "symbol": "a|b",
+          "symbols": [
+            { "symbol": "a", "pos": 13, "line": 1, "col": 14 },
+            { "symbol": "b", "pos": 33, "line": 2, "col": 14 }
+          ],
+          "fixes": [],
+          "severity": "error"
+        }
+      }
+    },
     "catalog": {},
     "catalogReferences": {},
     "cycles": {}
@@ -147,7 +162,7 @@
     "nsTypes": 0,
     "enumMembers": 1,
     "namespaceMembers": 0,
-    "duplicates": 0,
+    "duplicates": 1,
     "catalog": 0,
     "catalogReferences": 0,
     "cycles": 0,
