@@ -90,7 +90,7 @@ knip --production --strict --no-exit-code --reporter holdline/knip-reporter | ho
 
 ```
 ✓ pruned knip-baseline.json from HEAD: 1 dropped
-  src/legacy/old.ts  files  src/legacy/old.ts  debt
+  src/legacy/old.ts  files  src/legacy/old.ts
 ```
 
 `prune` reads the baseline **committed at `HEAD`**, never the file in your working copy. It drops the entries Knip no
