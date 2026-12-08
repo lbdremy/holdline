@@ -8,6 +8,7 @@ import { fixtureRepository } from "../adapters/testing/fixtureRepository.js";
 import type { FixtureRepository } from "../adapters/testing/fixtureRepository.js";
 import { holdline } from "../contracts/holdline.js";
 import { answerOf, finding, reportText } from "./testing/knipReports.js";
+import { REPORTER, untrusted } from "./testing/knipUntrusted.js";
 import { runHoldline } from "./testing/runHoldline.js";
 
 const BASELINE = "knip-baseline.json";
@@ -16,7 +17,6 @@ const BASELINE = "knip-baseline.json";
 const DEFAULT = reportText(["src/b.ts exports unusedB", "package.json devDependencies vitest"]);
 const PRODUCTION = reportText(["src/b.ts exports unusedB", "src/c.ts exports onlyTested"], {
   hintsGiven: false,
-  configLoadErrors: false,
 });
 
 /** The baseline holding `places`, each `file type name`, with the reason `debt` unless given. */
@@ -209,19 +209,20 @@ describe("holdline knip check refuses", () => {
     expect(repository.read(BASELINE)).toBe(THREE);
   });
 
-  test("the report of a run whose configuration failed to load, beside a readable one", () => {
-    repository.write({
-      "broken.json": reportText(["src/b.ts exports unusedB"], { configLoadErrors: true }),
-    });
-    const ran = check(["--report", "default.json", "--report", "broken.json"]);
-    expect(ran.code).toBe(2);
-    expect(ran.stdout).toBe("");
-    expect(ran.stderr).toContain(
-      "✗ broken.json is the report of a Knip run that could not load a configuration file",
-    );
-    expect(answerOf(check(["--json", "--report", "broken.json"]).stdout).refused?.reason).toBe(
-      "config-load-errors",
-    );
+  test.each(untrusted("default.json"))("$label", ({ args, input, terminal, files, says }) => {
+    repository.write(files);
+    const ran = runHoldline(["knip", "check", ...args], { cwd: repository.dir, input, terminal });
+    expect(ran).toMatchObject({ code: 2, stdout: "" });
+    expect(ran.stderr.startsWith(`✗ ${says}`)).toBe(true);
+    expect(ran.stderr).toContain(REPORTER);
+    expect(ran.stderr).not.toContain("unusedB");
+    expect(repository.read(BASELINE)).toBe(THREE);
+  });
+
+  test("--report - given twice: 64, before any report is read", () => {
+    const ran = check(["--report", "-", "--report", "-"], DEFAULT);
+    expect(ran).toMatchObject({ code: 64, stdout: "" });
+    expect(ran.stderr).toContain("--report - is given twice; stdin holds one report");
     expect(repository.read(BASELINE)).toBe(THREE);
   });
 
