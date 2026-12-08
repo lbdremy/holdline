@@ -1,26 +1,27 @@
 // What the tests of the Knip commands share: a report as holdline's reporter writes it, built from
-// its findings and hints, and the answer a `--json` run printed.
+// its findings and hints, reporting what the installed Knip's default run reports, and the answer a
+// `--json` run printed.
+import { Schema } from "effect";
 import { holdline } from "../../contracts/holdline.js";
 import type { KnipAnswer } from "../../contracts/knipAnswer.js";
 import type { KnipReport } from "../../contracts/knipReport.js";
+import { recordedInput } from "./knipFixture.js";
 
-/** Every issue type Knip reports by default. */
-const REPORTED: readonly string[] = [
-  "binaries",
-  "dependencies",
-  "devDependencies",
-  "duplicates",
-  "enumMembers",
-  "exports",
-  "files",
-  "namespaceMembers",
-  "nsExports",
-  "nsTypes",
-  "optionalPeerDependencies",
-  "types",
-  "unlisted",
-  "unresolved",
-];
+/** The issue types the recording's `report` marks `true`, ordered by code point (all ASCII). */
+function defaultReported(): readonly string[] {
+  const report = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Boolean))(
+    recordedInput()["report"],
+  );
+  const reported = Object.entries(report)
+    .filter(([, on]) => on)
+    .map(([type]) => type);
+  reported.sort();
+  return reported;
+}
+
+/** Every issue type Knip's default run reports: the types the committed recording of the
+ *  installed Knip's reporter input marks `true` in `report`, ordered. */
+const REPORTED: readonly string[] = defaultReported();
 
 type Finding = KnipReport["findings"][number];
 
