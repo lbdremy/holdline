@@ -2,7 +2,7 @@
 // sentence on stderr, so that a refused run writes nothing on stdout.
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
 import { counted } from "../core/baseline/index.js";
-import { baseText, columns, nothingGrownLines } from "./lines.contract.js";
+import { baseText, columns, notComparedLines, nothingGrownLines } from "./lines.contract.js";
 
 /** The line of a baseline written: its file, its entries and their reasons. */
 function writtenLine(written: NonNullable<CheckAnswer["written"]>): string {
@@ -127,6 +127,7 @@ export function renderAnswer(answer: CheckAnswer, baselineFile: string): string 
     ...rulelessLines(answer.ruleless),
     ...grownLines(answer),
     ...nothingGrownLines({ ...answer, grown: (answer.grown ?? []).length }),
+    ...notComparedLines(answer),
   ].join("\n");
 }
 

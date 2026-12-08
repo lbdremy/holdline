@@ -21,7 +21,15 @@ export {
   textOf,
 } from "./entries.logic.js";
 export type { Entry, Found, Occurrence } from "./entries.logic.js";
-export type { BaselineAtBase, Rename, Renames, Stdin } from "./inputs.reader.js";
+export type {
+  BaselineAtBase,
+  CheckBase,
+  GitPresence,
+  NoGit,
+  Rename,
+  Renames,
+  Stdin,
+} from "./inputs.reader.js";
 export { growthSince, uncountedGrowthSince } from "./growth.logic.js";
 export { cappedBy, prune } from "./prune.logic.js";
 export { rekeyed, withRenamedFrom } from "./renamed.logic.js";

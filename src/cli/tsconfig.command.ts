@@ -9,8 +9,17 @@
 import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
-import { check, DEFAULT_PROJECT, init, normalisedProject, prune } from "../core/tsconfig/index.js";
+import type { CheckBase, GitPresence } from "../core/baseline/index.js";
+import {
+  check,
+  DEFAULT_PROJECT,
+  init,
+  normalisedProject,
+  prune,
+  refuse,
+} from "../core/tsconfig/index.js";
 import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/tsconfig/index.js";
+import { checkBase, pruneBase } from "./base.command.js";
 import { renderTsconfigAnswer, tsconfigRefusalNote } from "./tsconfig.render.js";
 import { stampedTsconfig, TsconfigAnswerOutput, verdicts } from "./verdicts.contract.js";
 
@@ -24,7 +33,7 @@ interface TsconfigCall {
 /** What the composition gives the `tsconfig` commands: each use case's inputs for a call, `check`'s
  *  and `prune`'s for the base the call names, and how a decided file is written. */
 export interface TsconfigInputs {
-  readonly check: (call: TsconfigCall, base: string) => CheckInputs;
+  readonly check: (call: TsconfigCall, base: CheckBase) => CheckInputs;
   readonly init: (call: TsconfigCall) => InitInputs;
   readonly prune: (call: TsconfigCall, base: string) => PruneInputs;
   readonly writeFile: (file: string, text: string) => Effect.Effect<void>;
@@ -70,29 +79,32 @@ const answeredWith =
 /** `check`'s options, beside the ones every command takes. */
 const CheckFlags = Schema.Struct({
   ...ConfigFlags.fields,
-  base: Schema.String.annotateKey({
+  base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed tsconfig-baseline.json the working copy's is compared with, for example `--base origin/main`. Required",
+      "The commit whose committed tsconfig-baseline.json the working copy's is compared with, for example `--base origin/main`. Required where git answers; where it does not (the folder is in no work tree, or git does not run), leave it out and `check` compares with no base",
   }),
 });
 
-const checkCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
-  defineCommand({
+const checkCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
+  defineCommand.expecting<GitPresence>()({
     name: "check",
     summary:
       "Compare tsc --showConfig on stdin with the strictest set and tsconfig-baseline.json; write nothing",
-    help: "Reads the configuration `tsc --showConfig -p <config>` prints on stdin and holds it against the strictest set of compiler options of the running TypeScript (`--typescript`, or the installed package) and the entries tsconfig-baseline.json accepts for that configuration: every option looser than the strictest without an entry, every entry no longer needed (removed by `holdline tsconfig prune`) and every entry without a reason. It reads the tsconfig-baseline.json committed at `--base` too, names that base in its answer, and fails when the whole file grew since it, whichever configuration is piped: a configuration newly listed, an entry added, or `debt` relabelled as an exception (a file missing there is an empty baseline). Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the baseline is missing, cannot be read or does not list the configuration, or `--base` names no commit or its baseline cannot be read. Never writes a file.",
+    help: "Reads the configuration `tsc --showConfig -p <config>` prints on stdin and holds it against the strictest set of compiler options of the running TypeScript (`--typescript`, or the installed package) and the entries tsconfig-baseline.json accepts for that configuration: every option looser than the strictest without an entry, every entry no longer needed (removed by `holdline tsconfig prune`) and every entry without a reason. It reads the tsconfig-baseline.json committed at `--base` too, names that base in its answer, and fails when the whole file grew since it, whichever configuration is piped: a configuration newly listed, an entry added, or `debt` relabelled as an exception (a file missing there is an empty baseline). Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the baseline is missing, cannot be read or does not list the configuration, or `--base` names no commit or its baseline cannot be read, or is given where git does not answer. Never writes a file. Where git does not answer in the folder (it is in no work tree, or git does not run), `--base` may be left out: `check` then compares with no base and its answer says why; given there, it is refused with 2.",
     examples: [`${PIPE} check --base origin/main`],
     input: { flags: reject(CheckFlags) },
     output: reject(TsconfigAnswerOutput),
     exits: {},
     verdicts,
-    run: ({ input }) =>
-      Effect.flatMap(
-        check(inputs.check(callOf(input.flags), input.flags.base)),
-        answeredWith(inputs),
-      ),
+    run: ({ input, preflight }) => {
+      const call = callOf(input.flags);
+      return Effect.flatMap(checkBase(preflight, input.flags.base), (based) =>
+        based.ok
+          ? Effect.flatMap(check(inputs.check(call, based.base)), answeredWith(inputs))
+          : Effect.flatMap(refuse("check", call.project, based.refusal), answeredWith(inputs)),
+      );
+    },
     render: renderTsconfigAnswer,
     notes: tsconfigRefusalNote,
   });
@@ -117,35 +129,38 @@ const initCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
 /** `prune`'s options, beside the ones every command takes. */
 const PruneFlags = Schema.Struct({
   ...ConfigFlags.fields,
-  base: Schema.String.annotateKey({
+  base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed tsconfig-baseline.json is pruned, for example `--base HEAD`. Required. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
+      "The commit whose committed tsconfig-baseline.json is pruned, for example `--base HEAD`. Required: `prune` reads the baselines git committed, so where git does not answer it is refused, `--base` given or not. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
   }),
 });
 
-const pruneCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
-  defineCommand({
+const pruneCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
+  defineCommand.expecting<GitPresence>()({
     name: "prune",
     summary:
       "Rewrite tsconfig-baseline.json from the base's, without the exceptions no longer needed",
-    help: "Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the tsconfig-baseline.json committed at the base and at HEAD, never the working copy: drops from the base's the entries of the configuration `--project` names that are no longer needed, keeps every other entry and configuration HEAD also holds with the base's reasons, adds nothing, and overwrites tsconfig-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is still looser, which is `holdline tsconfig check`'s to report; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the base names no commit, the base or HEAD holds no baseline that can be read, or either does not list the configuration, and nothing is written then.",
+    help: "Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the tsconfig-baseline.json committed at the base and at HEAD, never the working copy: drops from the base's the entries of the configuration `--project` names that are no longer needed, keeps every other entry and configuration HEAD also holds with the base's reasons, adds nothing, and overwrites tsconfig-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is still looser, which is `holdline tsconfig check`'s to report; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the base names no commit, the base or HEAD holds no baseline that can be read, or either does not list the configuration, or git does not answer in the folder, and nothing is written then.",
     examples: [`${PIPE} prune --base HEAD`],
     input: { flags: reject(PruneFlags) },
     output: reject(TsconfigAnswerOutput),
     exits: {},
     verdicts,
-    run: ({ input }) =>
-      Effect.flatMap(
-        prune(inputs.prune(callOf(input.flags), input.flags.base)),
-        answeredWith(inputs),
-      ),
+    run: ({ input, preflight }) => {
+      const call = callOf(input.flags);
+      return Effect.flatMap(pruneBase(preflight, input.flags.base), (based) =>
+        based.ok
+          ? Effect.flatMap(prune(inputs.prune(call, based.base)), answeredWith(inputs))
+          : Effect.flatMap(refuse("prune", call.project, based.refusal), answeredWith(inputs)),
+      );
+    },
     render: renderTsconfigAnswer,
     notes: tsconfigRefusalNote,
   });
 
 /** The `tsconfig` group, its commands run with the inputs the composition gives. */
-export const tsconfigGroup = (inputs: TsconfigInputs): Group<never, unknown> =>
+export const tsconfigGroup = (inputs: TsconfigInputs): Group<never, GitPresence> =>
   defineGroup({
     name: "tsconfig",
     summary:

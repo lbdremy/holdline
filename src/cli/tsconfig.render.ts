@@ -3,7 +3,7 @@
 // stdout.
 import type { TsconfigAnswer } from "../contracts/tsconfigAnswer.js";
 import { counted } from "../core/baseline/index.js";
-import { baseText, columns, nothingGrownLines } from "./lines.contract.js";
+import { baseText, columns, notComparedLines, nothingGrownLines } from "./lines.contract.js";
 
 /** The option `isolatedDeclarations`, asked only because the configuration emits declarations. */
 const DECLARATIONS_ONLY = "isolatedDeclarations";
@@ -132,6 +132,7 @@ export function renderTsconfigAnswer(answer: TsconfigAnswer): string {
       ...answer,
       grown: (answer.grownConfigs ?? []).length + (answer.grown ?? []).length,
     }),
+    ...notComparedLines(answer),
   ].join("\n");
 }
 

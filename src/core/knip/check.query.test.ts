@@ -3,7 +3,7 @@
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
-import type { BaselineAtBase } from "../baseline/index.js";
+import type { BaselineAtBase, NoGit } from "../baseline/index.js";
 import { check } from "./index.js";
 import type { CheckInputs, Decision } from "./index.js";
 
@@ -31,11 +31,12 @@ const baseline = (entries: readonly (readonly [string, string, string, string])[
   });
 
 /** `check` on the report `stdin` against the baseline text `baselineText`, with `atBase` the
- *  baseline at the base `main`: none at that commit unless given. */
+ *  baseline at the base `main`: none at that commit unless given; or, given why git does not
+ *  answer, no base at all. */
 function run(
   stdin: string,
   baselineText: string | null,
-  atBase?: BaselineAtBase,
+  atBase?: BaselineAtBase | NoGit,
 ): Decision & { readonly asked: readonly Asked[] } {
   const asked: Asked[] = [];
   const inputs: CheckInputs = {
@@ -51,23 +52,33 @@ function run(
         asked.push("baselineText");
         return baselineText;
       }),
-    base: "main",
+    base: typeof atBase === "string" ? { none: atBase } : "main",
     renamesSince: () => Effect.succeed({ ok: true, renames: [] }),
     baselineAtBase: () =>
       Effect.sync(() => {
         asked.push("baselineAtBase");
-        return (
-          atBase ??
-          (baselineText === null
-            ? { kind: "missing", commit: COMMIT }
-            : { kind: "text", commit: COMMIT, text: baselineText })
-        );
+        if (atBase !== undefined && typeof atBase !== "string") {
+          return atBase;
+        }
+        return baselineText === null
+          ? { kind: "missing", commit: COMMIT }
+          : { kind: "text", commit: COMMIT, text: baselineText };
       }),
   };
   return { ...Effect.runSync(check(inputs)), asked };
 }
 
 describe("check", () => {
+  test("compares with no base, and says why, when the call names none without git", () => {
+    const decision = run(report([["src/a.ts", "exports", "a"]]), baseline([]), "not-a-repository");
+    expect(decision).toMatchObject({
+      answer: { ok: false, noBase: "not-a-repository", past: [{ name: "a" }] },
+      asked: ["stdin", "baselineText"],
+    });
+    expect(Object.keys(decision.answer)).not.toContain("base");
+    expect(Object.keys(decision.answer)).not.toContain("grown");
+  });
+
   test("refuses a report it cannot read before asking for the baseline", () => {
     expect(run("{oops", null)).toMatchObject({
       answer: { ok: false, refused: { reason: "not-json" } },

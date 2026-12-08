@@ -9,15 +9,17 @@
 import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
-import { check, init, prune } from "../core/knip/index.js";
+import type { CheckBase, GitPresence } from "../core/baseline/index.js";
+import { check, init, prune, refuse } from "../core/knip/index.js";
 import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/knip/index.js";
+import { checkBase, pruneBase } from "./base.command.js";
 import { knipRefusalNote, renderKnipAnswer } from "./knip.render.js";
 import { KnipAnswerOutput, stampedKnip, verdicts } from "./verdicts.contract.js";
 
 /** What the composition gives the `knip` commands: each use case's inputs for the call's
  *  `--report` values, and how a decided baseline is written. */
 export interface KnipInputs {
-  readonly check: (reports: readonly string[], base: string) => CheckInputs;
+  readonly check: (reports: readonly string[], base: CheckBase) => CheckInputs;
   readonly prune: (reports: readonly string[], base: string) => PruneInputs;
   readonly init: (reports: readonly string[]) => InitInputs;
   readonly writeBaseline: (text: string) => Effect.Effect<void>;
@@ -47,20 +49,20 @@ const ReportFlags = Schema.Struct({
 /** `check`'s options: the reports, and the base. */
 const CheckFlags = Schema.Struct({
   ...ReportFlags.fields,
-  base: Schema.String.annotateKey({
+  base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed knip-baseline.json the working copy's is compared with, for example `--base origin/main`. Required",
+      "The commit whose committed knip-baseline.json the working copy's is compared with, for example `--base origin/main`. Required where git answers; where it does not (the folder is in no work tree, or git does not run), leave it out and `check` compares with no base",
   }),
 });
 
 /** `prune`'s options: the reports, and the base. */
 const PruneFlags = Schema.Struct({
   ...ReportFlags.fields,
-  base: Schema.String.annotateKey({
+  base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed knip-baseline.json is pruned, for example `--base HEAD`. Required. HEAD's still caps the result: a base other than HEAD can only shrink the file further, never restore what HEAD no longer accepts",
+      "The commit whose committed knip-baseline.json is pruned, for example `--base HEAD`. Required: `prune` reads the baselines git committed, so where git does not answer it is refused, `--base` given or not. HEAD's still caps the result: a base other than HEAD can only shrink the file further, never restore what HEAD no longer accepts",
   }),
 });
 
@@ -71,11 +73,11 @@ const answeredWith =
   ({ answer, write }: Decision): Effect.Effect<typeof KnipAnswerOutput.Type> =>
     Effect.as(write === null ? Effect.void : writeBaseline(write), stampedKnip(answer));
 
-const checkCommand = (inputs: KnipInputs): Command<never, unknown> =>
-  defineCommand({
+const checkCommand = (inputs: KnipInputs): Command<never, GitPresence> =>
+  defineCommand.expecting<GitPresence>()({
     name: "check",
     summary: "Compare Knip's reports with knip-baseline.json; write nothing",
-    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and holds them against the entries of knip-baseline.json, keyed by file, issue type and name: every finding no entry holds, every entry of a reported issue type no finding matches any more (removed by `holdline knip prune`), every entry without a reason, and every configuration hint, which fails whatever the baseline holds. It reads the knip-baseline.json committed at `--base` too, names that base in its answer, and fails on what the baseline grew since it: an entry the base does not hold, or one whose reason was `debt` and is now an exception (a base without the file is an empty baseline; lowering never fails). Exits 0 when nothing fails; 1 when something does; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when the baseline is missing, cannot be read or holds two entries for a file, issue type and name, when an entry's issue type is reported by no report given, or when `--base` names no commit or its baseline cannot be read. Never writes a file.",
+    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and holds them against the entries of knip-baseline.json, keyed by file, issue type and name: every finding no entry holds, every entry of a reported issue type no finding matches any more (removed by `holdline knip prune`), every entry without a reason, and every configuration hint, which fails whatever the baseline holds. It reads the knip-baseline.json committed at `--base` too, names that base in its answer, and fails on what the baseline grew since it: an entry the base does not hold, or one whose reason was `debt` and is now an exception (a base without the file is an empty baseline; lowering never fails). Exits 0 when nothing fails; 1 when something does; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when the baseline is missing, cannot be read or holds two entries for a file, issue type and name, when an entry's issue type is reported by no report given, or when `--base` names no commit or its baseline cannot be read, or is given where git does not answer. Never writes a file. Where git does not answer in the folder (it is in no work tree, or git does not run), `--base` may be left out: `check` then compares with no base and its answer says why; given there, it is refused with 2.",
     examples: [
       `${REPORTER} | holdline knip check --base origin/main`,
       "knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report - --base origin/main",
@@ -84,20 +86,24 @@ const checkCommand = (inputs: KnipInputs): Command<never, unknown> =>
     output: reject(KnipAnswerOutput),
     exits: {},
     verdicts,
-    run: ({ input }) =>
-      Effect.flatMap(
-        check(inputs.check(input.flags.report, input.flags.base)),
-        answeredWith(inputs),
+    run: ({ input, preflight }) =>
+      Effect.flatMap(checkBase(preflight, input.flags.base), (based) =>
+        based.ok
+          ? Effect.flatMap(
+              check(inputs.check(input.flags.report, based.base)),
+              answeredWith(inputs),
+            )
+          : Effect.flatMap(refuse("check", based.refusal), answeredWith(inputs)),
       ),
     render: renderKnipAnswer,
     notes: knipRefusalNote,
   });
 
-const pruneCommand = (inputs: KnipInputs): Command<never, unknown> =>
-  defineCommand({
+const pruneCommand = (inputs: KnipInputs): Command<never, GitPresence> =>
+  defineCommand.expecting<GitPresence>()({
     name: "prune",
     summary: "Rewrite knip-baseline.json from the base's, without the entries nothing matches",
-    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at the base and at HEAD, never the working copy: drops each entry of the base's that HEAD does not hold, and each of a reported issue type that no finding matches any more, keeps every reason, adds nothing, and overwrites knip-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline knip check`'s to report; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), when the base names no commit, when the base or HEAD holds no baseline that can be read, or when an entry's issue type is reported by no report given, and nothing is written then.",
+    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at the base and at HEAD, never the working copy: drops each entry of the base's that HEAD does not hold, and each of a reported issue type that no finding matches any more, keeps every reason, adds nothing, and overwrites knip-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline knip check`'s to report; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), when the base names no commit, when the base or HEAD holds no baseline that can be read, or when an entry's issue type is reported by no report given, or when git does not answer in the folder, and nothing is written then.",
     examples: [
       `${REPORTER} | holdline knip prune --base HEAD`,
       "knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report - --base HEAD",
@@ -106,10 +112,14 @@ const pruneCommand = (inputs: KnipInputs): Command<never, unknown> =>
     output: reject(KnipAnswerOutput),
     exits: {},
     verdicts,
-    run: ({ input }) =>
-      Effect.flatMap(
-        prune(inputs.prune(input.flags.report, input.flags.base)),
-        answeredWith(inputs),
+    run: ({ input, preflight }) =>
+      Effect.flatMap(pruneBase(preflight, input.flags.base), (based) =>
+        based.ok
+          ? Effect.flatMap(
+              prune(inputs.prune(input.flags.report, based.base)),
+              answeredWith(inputs),
+            )
+          : Effect.flatMap(refuse("prune", based.refusal), answeredWith(inputs)),
       ),
     render: renderKnipAnswer,
     notes: knipRefusalNote,
@@ -134,7 +144,7 @@ const initCommand = (inputs: KnipInputs): Command<never, unknown> =>
   });
 
 /** The `knip` group, its commands run with the inputs the composition gives. */
-export const knipGroup = (inputs: KnipInputs): Group<never, unknown> =>
+export const knipGroup = (inputs: KnipInputs): Group<never, GitPresence> =>
   defineGroup({
     name: "knip",
     summary: "Holds Knip's findings against knip-baseline.json",

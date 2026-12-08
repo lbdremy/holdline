@@ -68,9 +68,10 @@ mkdir -p reports && rm -f reports/knip-default.json &&
 ✓ knip: nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)
 ```
 
-`--base <ref>` is required (exit 64 without it). `check` also compares the baseline file with the one committed at
-the base, and fails when it grew since: an entry the base does not have, or `debt` relabelled as an exception. The
-base's commit must be in the clone (`fetch-depth: 0` in CI); see [Holding a baseline against the base](against-the-base.md).
+`--base <ref>` is required in a git repository (exit 64 without it). `check` also compares the baseline file with the
+one committed at the base, and fails when it grew since: an entry the base does not have, or `debt` relabelled as an
+exception. The base's commit must be in the clone (`fetch-depth: 0` in CI); see
+[Holding a baseline against the base](against-the-base.md). Where git does not answer (the folder is in no work tree, or git does not run), leave `--base` out: `check` compares with no base and ends with `– not compared with a base: not a git repository` (or `git not found`); a `--base` given there exits 2 (`no-git`).
 
 ```
 ✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline
@@ -125,8 +126,8 @@ mkdir -p reports && rm -f reports/knip-default.json &&
 longer finds, keeps every reason, adds nothing, and overwrites `knip-baseline.json`. So an entry added by hand and not
 committed is erased: commit it first.
 
-`--base <ref>` is required: `HEAD` starts from the baseline committed at `HEAD`, and another commit's baseline is
-read the same way:
+`--base <ref>` is required, and `prune` needs git: where git does not answer it exits 2 (`no-git`). `HEAD` starts
+from the baseline committed at `HEAD`, and another commit's baseline is read the same way:
 
 ```sh
 mkdir -p reports && rm -f reports/knip-default.json &&
@@ -202,6 +203,8 @@ holdline exits 2 when:
 - a baseline entry has a type no report covers;
 - `init` finds a baseline already there, or `prune` finds none at its base;
 - `--base` names no commit (`base-unresolved`), or the baseline committed there cannot be read;
+- `--base` is given, or `prune` runs, where git does not answer: the folder is in no work tree, or git does not run
+  (`no-git`);
 - git cannot list the renames since the base.
 
 ## `--json`
@@ -231,7 +234,8 @@ since it, each with `growth` (`new-entry` or `debt-relabelled`), and `renamedFro
 ```
 
 A refused run has no `base`, and `refused: { reason, message }`; a ref that names no commit is refused with
-`base-unresolved`. `prune` adds `pruned`, `init` adds `written`. See
+`base-unresolved`. A `check` that compared with no base has `noBase` (`not-a-repository` or `git-not-found`) instead
+of `base` and `grown`. `prune` adds `pruned`, `init` adds `written`. See
 [formats](formats.md).
 
 ## In a phax run

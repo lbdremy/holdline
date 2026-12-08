@@ -8,7 +8,6 @@ import { readConfigFile, writeConfigFile } from "../adapters/system/configFile.j
 import { installedTypescript } from "../adapters/system/installedTypescript.js";
 import { baselineAt } from "../adapters/system/git.js";
 import { readStdin } from "../adapters/system/stdin.js";
-import type { Group } from "../commands/contract/index.js";
 import { BASELINE_FILE } from "../core/tsconfig/index.js";
 import type { NamedConfig } from "../core/tsconfig/index.js";
 import { tsconfigGroup } from "./tsconfig.command.js";
@@ -38,11 +37,11 @@ const workingFor = ({
 });
 
 /** `check`'s inputs for a call and a base: what it reads of the working directory, and the
- *  baseline committed at the base. */
+ *  baseline committed at a ref. */
 const checkFor: TsconfigInputs["check"] = (call, base) => ({
   ...workingFor(call),
   base,
-  baselineAtBase: () => baselineAt(base, BASELINE_FILE),
+  baselineAtBase: (ref) => baselineAt(ref, BASELINE_FILE),
 });
 
 /** `init`'s inputs for a call: what it reads of the working directory, the named configuration's
@@ -67,7 +66,7 @@ const pruneFor: TsconfigInputs["prune"] = ({ project, typescript }, base) => ({
 });
 
 /** The `tsconfig` group, each use case reading through the adapters of the working directory. */
-export const tsconfig: Group<never, unknown> = tsconfigGroup({
+export const tsconfig: ReturnType<typeof tsconfigGroup> = tsconfigGroup({
   check: checkFor,
   init: initFor,
   prune: pruneFor,

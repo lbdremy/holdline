@@ -4,12 +4,12 @@
 // missing baseline, one it cannot read, one with two entries for a configuration and option, and a
 // configuration the baseline does not list, then a base that names no commit and a baseline
 // committed there that it cannot read. It lists what the whole baseline file grew since that base,
-// whichever configuration is checked, a file missing there being an empty baseline. It writes
-// nothing.
+// whichever configuration is checked, a file missing there being an empty baseline. Without git
+// and without a base named, it compares with none and says why. It writes nothing.
 import { Effect } from "effect";
 import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
 import { baseOf, uncountedGrowthSince } from "../baseline/index.js";
-import type { BaselineAtBase } from "../baseline/index.js";
+import type { BaselineAtBase, CheckBase } from "../baseline/index.js";
 import { answerWith, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
 import {
@@ -29,11 +29,11 @@ import type { ConfigInputs, Decision } from "./config.reader.js";
 import { looserOptions } from "./effective.logic.js";
 
 /** What `check` gathers: what every command reads, the baseline's text, `null` when there is
- *  none, the base as the call names it, and the baseline committed there. */
+ *  none, the base as the call names it (or none, and why), and the baseline committed at a ref. */
 export interface CheckInputs extends ConfigInputs {
   readonly baselineText: () => Effect.Effect<string | null>;
-  readonly base: string;
-  readonly baselineAtBase: () => Effect.Effect<BaselineAtBase>;
+  readonly base: CheckBase;
+  readonly baselineAtBase: (ref: string) => Effect.Effect<BaselineAtBase>;
 }
 
 /** The base `check` compares with: its ref and commit and the baseline committed there (an empty
@@ -52,10 +52,10 @@ const initFirst = (reason: Refusal["reason"], why: string, project: string): Ref
   message: `${why}: list it once with \`holdline tsconfig init\` (${pipeInto("init", project)}).`,
 });
 
-/** Reads the baseline committed at the base, which a refusal names as ``<file> at `<ref>` ``. */
-function readBase(inputs: CheckInputs): Effect.Effect<BaseRead> {
+/** Reads the baseline committed at the base `ref`, which a refusal names as ``<file> at `<ref>` ``. */
+function readBase(inputs: CheckInputs, ref: string): Effect.Effect<BaseRead> {
   return Effect.gen(function* () {
-    const resolved = baseOf(inputs.base, yield* inputs.baselineAtBase());
+    const resolved = baseOf(ref, yield* inputs.baselineAtBase(ref));
     if (!resolved.ok) {
       return resolved;
     }
@@ -78,6 +78,36 @@ const grownSince = (
     reason: ({ reason }) => reason,
   }).map(({ entry, growth }) => ({ config: entry.config, option: entry.option, growth }));
 
+/** What the answer says of the base: the base and what the whole file grew since it, or why there
+ *  is none. */
+type Since =
+  | {
+      readonly ok: true;
+      readonly keys: Pick<TsconfigAnswer, "base" | "grownConfigs" | "grown" | "noBase">;
+    }
+  | { readonly ok: false; readonly refusal: Refusal };
+
+/** What the whole working `baseline` grew since the base the call names, or why `check` compares
+ *  with none. */
+function sinceBase(inputs: CheckInputs, baseline: TsconfigBaseline): Effect.Effect<Since> {
+  const { base } = inputs;
+  if (typeof base !== "string") {
+    return Effect.succeed({ ok: true, keys: { noBase: base.none } });
+  }
+  return Effect.map(readBase(inputs, base), (read): Since =>
+    read.ok
+      ? {
+          ok: true,
+          keys: {
+            base: read.base,
+            grownConfigs: newConfigs(read.baseline, baseline),
+            grown: grownSince(read.baseline, baseline),
+          },
+        }
+      : read,
+  );
+}
+
 /** Decides `check`: the answer; nothing is ever written. */
 export function check(inputs: CheckInputs): Effect.Effect<Decision> {
   return Effect.gen(function* () {
@@ -99,9 +129,9 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
       const why = `${BASELINE_FILE} does not list ${project}`;
       return refused("check", project, initFirst("not-listed", why, project));
     }
-    const atBase = yield* readBase(inputs);
-    if (!atBase.ok) {
-      return refused("check", project, atBase.refusal);
+    const since = yield* sinceBase(inputs, baseline.baseline);
+    if (!since.ok) {
+      return refused("check", project, since.refusal);
     }
     const { flags, running, set } = read;
     const entries = entriesFor(baseline.baseline, project);
@@ -117,9 +147,7 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
         stale: staleEntries(entries, looser, set),
         unreasoned: unreasonedEntries(entries),
         baseline: sizeOf(entries),
-        base: atBase.base,
-        grownConfigs: newConfigs(atBase.baseline, baseline.baseline),
-        grown: grownSince(atBase.baseline, baseline.baseline),
+        ...since.keys,
       }),
       writes: [],
     } satisfies Decision;
