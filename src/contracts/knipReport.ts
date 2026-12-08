@@ -21,6 +21,10 @@ const KnipReportShape = Schema.Struct({
   /** Whether the run gave its configuration hints: false for a `--production` run and for any run
    *  with `--no-config-hints`, whose `hints` are then empty whatever Knip's configuration holds. */
   hintsGiven: Schema.Boolean,
+  /** Whether a configuration file failed to load in the run (Knip's `hasConfigLoadErrors`): Knip
+   *  exits 2 then, even with `--no-exit-code`, and every `holdline knip` command refuses the
+   *  report. */
+  configLoadErrors: Schema.Boolean,
 });
 
 /** A `knip-report`'s body: every key but `$schema`. */

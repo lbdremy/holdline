@@ -35,6 +35,7 @@ const reportOf = (...findings: readonly KnipFinding[]): KnipReport => ({
   findings,
   hints: [],
   hintsGiven: true,
+  configLoadErrors: false,
 });
 
 /** `init` on the reports given as files, with no baseline yet. */
@@ -81,6 +82,7 @@ describe("mergeReports", () => {
       findings: [{ ...unusedExport }, unusedFile],
       hints: [],
       hintsGiven: false,
+      configLoadErrors: false,
     };
     const both = merged([defaultRun, productionRun]);
     expect(both.findings).toHaveLength(3);
@@ -125,6 +127,7 @@ describe("the reporter's line", () => {
       findings: [{ type: "exports", file: "src/a.ts", name: "a" }],
       hints: [{ type: "ignoreDependencies", identifier: "esbuild" }],
       hintsGiven: true,
+      configLoadErrors: false,
     });
     expect(readReport({ kind: "stdin" }, { kind: "text", text: line }, "check")).toStrictEqual({
       ok: true,
@@ -133,6 +136,7 @@ describe("the reporter's line", () => {
         findings: [{ type: "exports", file: "src/a.ts", name: "a" }],
         hints: [{ type: "ignoreDependencies", identifier: "esbuild" }],
         hintsGiven: true,
+        configLoadErrors: false,
       },
     });
   });

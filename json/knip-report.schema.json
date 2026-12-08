@@ -51,8 +51,11 @@
     },
     "hintsGiven": {
       "type": "boolean"
+    },
+    "configLoadErrors": {
+      "type": "boolean"
     }
   },
-  "required": ["$schema", "reported", "findings", "hints", "hintsGiven"],
+  "required": ["$schema", "reported", "findings", "hints", "hintsGiven", "configLoadErrors"],
   "additionalProperties": false
 }

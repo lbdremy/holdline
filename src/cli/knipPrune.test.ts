@@ -134,6 +134,18 @@ describe("holdline knip prune refuses, writing nothing", () => {
     expect(prune(hinted, ["--json"]).code).toBe(2);
   });
 
+  test("the report of a run whose configuration failed to load, on a stale entry: 2", () => {
+    project(HELD);
+    const broken = reportText([KEPT, TESTED], { configLoadErrors: true });
+    const ran = prune(broken);
+    expect(ran).toMatchObject({ code: 2, stdout: "" });
+    expect(ran.stderr).toContain(
+      "✗ stdin is the report of a Knip run that could not load a configuration file",
+    );
+    expect(answerOf(prune(broken, ["--json"]).stdout).refused?.reason).toBe("config-load-errors");
+    expect(repository.read(BASELINE)).toBe(HELD);
+  });
+
   test("the production run's report alone, which gives no hint, on a stale entry: 2", () => {
     project(HELD);
     const production = reportText([KEPT, TESTED], { hintsGiven: false });

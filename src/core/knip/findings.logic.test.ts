@@ -30,6 +30,7 @@ const report: fc.Arbitrary<KnipReport> = fc.record(
     }),
     hints: fc.array(fc.record({ type: part, identifier: part }, PLAIN), { maxLength: 3 }),
     hintsGiven: fc.boolean(),
+    configLoadErrors: fc.boolean(),
   },
   PLAIN,
 );
@@ -79,19 +80,32 @@ describe("merged", () => {
   });
 
   test("counts a type as reported when any report reports it", () => {
-    const left = { reported: ["exports"], findings: [], hints: [], hintsGiven: true };
+    const left = {
+      reported: ["exports"],
+      findings: [],
+      hints: [],
+      hintsGiven: true,
+      configLoadErrors: false,
+    };
     const right = {
       reported: ["devDependencies", "exports"],
       findings: [],
       hints: [],
       hintsGiven: false,
+      configLoadErrors: false,
     };
     expect(merged([left, right]).reported).toStrictEqual(["devDependencies", "exports"]);
   });
 
   test("gives the hints when any report's run gave them, and none when no report's did", () => {
-    const given = { reported: [], findings: [], hints: [], hintsGiven: true };
-    const unseen = { ...given, hintsGiven: false };
+    const given = {
+      reported: [],
+      findings: [],
+      hints: [],
+      hintsGiven: true,
+      configLoadErrors: false,
+    };
+    const unseen = { ...given, hintsGiven: false, configLoadErrors: false };
     expect(merged([unseen, given]).hintsGiven).toBe(true);
     expect(merged([unseen, unseen]).hintsGiven).toBe(false);
     expect(merged([]).hintsGiven).toBe(false);
@@ -103,7 +117,10 @@ describe("merged", () => {
       { type: "entry-empty", identifier: "src/nope.ts" },
       { type: "entry-empty", identifier: "src/a.ts" },
     ];
-    expect(merged([{ reported: [], findings: [], hints, hintsGiven: true }]).hints).toStrictEqual([
+    expect(
+      merged([{ reported: [], findings: [], hints, hintsGiven: true, configLoadErrors: false }])
+        .hints,
+    ).toStrictEqual([
       { type: "entry-empty", identifier: "src/a.ts" },
       { type: "entry-empty", identifier: "src/nope.ts" },
       { type: "entry-redundant", identifier: "src/index.ts" },
@@ -139,7 +156,15 @@ describe("the order of findings and entries", () => {
         sorted.sort(byPlace);
         expect(ordered).toStrictEqual(sorted);
         expect(
-          merged([{ reported: [], findings: values, hints: [], hintsGiven: true }]).findings,
+          merged([
+            {
+              reported: [],
+              findings: values,
+              hints: [],
+              hintsGiven: true,
+              configLoadErrors: false,
+            },
+          ]).findings,
         ).toStrictEqual(ordered);
       }),
     );

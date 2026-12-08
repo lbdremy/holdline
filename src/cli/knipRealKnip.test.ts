@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { holdline } from "../contracts/holdline.js";
 import { buildPackage, ROOT } from "../contracts/testing/builtPackage.js";
 import {
+  KNIP_CONFIG_ERROR_FIXTURE,
   KNIP_FIXTURE,
   KNIP_MODES_FIXTURE,
   recordedInput,
@@ -133,11 +134,15 @@ describe("holdline knip on the reports of the installed Knip", () => {
     const production = productionRun(dir).stdout;
     expect(holdline.parse["knip-report"](hinted)).toMatchObject({
       ok: true,
-      value: { hints: [{ type: "entry-empty", identifier: "src/nope.ts" }], hintsGiven: true },
+      value: {
+        hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
+        hintsGiven: true,
+        configLoadErrors: false,
+      },
     });
     expect(holdline.parse["knip-report"](production)).toMatchObject({
       ok: true,
-      value: { hints: [], hintsGiven: false },
+      value: { hints: [], hintsGiven: false, configLoadErrors: false },
     });
     const check = runHoldline(["knip", "check", "--json"], { cwd: dir, input: production });
     expect(check.code).toBe(2);
@@ -152,6 +157,24 @@ describe("holdline knip on the reports of the installed Knip", () => {
     });
     expect(both.code).toBe(1);
     expect(both.stdout).toContain("entry-empty");
+  });
+
+  test("a configuration that fails to load: Knip exits 2 with --no-exit-code, and check refuses", () => {
+    const dir = project(KNIP_CONFIG_ERROR_FIXTURE);
+    writeFileSync(path.join(dir, BASELINE), holdline.write("knip-baseline", { entries: [] }));
+    const run = spawnSync(KNIP, REPORTER, { cwd: dir, encoding: "utf8" });
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain("Error loading vitest.config.ts");
+    expect(holdline.parse["knip-report"](run.stdout)).toMatchObject({
+      ok: true,
+      value: { configLoadErrors: true },
+    });
+    const check = runHoldline(["knip", "check", "--json"], { cwd: dir, input: run.stdout });
+    expect(check.code).toBe(2);
+    expect(holdline.parse["knip-answer"](check.stdout)).toMatchObject({
+      ok: true,
+      value: { refused: { reason: "config-load-errors" } },
+    });
   });
 
   test("a line moved above an export changes neither Knip's report nor check's verdict", () => {

@@ -14,6 +14,7 @@ const REPORT = {
   findings: [{ file: "src/b.ts", type: "exports", name: "unusedB" }],
   hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
   hintsGiven: true,
+  configLoadErrors: false,
 };
 
 describe("knip-report", () => {

@@ -41,6 +41,7 @@ const reportOf = (...findings: readonly KnipFinding[]): KnipReport => ({
   findings,
   hints: [],
   hintsGiven: true,
+  configLoadErrors: false,
 });
 const entryOf = ({ file, type, name }: KnipFinding, reason = DEBT): KnipEntry => ({
   file,
@@ -170,6 +171,7 @@ describe("mergeReports", () => {
     const productionRun: KnipReport = {
       ...reportOf({ ...unusedExport }, unusedFile),
       hintsGiven: false,
+      configLoadErrors: false,
     };
     const answer = checked(
       [defaultRun, productionRun],

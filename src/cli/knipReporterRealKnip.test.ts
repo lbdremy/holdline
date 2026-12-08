@@ -92,6 +92,7 @@ describe("the installed Knip, loading holdline/knip-reporter from a built instal
       findings: FINDINGS,
       hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
       hintsGiven: true,
+      configLoadErrors: false,
     });
     expect(stdout).not.toContain("UnusedType");
     expect(stdout).not.toMatch(/"(?:line|col|pos)"/u);
@@ -104,7 +105,12 @@ describe("the installed Knip, loading holdline/knip-reporter from a built instal
       fixture,
     );
     expect(status).toBe(0);
-    expect(reportOf(stdout)).toMatchObject({ findings: FINDINGS, hints: [], hintsGiven: false });
+    expect(reportOf(stdout)).toMatchObject({
+      findings: FINDINGS,
+      hints: [],
+      hintsGiven: false,
+      configLoadErrors: false,
+    });
   });
 
   test("with --output-file, writes the report to the file and nothing to stdout", () => {

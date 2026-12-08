@@ -16,6 +16,7 @@ const BASELINE = "knip-baseline.json";
 const DEFAULT = reportText(["src/b.ts exports unusedB", "package.json devDependencies vitest"]);
 const PRODUCTION = reportText(["src/b.ts exports unusedB", "src/c.ts exports onlyTested"], {
   hintsGiven: false,
+  configLoadErrors: false,
 });
 
 /** The baseline holding `places`, each `file type name`, with the reason `debt` unless given. */
@@ -205,6 +206,22 @@ describe("holdline knip check refuses", () => {
       "knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json",
     );
     expect(answerOf(check(["--json"], PRODUCTION).stdout).refused?.reason).toBe("hints-unseen");
+    expect(repository.read(BASELINE)).toBe(THREE);
+  });
+
+  test("the report of a run whose configuration failed to load, beside a readable one", () => {
+    repository.write({
+      "broken.json": reportText(["src/b.ts exports unusedB"], { configLoadErrors: true }),
+    });
+    const ran = check(["--report", "default.json", "--report", "broken.json"]);
+    expect(ran.code).toBe(2);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toContain(
+      "✗ broken.json is the report of a Knip run that could not load a configuration file",
+    );
+    expect(answerOf(check(["--json", "--report", "broken.json"]).stdout).refused?.reason).toBe(
+      "config-load-errors",
+    );
     expect(repository.read(BASELINE)).toBe(THREE);
   });
 

@@ -12,6 +12,7 @@ const BODY = {
   findings: [{ file: "src/b.ts", type: "exports", name: "unusedB" }],
   hints: [],
   hintsGiven: true,
+  configLoadErrors: false,
 };
 
 const REPORT = holdline.write("knip-report", BODY);
@@ -78,6 +79,12 @@ const CASES = [
     piped: text(JSON.stringify(BODY)),
     reason: "report-invalid",
     says: "(unstamped)",
+  },
+  {
+    input: "the report of a run whose configuration failed to load",
+    piped: text(holdline.write("knip-report", { ...BODY, configLoadErrors: true })),
+    reason: "config-load-errors",
+    says: "is the report of a Knip run that could not load a configuration file",
   },
   {
     input: "a missing file",

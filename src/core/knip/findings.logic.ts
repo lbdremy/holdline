@@ -67,8 +67,8 @@ export function uniqueOrdered<T>(
 }
 
 /** The reports as one: each finding and each hint once however many reports hold it, a type
- *  reported when any report reports it, each list ordered, and the hints given when any report's
- *  run gave them. */
+ *  reported when any report reports it, each list ordered, the hints given when any report's run
+ *  gave them, and a configuration that failed to load when one did in any run. */
 export function merged(reports: readonly KnipReport[]): KnipReport {
   return {
     reported: uniqueOrdered(
@@ -84,6 +84,7 @@ export function merged(reports: readonly KnipReport[]): KnipReport {
       ({ type, identifier }) => [type, identifier],
     ),
     hintsGiven: reports.some(({ hintsGiven }) => hintsGiven),
+    configLoadErrors: reports.some(({ configLoadErrors }) => configLoadErrors),
   };
 }
 

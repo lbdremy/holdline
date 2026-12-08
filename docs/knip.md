@@ -162,6 +162,7 @@ holdline exits 2 when:
 - stdin is a terminal, empty, not JSON or not a `knip-report` (Knip's own JSON reporter is named as such), or a
   field moved; a `--report` file is missing or unreadable;
 - the report comes from a newer holdline;
+- a report comes from a Knip run that could not load a configuration file (Knip itself exits 2 then);
 - no report given had Knip's configuration hints (a `--production` run, or `--no-config-hints`): give the default
   run's report too;
 - `init` or `prune` meets a configuration hint;

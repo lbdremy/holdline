@@ -1,6 +1,7 @@
 // What Knip hands a reporter, as far as holdline's reporter reads it: the issue types the run
 // reports, the issues by type, file and name with their severity, the configuration hints, whether
-// the run gives them, and the function the report is written through. Every other key is ignored.
+// the run gives them, whether a configuration failed to load, and the function the report is
+// written through. Every other key is ignored.
 // It is not a registered format: Knip hands an object in memory, not a document. `KNIP_ACCEPTS`
 // names the Knip release whose input is recorded under src/contracts/testing/knipReporterInput/.
 import { Schema } from "effect";
@@ -50,6 +51,9 @@ export const KnipReporterInputShape = Schema.Struct({
     }),
   ),
   isDisableConfigHints: Schema.Boolean,
+  /** Whether a plugin's configuration file failed to load: Knip then exits 2 after the reporters
+   *  run, even with `--no-exit-code`, and its findings miss what that file would have added. */
+  hasConfigLoadErrors: Schema.Boolean,
   write: Write,
 });
 

@@ -33,13 +33,15 @@ export function finding(place: string): Finding {
 
 /** The text of a `knip-report` holding `findings`, each `file type name`, and `hints`, reporting
  *  `reported` (every default type unless given), from a run that gave its hints unless
- *  `hintsGiven` is false, as Knip's production run's is. */
+ *  `hintsGiven` is false, as Knip's production run's is, and whose configuration loaded unless
+ *  `configLoadErrors` is true. */
 export const reportText = (
   findings: readonly string[],
   extra: {
     readonly hints?: KnipReport["hints"];
     readonly reported?: readonly string[];
     readonly hintsGiven?: boolean;
+    readonly configLoadErrors?: boolean;
   } = {},
 ): string =>
   holdline.write("knip-report", {
@@ -47,6 +49,7 @@ export const reportText = (
     findings: findings.map((place) => finding(place)),
     hints: extra.hints ?? [],
     hintsGiven: extra.hintsGiven ?? true,
+    configLoadErrors: extra.configLoadErrors ?? false,
   });
 
 /** The body of the knip-answer `text` holds; a text that is none fails the test. */
