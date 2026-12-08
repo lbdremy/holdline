@@ -52,6 +52,7 @@ function run(
         return baselineText;
       }),
     base: "main",
+    renamesSince: () => Effect.succeed({ ok: true, renames: [] }),
     baselineAtBase: () =>
       Effect.sync(() => {
         asked.push("baselineAtBase");

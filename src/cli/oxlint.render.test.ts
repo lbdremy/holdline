@@ -65,6 +65,36 @@ test("lists what grew under its heading, its rows aligned, after every other fai
   );
 });
 
+test("ends the row of a renamed file with renamed from and its old path", () => {
+  const grown = [
+    {
+      file: "src/load.ts",
+      rule: "no-console",
+      kind: "line",
+      growth: "higher-count",
+      base: 2,
+      count: 3,
+      renamedFrom: "src/read.ts",
+    },
+    {
+      file: "src/load.ts",
+      rule: "no-eval",
+      kind: "line",
+      growth: "debt-relabelled",
+      base: 1,
+      count: 1,
+      renamedFrom: "src/read.ts",
+    },
+  ] as const;
+  expect(renderAnswer(checked({ ok: false, grown }), "oxlint-baseline.json")).toBe(
+    [
+      "✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline",
+      "  src/load.ts  no-console  line  2 → 3, renamed from src/read.ts",
+      "  src/load.ts  no-eval     line  debt → exception, renamed from src/read.ts",
+    ].join("\n"),
+  );
+});
+
 test("aligns the columns of the lines under a heading", () => {
   expect(
     renderAnswer(

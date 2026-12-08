@@ -67,6 +67,7 @@ function run(project: Project): Decision & { readonly asked: readonly Asked[] } 
     base: "main",
     baselineAtBase: () =>
       answer("baselineAtBase", project.atBase ?? committedWith(project.baseline)),
+    renamesSince: () => Effect.succeed({ ok: true, renames: [] }),
     comments: () => answer("comments", project.comments ?? []),
   };
   return { ...Effect.runSync(check(inputs)), asked };

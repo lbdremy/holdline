@@ -173,6 +173,9 @@
           "growth": {
             "type": "string",
             "enum": ["new-entry", "debt-relabelled"]
+          },
+          "renamedFrom": {
+            "type": "string"
           }
         },
         "required": ["file", "type", "name", "growth"],

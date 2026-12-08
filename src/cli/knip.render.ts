@@ -61,10 +61,13 @@ function grownLines({ grown, base }: KnipAnswer): readonly string[] {
   if (grown === undefined || grown.length === 0 || base === undefined) {
     return [];
   }
-  const rows = grown.map((item) => [
-    ...placeOf(item),
-    item.growth === "new-entry" ? "new" : "debt → exception",
-  ]);
+  const rows = grown.map((item) => {
+    const how = item.growth === "new-entry" ? "new" : "debt → exception";
+    return [
+      ...placeOf(item),
+      item.renamedFrom === undefined ? how : `${how}, renamed from ${item.renamedFrom}`,
+    ];
+  });
   return [
     `✗ grown since ${baseText(base)} — only the maintainer raises the baseline`,
     ...rows.map(columns(rows)),

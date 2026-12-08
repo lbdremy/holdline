@@ -2,7 +2,7 @@
 // directory, chosen here and handed to the commands of src/cli/oxlint.command.ts.
 import { readComments } from "../adapters/engines/comments.js";
 import { baselineExists, readBaseline, writeBaseline } from "../adapters/system/baselineFile.js";
-import { baselineAt } from "../adapters/system/git.js";
+import { baselineAt, renamesSince } from "../adapters/system/git.js";
 import { listedFiles } from "../adapters/system/listedFiles.js";
 import { readStdin } from "../adapters/system/stdin.js";
 import type { Group } from "../commands/contract/index.js";
@@ -33,6 +33,7 @@ export const oxlint: Group<never, unknown> = oxlintGroup({
     baselineText: () => readBaseline(BASELINE_FILE),
     base,
     baselineAtBase: () => baselineAt(base, BASELINE_FILE),
+    renamesSince: (commit) => renamesSince(commit),
   }),
   init: { ...code, baselineExists: () => baselineExists(BASELINE_FILE) },
   prune: pruneFrom,

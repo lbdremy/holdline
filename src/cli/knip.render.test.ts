@@ -82,6 +82,29 @@ describe("renderKnipAnswer for check", () => {
     );
   });
 
+  test("ends the row of a renamed file with renamed from and its old path", () => {
+    const answer = checked({
+      base,
+      grown: [
+        {
+          file: "src/load.ts",
+          type: "exports",
+          name: "a",
+          growth: "debt-relabelled",
+          renamedFrom: "src/read.ts",
+        },
+        { file: "src/load.ts", type: "exports", name: "b", growth: "new-entry" },
+      ],
+    });
+    expect(renderKnipAnswer(answer)).toBe(
+      [
+        "✗ grown since origin/main (0123456) — only the maintainer raises the baseline",
+        "  src/load.ts  exports  a  debt → exception, renamed from src/read.ts",
+        "  src/load.ts  exports  b  new",
+      ].join("\n"),
+    );
+  });
+
   test("lists past, stale and unreasoned in shared columns, then the hints in their own", () => {
     const answer = checked({
       past: [{ file: "src/new.ts", type: "exports", name: "a" }],

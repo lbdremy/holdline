@@ -3,7 +3,8 @@
 // commit holds it), the words an answer is written with, the rule that a reason is empty, and the
 // shapes every module shares (a refusal, a use case's decision); then the entries counted per file,
 // rule and kind (Oxlint's), their comparison and pruning; and the growth of any baseline since its
-// base, whatever its entries. An entry keyed otherwise, with no count
+// base, whatever its entries, and the base's entries re-keyed through the files git renamed since.
+// An entry keyed otherwise, with no count
 // (the tsconfig module's, by configuration and option; the knip module's, by file, issue type and
 // name), keeps its own comparison in its module and shares only the ports, words, reason rule,
 // `Refusal` and `Decision`.
@@ -20,7 +21,8 @@ export {
   textOf,
 } from "./entries.logic.js";
 export type { Entry, Found, Occurrence } from "./entries.logic.js";
-export type { BaselineAtBase, Stdin } from "./inputs.reader.js";
+export type { BaselineAtBase, Rename, Renames, Stdin } from "./inputs.reader.js";
 export { growthSince, uncountedGrowthSince } from "./growth.logic.js";
 export { cappedBy, prune } from "./prune.logic.js";
+export { rekeyed, withRenamedFrom } from "./renamed.logic.js";
 export { counted } from "./words.logic.js";

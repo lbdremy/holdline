@@ -25,6 +25,14 @@ const refuseBaseline = (reason: Refusal["reason"], message: string): BaselineRea
   refusal: { reason, message },
 });
 
+/** `entry` under the path `to`: its file, and its name too when the name is the file's own path (a
+ *  `files` entry names the file it reports). */
+export const movedTo = (entry: KnipEntry, to: string): KnipEntry => ({
+  ...entry,
+  file: to,
+  name: entry.name === entry.file ? to : entry.name,
+});
+
 /** What names an entry or a finding, as one text. */
 export const keyOf = ({
   file,

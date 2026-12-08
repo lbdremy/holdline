@@ -64,6 +64,8 @@ const CheckAnswerShape = Schema.Struct({
         growth: Schema.Literals(["new-entry", "higher-count", "debt-relabelled"]),
         base: Count,
         count: Count,
+        /** The path the file had at the base, when git renamed it since. */
+        renamedFrom: Schema.optionalKey(Schema.String),
       }),
     ),
   ),

@@ -12,3 +12,15 @@ export type BaselineAtBase =
   | { readonly kind: "text"; readonly commit: string; readonly text: string }
   | { readonly kind: "missing"; readonly commit: string }
   | { readonly kind: "unresolved" };
+
+/** The files git renamed between a commit and the working tree, each as the path it had and the
+ *  path it has, relative to the project's folder; or why git could not list them. */
+export type Renames =
+  | { readonly ok: true; readonly renames: readonly Rename[] }
+  | { readonly ok: false; readonly message: string };
+
+/** A file's old path and its new one. */
+export interface Rename {
+  readonly from: string;
+  readonly to: string;
+}
