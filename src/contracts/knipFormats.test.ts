@@ -13,6 +13,7 @@ const REPORT = {
   reported: ["exports", "files"],
   findings: [{ file: "src/b.ts", type: "exports", name: "unusedB" }],
   hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
+  hintsGiven: true,
 };
 
 describe("knip-report", () => {

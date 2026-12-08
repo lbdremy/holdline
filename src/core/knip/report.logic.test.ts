@@ -11,6 +11,7 @@ const BODY = {
   reported: ["exports", "files"],
   findings: [{ file: "src/b.ts", type: "exports", name: "unusedB" }],
   hints: [],
+  hintsGiven: true,
 };
 
 const REPORT = holdline.write("knip-report", BODY);

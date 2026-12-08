@@ -16,6 +16,7 @@ const report = (findings: readonly string[], hints: readonly string[] = []): str
     reported: ["exports"],
     findings: findings.map((name) => ({ file: "src/b.ts", type: "exports", name })),
     hints: hints.map((identifier) => ({ type: "entry-empty", identifier })),
+    hintsGiven: true,
   });
 
 /** The reads of a call naming `reports`, stdin holding `stdin` and the files `files`. */
@@ -83,8 +84,34 @@ describe("readReports", () => {
           name,
         })),
         hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
+        hintsGiven: true,
       },
     });
+  });
+
+  test("refuses reports none of whose runs gave Knip's hints, after reading them all", () => {
+    const unseen = (name: string): ReportFile => ({
+      kind: "text",
+      text: holdline.write("knip-report", {
+        reported: ["exports"],
+        findings: [{ file: "src/b.ts", type: "exports", name }],
+        hints: [],
+        hintsGiven: false,
+      }),
+    });
+    const files = { "a.json": unseen("onlyA"), "b.json": unseen("onlyB") };
+    const { read, asked } = run(["a.json", "b.json"], { files });
+    expect(asked).toStrictEqual(["a.json", "b.json"]);
+    expect(read).toStrictEqual({
+      ok: false,
+      refusal: {
+        reason: "hints-unseen",
+        message:
+          "no report given had Knip's configuration hints: Knip gives none in a `--production` run or with `--no-config-hints`, so a hint would pass unseen. Give the default run's report with `--report`: run `knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json`, then `holdline knip init --report reports/knip-default.json --report -`.",
+      },
+    });
+    const withDefault = run(["a.json", "-"], { files });
+    expect(withDefault.read).toMatchObject({ ok: true, report: { hintsGiven: true } });
   });
 
   test("refuses the first report it cannot read, naming it, and reads nothing after it", () => {

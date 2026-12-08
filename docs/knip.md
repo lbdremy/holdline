@@ -134,8 +134,11 @@ Knip reports hints about its own configuration: an `entry` that matches no file,
 keeps them. A hint fails `check` and refuses `init` and `prune`: no baseline holds one, and a configuration that
 Knip itself calls wrong makes its findings untrustworthy. Fix Knip's configuration, then run the command again.
 
-Do not use `--no-config-hints` to quiet them: it hides the hint from every command, and the configuration decays
-unseen.
+Only the default run gives hints: Knip gives none in a `--production` run, nor in any run with `--no-config-hints`.
+Each report records whether its run gave them, and when no report given did, `init`, `check` and `prune` refuse
+(exit 2), naming the default run to add. So always give the default run's report, even when the production run's is
+the one you care about. Do not use `--no-config-hints` to quiet a hint: the default run's report would then be refused
+too.
 
 ## Why every command gets the same reports
 
@@ -159,6 +162,8 @@ holdline exits 2 when:
 - stdin is a terminal, empty, not JSON or not a `knip-report` (Knip's own JSON reporter is named as such), or a
   field moved; a `--report` file is missing or unreadable;
 - the report comes from a newer holdline;
+- no report given had Knip's configuration hints (a `--production` run, or `--no-config-hints`): give the default
+  run's report too;
 - `init` or `prune` meets a configuration hint;
 - the baseline is missing, unreadable, or has two entries for one file, type and name;
 - a baseline entry has a type no report covers;

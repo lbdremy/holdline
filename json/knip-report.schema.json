@@ -48,8 +48,11 @@
         "required": ["type", "identifier"],
         "additionalProperties": false
       }
+    },
+    "hintsGiven": {
+      "type": "boolean"
     }
   },
-  "required": ["$schema", "reported", "findings", "hints"],
+  "required": ["$schema", "reported", "findings", "hints", "hintsGiven"],
   "additionalProperties": false
 }

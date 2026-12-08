@@ -40,6 +40,7 @@ const reportOf = (...findings: readonly KnipFinding[]): KnipReport => ({
   reported: REPORTED,
   findings,
   hints: [],
+  hintsGiven: true,
 });
 const entryOf = ({ file, type, name }: KnipFinding, reason = DEBT): KnipEntry => ({
   file,
@@ -160,10 +161,15 @@ describe("compare", () => {
 
 describe("mergeReports", () => {
   test("counts once a finding both the default and the production run report", () => {
-    const defaultRun = reportOf(unusedExport, unusedType);
+    // phax's production run carried the hint; Knip's production run gives none, so here the
+    // default run carries it.
+    const defaultRun: KnipReport = {
+      ...reportOf(unusedExport, unusedType),
+      hints: [{ type: "ignoreBinaries", identifier: "vibe" }],
+    };
     const productionRun: KnipReport = {
       ...reportOf({ ...unusedExport }, unusedFile),
-      hints: [{ type: "ignoreBinaries", identifier: "vibe" }],
+      hintsGiven: false,
     };
     const answer = checked(
       [defaultRun, productionRun],
@@ -174,7 +180,7 @@ describe("mergeReports", () => {
     expect(answer.hints).toStrictEqual([{ type: "ignoreBinaries", identifier: "vibe" }]);
     expect(answer.ok).toBe(false);
     const withoutHint = checked(
-      [defaultRun, { ...productionRun, hints: [] }],
+      [{ ...defaultRun, hints: [] }, productionRun],
       baselineOf(unusedExport, unusedType, unusedFile),
     );
     expect(withoutHint.ok).toBe(true);

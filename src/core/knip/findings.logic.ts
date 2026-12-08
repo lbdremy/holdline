@@ -66,8 +66,9 @@ export function uniqueOrdered<T>(
   return [...byText.values()].toSorted((a, b) => byParts(partsOf(a), partsOf(b)));
 }
 
-/** The reports as one: each finding and each hint once however many reports hold it, and a type
- *  reported when any report reports it, each list ordered. */
+/** The reports as one: each finding and each hint once however many reports hold it, a type
+ *  reported when any report reports it, each list ordered, and the hints given when any report's
+ *  run gave them. */
 export function merged(reports: readonly KnipReport[]): KnipReport {
   return {
     reported: uniqueOrdered(
@@ -82,6 +83,7 @@ export function merged(reports: readonly KnipReport[]): KnipReport {
       reports.flatMap(({ hints }) => hints),
       ({ type, identifier }) => [type, identifier],
     ),
+    hintsGiven: reports.some(({ hintsGiven }) => hintsGiven),
   };
 }
 

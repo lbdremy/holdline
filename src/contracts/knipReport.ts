@@ -16,8 +16,11 @@ const KnipReportShape = Schema.Struct({
     Schema.Struct({ file: Schema.String, type: Schema.String, name: Schema.String }),
   ),
   /** Knip's configuration hints, once each, ordered by type and identifier; none when the run
-   *  gives none (`--no-config-hints`). A regular expression's identifier is its source. */
+   *  gives none (`hintsGiven` false). A regular expression's identifier is its source. */
   hints: Schema.Array(Schema.Struct({ type: Schema.String, identifier: Schema.String })),
+  /** Whether the run gave its configuration hints: false for a `--production` run and for any run
+   *  with `--no-config-hints`, whose `hints` are then empty whatever Knip's configuration holds. */
+  hintsGiven: Schema.Boolean,
 });
 
 /** A `knip-report`'s body: every key but `$schema`. */

@@ -14,7 +14,9 @@ const BASELINE = "knip-baseline.json";
 
 /** The default run's report and the production run's. */
 const DEFAULT = reportText(["src/b.ts exports unusedB", "package.json devDependencies vitest"]);
-const PRODUCTION = reportText(["src/b.ts exports unusedB", "src/c.ts exports onlyTested"]);
+const PRODUCTION = reportText(["src/b.ts exports unusedB", "src/c.ts exports onlyTested"], {
+  hintsGiven: false,
+});
 
 /** The baseline holding `places`, each `file type name`, with the reason `debt` unless given. */
 const baselineOf = (places: readonly string[], reason = "debt"): string =>
@@ -192,6 +194,18 @@ describe("holdline knip check refuses", () => {
     expect(both.code).toBe(1);
     const covered = check([...BOTH, "--report", "no-dev.json"]);
     expect(covered.code).toBe(0);
+  });
+
+  test("the production run's report alone, which gives no hint, naming the default run", () => {
+    const ran = check(["--report", "production.json"]);
+    expect(ran.code).toBe(2);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toContain("✗ no report given had Knip's configuration hints");
+    expect(ran.stderr).toContain(
+      "knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json",
+    );
+    expect(answerOf(check(["--json"], PRODUCTION).stdout).refused?.reason).toBe("hints-unseen");
+    expect(repository.read(BASELINE)).toBe(THREE);
   });
 
   test("a missing baseline, naming init", () => {

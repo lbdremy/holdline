@@ -16,7 +16,9 @@ const REPORTER = "knip --no-exit-code --reporter holdline/knip-reporter";
 
 /** The default run's report and the production run's, as the acceptance criteria give them. */
 const DEFAULT = reportText(["src/b.ts exports unusedB", "package.json devDependencies vitest"]);
-const PRODUCTION = reportText(["src/b.ts exports unusedB", "src/c.ts exports onlyTested"]);
+const PRODUCTION = reportText(["src/b.ts exports unusedB", "src/c.ts exports onlyTested"], {
+  hintsGiven: false,
+});
 
 /** The baseline holding `places`, each `file type name`, in that order, each with the reason
  *  `debt`. */
@@ -143,6 +145,16 @@ describe("holdline knip init refuses", () => {
       code: 2,
       stdout: "",
       stderr: `✗ stdin is a terminal, not a pipe: pipe \`${REPORTER}\` into \`holdline knip init\`\n`,
+    });
+    expect(written()).toBe(false);
+  });
+
+  test("the production run's report alone, which gives no hint, with 2, naming the default run", () => {
+    const ran = init(["--report", "production.json"]);
+    expect(ran).toStrictEqual({
+      code: 2,
+      stdout: "",
+      stderr: `✗ no report given had Knip's configuration hints: Knip gives none in a \`--production\` run or with \`--no-config-hints\`, so a hint would pass unseen. Give the default run's report with \`--report\`: run \`${REPORTER} --output-file reports/knip-default.json\`, then \`holdline knip init --report reports/knip-default.json --report -\`.\n`,
     });
     expect(written()).toBe(false);
   });

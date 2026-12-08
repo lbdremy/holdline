@@ -134,7 +134,20 @@ describe("holdline knip prune refuses, writing nothing", () => {
     expect(prune(hinted, ["--json"]).code).toBe(2);
   });
 
-  test("a production-only report against a devDependencies entry: 2", () => {
+  test("the production run's report alone, which gives no hint, on a stale entry: 2", () => {
+    project(HELD);
+    const production = reportText([KEPT, TESTED], { hintsGiven: false });
+    const ran = prune(production);
+    expect(ran).toMatchObject({ code: 2, stdout: "" });
+    expect(ran.stderr).toContain("✗ no report given had Knip's configuration hints");
+    expect(ran.stderr).toContain(
+      "`holdline knip prune --report reports/knip-default.json --report -`",
+    );
+    expect(answerOf(prune(production, ["--json"]).stdout).refused?.reason).toBe("hints-unseen");
+    expect(repository.read(BASELINE)).toBe(HELD);
+  });
+
+  test("a report that does not report devDependencies, against a devDependencies entry: 2", () => {
     const dev = "package.json devDependencies vitest";
     project(baselineOf([[dev]]));
     const production = reportText([], { reported: ["exports", "files"] });

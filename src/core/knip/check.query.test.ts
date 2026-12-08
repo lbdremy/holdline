@@ -17,6 +17,7 @@ const report = (
     reported,
     findings: findings.map(([file, type, name]) => ({ file, type, name })),
     hints: hints.map(([type, identifier]) => ({ type, identifier })),
+    hintsGiven: true,
   });
 
 const baseline = (entries: readonly (readonly [string, string, string, string])[]): string =>
@@ -53,6 +54,19 @@ describe("check", () => {
       write: null,
       asked: ["stdin"],
     });
+  });
+
+  test("refuses reports whose runs gave no hint, before asking for the baseline", () => {
+    const unseen = report([]).replace('"hintsGiven": true', '"hintsGiven": false');
+    const decision = run(unseen, null);
+    expect(decision).toMatchObject({
+      answer: { ok: false, refused: { reason: "hints-unseen" } },
+      write: null,
+      asked: ["stdin"],
+    });
+    expect(decision.answer.refused?.message).toContain(
+      "knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json",
+    );
   });
 
   test("refuses a missing baseline, naming init", () => {
