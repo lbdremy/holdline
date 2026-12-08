@@ -85,8 +85,9 @@ maintainer, 2026-12-03). The rules of the queue:
       Landed 2026-12-07: `holdline knip init`, `check` and `prune`, holdline's own reporter `holdline/knip-reporter`
       (the `./knip-reporter` export), the formats `knip-report`, `knip-baseline` and `knip-answer` with their JSON
       Schemas, and `docs/knip.md`; the commands read both Knip modes, each finding by file, type and name.
-- [ ] **holdline holds itself** — once `oxlint-baseline` and `knip-baseline` have landed, holdline's own lint and
-      dead-code gates go through them, from source, until the first release.
+- [ ] **holdline holds itself** — `docs/briefs/holds-itself.md` (2026-12-08), spec. holdline's own lint and
+      dead-code gates go through it, from source, against baselines that start empty, until the first release.
+      Open: tsconfig too, the scripts, Knip's reporter from source, phax's wiring, how it lands.
 
 ### Then — what phax does not have
 
