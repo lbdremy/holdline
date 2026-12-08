@@ -2,15 +2,25 @@
 // of a baseline, whatever its entries. The ports every tool reads through (stdin, a baseline as a
 // commit holds it), the words an answer is written with, the rule that a reason is empty, and the
 // shapes every module shares (a refusal, a use case's decision); then the entries counted per file,
-// rule and kind (Oxlint's), their comparison and pruning. An entry keyed otherwise, with no count
+// rule and kind (Oxlint's), their comparison and pruning; and the growth of any baseline since its
+// base, whatever its entries. An entry keyed otherwise, with no count
 // (the tsconfig module's, by configuration and option; the knip module's, by file, issue type and
 // name), keeps its own comparison in its module and shares only the ports, words, reason rule,
 // `Refusal` and `Decision`.
 export { baseOf } from "./base.logic.js";
 export { compare } from "./compare.logic.js";
 export type { Decision, Refusal } from "./decision.logic.js";
-export { DEBT, foundCounts, initialEntries, isUnreasoned, repeatedKeys } from "./entries.logic.js";
+export {
+  DEBT,
+  foundCounts,
+  initialEntries,
+  isUnreasoned,
+  ordered,
+  repeatedKeys,
+  textOf,
+} from "./entries.logic.js";
 export type { Entry, Found, Occurrence } from "./entries.logic.js";
 export type { BaselineAtBase, Stdin } from "./inputs.reader.js";
+export { growthSince } from "./growth.logic.js";
 export { cappedBy, prune } from "./prune.logic.js";
 export { counted } from "./words.logic.js";

@@ -53,6 +53,20 @@ const CheckAnswerShape = Schema.Struct({
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
   /** The base a `check` compared with: the ref the call named and the full commit it resolved to. */
   base: Schema.optionalKey(Schema.Struct({ ref: Schema.String, commit: Schema.String })),
+  /** What grew since the base, one item per way an entry grew: a `check` that resolved its base sets
+   *  it, empty when nothing grew. `base` is the count the base held for the key, 0 when it is new. */
+  grown: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        file: Schema.String,
+        rule: Schema.String,
+        kind: Schema.String,
+        growth: Schema.Literals(["new-entry", "higher-count", "debt-relabelled"]),
+        base: Count,
+        count: Count,
+      }),
+    ),
+  ),
   pruned: Schema.optionalKey(
     Schema.Struct({
       base: Schema.String,

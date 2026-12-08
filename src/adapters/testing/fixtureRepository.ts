@@ -44,6 +44,17 @@ export function commitAll(cwd: string, message = "fixture"): void {
   git(cwd, [...IDENTITY, "commit", "--quiet", "--allow-empty", "--message", message]);
 }
 
+/** The full hash `ref` names in the repository at `cwd`. */
+export function hashOf(cwd: string, ref = "HEAD"): string {
+  return git(cwd, ["rev-parse", ref]).trim();
+}
+
+/** Points `refs/remotes/origin/main` at `ref`'s commit (HEAD's by default) in the repository at
+ *  `cwd`, as a fetch would, so that `--base origin/main` resolves there. */
+export function pointOriginMainAt(cwd: string, ref = "HEAD"): void {
+  git(cwd, ["update-ref", "refs/remotes/origin/main", hashOf(cwd, ref)]);
+}
+
 /** A new repository in a temporary folder, on the branch `main`, with no commit. */
 export function fixtureRepository(): FixtureRepository {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-repository-")));

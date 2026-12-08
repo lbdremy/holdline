@@ -55,14 +55,42 @@ function entryLines({ past, stale, unreasoned }: CheckAnswer): readonly string[]
   );
 }
 
-/** The line of a check that passed, with the entries of the baseline it read. */
-function passedLines({ command, ok, baseline }: CheckAnswer): readonly string[] {
+/** The base as a line names it: its ref and the first 7 characters of its commit. */
+const baseText = ({ ref, commit }: NonNullable<CheckAnswer["base"]>): string =>
+  `${ref} (${commit.slice(0, 7)})`;
+
+/** How an entry grew, as its row says it: its counts, `new` for a new entry, or the reason `debt`
+ *  turned into an exception. */
+function growthText({ growth, base, count }: NonNullable<CheckAnswer["grown"]>[number]): string {
+  if (growth === "debt-relabelled") {
+    return "debt → exception";
+  }
+  const counts = `${String(base)} → ${String(count)}`;
+  return growth === "new-entry" ? `${counts}, new` : counts;
+}
+
+/** The lines of what grew since the base, under their heading when anything did. */
+function grownLines({ grown, base }: CheckAnswer): readonly string[] {
+  if (grown === undefined || grown.length === 0 || base === undefined) {
+    return [];
+  }
+  const rows = grown.map((item) => [item.file, item.rule, item.kind, growthText(item)]);
+  return [
+    `✗ grown since ${baseText(base)} — only the maintainer raises the baseline`,
+    ...rows.map(columns(rows)),
+  ];
+}
+
+/** The line of a check that passed, with the entries of the baseline it read and the base it
+ *  compared with. */
+function passedLines({ command, ok, baseline, base }: CheckAnswer): readonly string[] {
   if (command !== "check" || !ok || baseline === undefined) {
     return [];
   }
   const { entries, debt } = baseline;
+  const since = base === undefined ? "" : `, nothing grown since ${baseText(base)}`;
   return [
-    `✓ oxlint: nothing past the baseline (${counted(entries, "entry", "entries")}, ${String(debt)} debt)`,
+    `✓ oxlint: nothing past the baseline (${counted(entries, "entry", "entries")}, ${String(debt)} debt)${since}`,
   ];
 }
 
@@ -94,6 +122,7 @@ export function renderAnswer(answer: CheckAnswer, baselineFile: string): string 
     ...(answer.written === undefined ? [] : [writtenLine(answer.written)]),
     ...entryLines(answer),
     ...rulelessLines(answer.ruleless),
+    ...grownLines(answer),
   ].join("\n");
 }
 
