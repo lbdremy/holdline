@@ -245,7 +245,7 @@ baseline, and `check` runs in the gate:
             {
               "pipe": [
                 "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
-                "pnpm holdline oxlint prune --base HEAD"
+                "pnpm exec holdline oxlint prune --base HEAD"
               ],
               "exit": "last"
             },
@@ -260,7 +260,7 @@ baseline, and `check` runs in the gate:
           "command": {
             "pipe": [
               "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
-              "pnpm holdline oxlint check --base origin/main"
+              "pnpm exec holdline oxlint check --base origin/main"
             ],
             "exit": "last"
           },

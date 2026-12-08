@@ -19,7 +19,8 @@ In a git repository, `check` and `prune` of the three tools take `--base <ref>`,
 
 ```
 $ { oxlint -f json . || true; } | holdline oxlint check
-✗ missing required option --base <ref>
+error: required option '--base <ref>' not specified
+Run `holdline --help` for usage.
 $? = 64
 ```
 
@@ -157,15 +158,22 @@ holdline runs in.
 
 ## On the base branch
 
-On the base branch, with `HEAD` at the commit the base names, `check --base` compares with the baseline committed at
-`HEAD`. Only an uncommitted change to the baseline can be growth there: a commit that raised it is already the base,
-so the raise must be reviewed before it lands.
+On a local `main`, `check --base origin/main` compares with the commit `origin/main` names in your clone: the last
+one fetched, not your `HEAD`. A raise of the baseline committed on `main` but not pushed is therefore growth, and
+`check --base origin/main` (with every gate that runs it) fails until the commit is pushed and `origin/main`, fetched,
+points at it. Once `origin/main` is your `HEAD`, only an uncommitted change to the baseline can be growth.
 
 ## Raising a baseline
 
-An agent never adds an entry. To accept a new exception, the maintainer lands the change that raises the baseline on
-the base branch: one commit, reviewed, with the entry's reason. From then on the base accepts it, and every branch
-that rebases or merges compares against it. Until then, `check --base` fails for any branch that carries the entry.
+An agent never adds an entry. To accept a new exception, the maintainer raises the baseline, with the entry's reason,
+and lands it on the base branch.
+
+A pull request that raises a baseline is red in CI by design: its `check --base origin/main` compares with a base
+that does not hold the entry yet, so it reports the entry as grown. The maintainer lands such a change either by
+pushing it directly to the base branch, or by overriding the required check on that pull request.
+
+Once the raise is on the base, the base accepts the entry: every branch that rebases onto it passes. Until then,
+`check --base` fails for any branch that carries the entry.
 
 ## Wiring
 
