@@ -12,7 +12,7 @@ import { holdline } from "../contracts/holdline.js";
 import { tsconfigProjects } from "../contracts/testing/tsconfigProjects.js";
 import type { RecordedName } from "../contracts/testing/tsconfigProjects.js";
 import { defaultOf, parseVersion } from "../core/tsconfig/strictest.logic.js";
-import { baselineOf, STRICTEST, tsconfigProject } from "./testing/tsconfigProject.js";
+import { baselineOf, passedLine, STRICTEST, tsconfigProject } from "./testing/tsconfigProject.js";
 
 const TSC = path.join(import.meta.dirname, "../../node_modules/.bin/tsc");
 const RECORDED = path.join(import.meta.dirname, "../contracts/testing/tsconfigResolved/7.0.2");
@@ -113,11 +113,9 @@ describe("init on the spec's commented configuration, piped from the installed t
       const edited = readFileSync(path.join(project.dir, "tsconfig.json"), "utf8");
       expect(edited.startsWith(SPEC.slice(0, SPEC.indexOf("  },")))).toBe(true);
       expect(edited).toContain('    "isolatedDeclarations": true,\n  },\n}\n');
-      expect(project.holdline(["check"], shown())).toStrictEqual({
-        code: 0,
-        stdout: "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (1 exception, 1 debt)\n",
-        stderr: "",
-      });
+      const ran = project.holdline(["check"], shown());
+      expect(ran).toMatchObject({ code: 0, stderr: "" });
+      expect(ran.stdout).toMatch(passedLine("7.0.2", "1 exception, 1 debt"));
     } finally {
       project.remove();
     }
@@ -150,11 +148,9 @@ describe("init, commit, an option turned on, prune, then check, piped from the i
       });
       expect(project.holdline(["prune"], shown())).toMatchObject({ code: 0, stderr: "" });
       expect(baseline()).toMatchObject({ ok: true, value: { entries: [] } });
-      expect(project.holdline(["check"], shown())).toStrictEqual({
-        code: 0,
-        stdout: "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (0 exceptions, 0 debt)\n",
-        stderr: "",
-      });
+      const ran = project.holdline(["check"], shown());
+      expect(ran).toMatchObject({ code: 0, stderr: "" });
+      expect(ran.stdout).toMatch(passedLine("7.0.2", "0 exceptions, 0 debt"));
     } finally {
       project.remove();
     }
@@ -205,11 +201,9 @@ describe("the pipe guard on the installed tsc's own output", () => {
     });
     try {
       const shown = tsc(project.dir, ["--showConfig", "-p", "tsconfig.json"]);
-      expect(project.holdline(["check"], shown)).toStrictEqual({
-        code: 0,
-        stdout: "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (0 exceptions, 0 debt)\n",
-        stderr: "",
-      });
+      const ran = project.holdline(["check"], shown);
+      expect(ran).toMatchObject({ code: 0, stderr: "" });
+      expect(ran.stdout).toMatch(passedLine("7.0.2", "0 exceptions, 0 debt"));
     } finally {
       project.remove();
     }

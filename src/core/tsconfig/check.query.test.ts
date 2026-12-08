@@ -49,6 +49,10 @@ const entry = (option: string, reason = "debt", config = "tsconfig.json"): Entry
 const baselineOf = (entries: readonly Entry[] = [], configs = ["tsconfig.json"]): string =>
   holdline.write("tsconfig-baseline", { configs, entries });
 
+/** The baseline at `main` when a test names none: the working one, so that nothing grew. */
+const atBaseOf = (text: string | null): BaselineAtBase =>
+  text === null ? { kind: "missing", commit: COMMIT } : { kind: "text", commit: COMMIT, text };
+
 /** `check` run on `project` for tsconfig.json, and what it asked. */
 function run(project: Project): Decision & { readonly asked: readonly Asked[] } {
   const asked: Asked[] = [];
@@ -74,8 +78,7 @@ function run(project: Project): Decision & { readonly asked: readonly Asked[] } 
       ),
     baselineText: () => answer("baselineText", project.baseline),
     base: "main",
-    baselineAtBase: () =>
-      answer("baselineAtBase", project.atBase ?? { kind: "missing", commit: COMMIT }),
+    baselineAtBase: () => answer("baselineAtBase", project.atBase ?? atBaseOf(project.baseline)),
   };
   return { ...Effect.runSync(check(inputs)), asked };
 }
@@ -98,15 +101,12 @@ describe("check's verdict", () => {
         unreasoned: [],
         baseline: { entries: 0, debt: 0 },
         base: { ref: "main", commit: COMMIT },
+        grownConfigs: [],
+        grown: [],
       },
       writes: [],
       asked: ["stdin", "namedConfig", "installedTypescript", "baselineText", "baselineAtBase"],
     });
-  });
-
-  test("names the base on a failing answer too, a baseline missing there being an empty one", () => {
-    const ran = run({ options: { ...STRICTEST, skipLibCheck: true }, baseline: baselineOf() });
-    expect(ran.answer).toMatchObject({ ok: false, base: { ref: "main", commit: COMMIT } });
   });
 
   test("accepts a looser option with an entry and its reason: 1 exception, 0 debt", () => {

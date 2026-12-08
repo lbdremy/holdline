@@ -8,6 +8,7 @@ import {
   entry,
   heldBytes,
   keysOf,
+  passedLine,
   projectWith,
   recordedResolved as recorded,
   resolvedOf,
@@ -50,11 +51,9 @@ function check(project: TsconfigProject, input: string, args: readonly string[] 
 describe("holdline tsconfig check judges the configuration", () => {
   test("passes a configuration at its strictest, naming TypeScript 7.0.2 and 0 exceptions", () => {
     const project = projectOf(STRICTEST, { typescript: null });
-    expect(check(project, resolvedOf(STRICTEST), ["--typescript", "7.0.2"])).toStrictEqual({
-      code: 0,
-      stdout: "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (0 exceptions, 0 debt)\n",
-      stderr: "",
-    });
+    const ran = check(project, resolvedOf(STRICTEST), ["--typescript", "7.0.2"]);
+    expect(ran).toMatchObject({ code: 0, stderr: "" });
+    expect(ran.stdout).toMatch(passedLine("7.0.2", "0 exceptions, 0 debt"));
   });
 
   test("finds holdline's own configuration looser on exactly three options", () => {
@@ -124,8 +123,8 @@ describe("holdline tsconfig check judges the configuration", () => {
         [entry("skipLibCheck", "A dependency's types fail.")],
       ),
     });
-    expect(check(project, resolvedOf(options)).stdout).toBe(
-      "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (1 exception, 0 debt)\n",
+    expect(check(project, resolvedOf(options)).stdout).toMatch(
+      passedLine("7.0.2", "1 exception, 0 debt"),
     );
   });
 });
@@ -133,10 +132,9 @@ describe("holdline tsconfig check judges the configuration", () => {
 describe("the running TypeScript", () => {
   test("--typescript 5.7.3 passes without erasableSyntaxOnly, naming 5.7.3", () => {
     const project = projectOf(WITHOUT_ERASABLE);
-    expect(check(project, resolvedOf(WITHOUT_ERASABLE), ["--typescript", "5.7.3"])).toMatchObject({
-      code: 0,
-      stdout: "✓ tsconfig.json: at the strictest for TypeScript 5.7.3 (0 exceptions, 0 debt)\n",
-    });
+    const ran = check(project, resolvedOf(WITHOUT_ERASABLE), ["--typescript", "5.7.3"]);
+    expect(ran.code).toBe(0);
+    expect(ran.stdout).toMatch(passedLine("5.7.3", "0 exceptions, 0 debt"));
   });
 
   test("--typescript 9.0.0 names erasableSyntaxOnly and the newest set", () => {

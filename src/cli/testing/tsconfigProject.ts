@@ -108,6 +108,14 @@ export function tsconfigProject(project: ProjectFiles): TsconfigProject {
 export const baselineOf = (configs: readonly string[], entries: readonly Entry[] = []): string =>
   holdline.write("tsconfig-baseline", { configs, entries });
 
+/** The passing line of a `check --base HEAD` of `tsconfig.json`: for `version`, with `size` as
+ *  `N exception(s), N debt`, ending with the base it compared with. */
+export const passedLine = (version: string, size: string): RegExp =>
+  new RegExp(
+    String.raw`^✓ tsconfig\.json: at the strictest for TypeScript ${version.replaceAll(".", String.raw`\.`)} \(${size}\), nothing grown since HEAD \([0-9a-f]{7}\)\n$`,
+    "u",
+  );
+
 /** An entry of `tsconfig.json` for `option`, of reason `debt` unless given. */
 export const entry = (option: string, reason = "debt", config = "tsconfig.json"): Entry => ({
   config,

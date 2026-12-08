@@ -159,3 +159,34 @@ describe("renderTsconfigAnswer", () => {
     expect(tsconfigRefusalNote(PASSED)).toBe("");
   });
 });
+
+describe("renderTsconfigAnswer, growth since the base", () => {
+  const base = { ref: "origin/main", commit: "0123456789abcdef0123456789abcdef01234567" };
+
+  test("ends the passing line with what it compared with", () => {
+    expect(renderTsconfigAnswer({ ...PASSED, base, grownConfigs: [], grown: [] })).toBe(
+      "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (2 exceptions, 1 debt), nothing grown since origin/main (0123456)",
+    );
+  });
+
+  test("lists the new configurations first, then the entries, under one heading", () => {
+    const answer: TsconfigAnswer = {
+      ...PASSED,
+      ok: false,
+      base,
+      grownConfigs: ["tsconfig.test.json"],
+      grown: [
+        { config: "tsconfig.json", option: "skipLibCheck", growth: "debt-relabelled" },
+        { config: "tsconfig.test.json", option: "noUnusedLocals", growth: "new-entry" },
+      ],
+    };
+    expect(renderTsconfigAnswer(answer)).toBe(
+      [
+        "✗ grown since origin/main (0123456) — only the maintainer raises the baseline",
+        "  tsconfig.test.json                  new configuration",
+        "  tsconfig.json       skipLibCheck    debt → exception",
+        "  tsconfig.test.json  noUnusedLocals  new",
+      ].join("\n"),
+    );
+  });
+});
