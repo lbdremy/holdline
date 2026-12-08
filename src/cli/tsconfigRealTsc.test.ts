@@ -119,9 +119,9 @@ describe("init on the spec's commented configuration, piped from the installed t
       const edited = readFileSync(path.join(project.dir, "tsconfig.json"), "utf8");
       expect(edited.startsWith(SPEC.slice(0, SPEC.indexOf("  },")))).toBe(true);
       expect(edited).toContain('    "isolatedDeclarations": true,\n  },\n}\n');
-      const ran = project.holdline(["check"], shown());
+      const ran = project.checkCommitted([], shown());
       expect(ran).toMatchObject({ code: 0, stderr: "" });
-      expect(ran.stdout).toMatch(passedLine("7.0.2", "1 exception, 1 debt"));
+      expect(ran.stdout).toBe(passedLine(project, "7.0.2", "1 exception, 1 debt"));
     } finally {
       project.remove();
     }
@@ -152,11 +152,13 @@ describe("init, commit, an option turned on, prune, then check, piped from the i
       project.write({
         "tsconfig.json": edited.replace('"skipLibCheck": true', '"skipLibCheck": false'),
       });
-      expect(project.holdline(["prune"], shown())).toMatchObject({ code: 0, stderr: "" });
+      const prune = project.holdline(["prune", "--base", "HEAD"], shown());
+      expect(prune).toMatchObject({ code: 0, stderr: "" });
       expect(baseline()).toMatchObject({ ok: true, value: { entries: [] } });
-      const ran = project.holdline(["check"], shown());
+      // The pruned file, not committed, checked against the commit it was pruned from.
+      const ran = project.holdline(["check", "--base", "HEAD"], shown());
       expect(ran).toMatchObject({ code: 0, stderr: "" });
-      expect(ran.stdout).toMatch(passedLine("7.0.2", "0 exceptions, 0 debt"));
+      expect(ran.stdout).toBe(passedLine(project, "7.0.2", "0 exceptions, 0 debt"));
     } finally {
       project.remove();
     }
@@ -174,14 +176,12 @@ describe("a configuration weakened beneath the strictest one, piped from the ins
     try {
       const root = tsc(project.dir, ["--showConfig", "-p", "tsconfig.json"]);
       const beneath = tsc(project.dir, ["--showConfig", "-p", "tsconfig.test.json"]);
-      expect(project.holdline(["check"], root)).toMatchObject({ code: 0, stderr: "" });
-      expect(project.holdline(["check", "--project", "tsconfig.test.json"], beneath)).toStrictEqual(
-        {
-          code: 1,
-          stdout: `✗ looser than the strictest for TypeScript 7.0.2\n  tsconfig.test.json  noUnusedLocals  false  strictest: true\n${nothingGrownSinceHead(project)}\n`,
-          stderr: "",
-        },
-      );
+      expect(project.checkCommitted([], root)).toMatchObject({ code: 0, stderr: "" });
+      expect(project.checkCommitted(["--project", "tsconfig.test.json"], beneath)).toStrictEqual({
+        code: 1,
+        stdout: `✗ looser than the strictest for TypeScript 7.0.2\n  tsconfig.test.json  noUnusedLocals  false  strictest: true\n${nothingGrownSinceHead(project)}\n`,
+        stderr: "",
+      });
     } finally {
       project.remove();
     }
@@ -206,9 +206,9 @@ describe("the pipe guard on the installed tsc's own output", () => {
     });
     try {
       const shown = tsc(project.dir, ["--showConfig", "-p", "tsconfig.json"]);
-      const ran = project.holdline(["check"], shown);
+      const ran = project.checkCommitted([], shown);
       expect(ran).toMatchObject({ code: 0, stderr: "" });
-      expect(ran.stdout).toMatch(passedLine("7.0.2", "0 exceptions, 0 debt"));
+      expect(ran.stdout).toBe(passedLine(project, "7.0.2", "0 exceptions, 0 debt"));
     } finally {
       project.remove();
     }
