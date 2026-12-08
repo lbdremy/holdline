@@ -64,14 +64,14 @@
             {
               "pipe": [
                 "pnpm exec tsc --showConfig -p tsconfig.json",
-                "pnpm holdline tsconfig prune"
+                "pnpm holdline tsconfig prune --base HEAD"
               ],
               "exit": "last"
             },
             {
               "pipe": [
                 "pnpm exec tsc --showConfig -p tsconfig.test.json",
-                "pnpm holdline tsconfig prune --project tsconfig.test.json"
+                "pnpm holdline tsconfig prune --project tsconfig.test.json --base HEAD"
               ],
               "exit": "last"
             },
@@ -86,7 +86,7 @@
             {
               "pipe": [
                 "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
-                "pnpm holdline oxlint prune"
+                "pnpm holdline oxlint prune --base HEAD"
               ],
               "exit": "last"
             },
@@ -103,7 +103,7 @@
             {
               "pipe": [
                 "pnpm exec knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts",
-                "pnpm holdline knip prune --report reports/knip-default.json --report -"
+                "pnpm holdline knip prune --report reports/knip-default.json --report - --base HEAD"
               ],
               "exit": "first-failure"
             },
@@ -117,7 +117,10 @@
         { "command": "pnpm typecheck", "surface": "local", "firing": "every-phase" },
         {
           "command": {
-            "pipe": ["pnpm exec tsc --showConfig -p tsconfig.json", "pnpm holdline tsconfig check"],
+            "pipe": [
+              "pnpm exec tsc --showConfig -p tsconfig.json",
+              "pnpm holdline tsconfig check --base origin/main"
+            ],
             "exit": "last"
           },
           "surface": "local",
@@ -127,7 +130,7 @@
           "command": {
             "pipe": [
               "pnpm exec tsc --showConfig -p tsconfig.test.json",
-              "pnpm holdline tsconfig check --project tsconfig.test.json"
+              "pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main"
             ],
             "exit": "last"
           },
@@ -138,7 +141,7 @@
           "command": {
             "pipe": [
               "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .",
-              "pnpm holdline oxlint check"
+              "pnpm holdline oxlint check --base origin/main"
             ],
             "exit": "last"
           },
@@ -156,7 +159,7 @@
           "command": {
             "pipe": [
               "pnpm exec knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts",
-              "pnpm holdline knip check --report reports/knip-default.json --report -"
+              "pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main"
             ],
             "exit": "first-failure"
           },
