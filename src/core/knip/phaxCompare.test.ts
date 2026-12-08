@@ -142,8 +142,9 @@ describe("compare", () => {
   });
 
   test("never reads a line: a finding that moved still matches, and an entry with a line is refused", () => {
-    // phax ignored a line an entry carried; holdline's format admits no key but the four, so such
-    // an entry is refused, naming the key, where phax dropped it. A report keeps no line.
+    // A decided difference from phax (maintainer decision, 2026-12-08): phax ignored a line an
+    // entry carried, and every holdline baseline refuses an unknown key. So such an entry is
+    // refused, naming the key, where phax dropped it. A report keeps no line.
     const text = JSON.stringify({
       $schema: holdline.parse["knip-baseline"].url,
       entries: [{ ...unusedExport, line: 12, reason: DEBT }],
