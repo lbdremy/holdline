@@ -18,9 +18,11 @@ const reportsOf = (reports: readonly string[]): ReportsInputs => ({
 
 /** The `knip` group, each use case reading through the adapters of the working directory. */
 export const knip: Group<never, unknown> = knipGroup({
-  check: (reports) => ({
+  check: (reports, base) => ({
     ...reportsOf(reports),
     baselineText: () => readBaseline(BASELINE_FILE),
+    base,
+    baselineAtBase: () => baselineAt(base, BASELINE_FILE),
   }),
   prune: (reports, base) => ({
     ...reportsOf(reports),

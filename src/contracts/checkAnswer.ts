@@ -51,6 +51,8 @@ const CheckAnswerShape = Schema.Struct({
   ),
   /** The baseline the run read: its entries and how many of them carry `debt`. */
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
+  /** The base a `check` compared with: the ref the call named and the full commit it resolved to. */
+  base: Schema.optionalKey(Schema.Struct({ ref: Schema.String, commit: Schema.String })),
   pruned: Schema.optionalKey(
     Schema.Struct({
       base: Schema.String,

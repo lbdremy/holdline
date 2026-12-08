@@ -48,8 +48,12 @@ function project(baseline: string | null): void {
   repository.commit();
 }
 
+/** Runs `holdline knip <command> --base HEAD`, unless `args` name another base. */
 const knip = (command: string, input: string, args: readonly string[] = []): Ran =>
-  runHoldline(["knip", command, ...args], { cwd: repository.dir, input });
+  runHoldline(["knip", command, ...args, ...(args.includes("--base") ? [] : ["--base", "HEAD"])], {
+    cwd: repository.dir,
+    input,
+  });
 
 const prune = (input = REPORT, args: readonly string[] = []): Ran => knip("prune", input, args);
 
@@ -138,7 +142,11 @@ describe("holdline knip prune refuses, writing nothing", () => {
   test.each(untrusted("default.json"))("$label: 2", ({ args, input, terminal, files, says }) => {
     project(HELD);
     repository.write({ "default.json": REPORT, ...files });
-    const ran = runHoldline(["knip", "prune", ...args], { cwd: repository.dir, input, terminal });
+    const ran = runHoldline(["knip", "prune", ...args, "--base", "HEAD"], {
+      cwd: repository.dir,
+      input,
+      terminal,
+    });
     expect(ran).toMatchObject({ code: 2, stdout: "" });
     expect(ran.stderr.startsWith(`✗ ${says}`)).toBe(true);
     expect(ran.stderr).toContain(REPORTER);
@@ -171,7 +179,7 @@ describe("holdline knip prune refuses, writing nothing", () => {
   });
 
   test.each([
-    { args: [], names: "no knip-baseline.json committed at `HEAD`" },
+    { args: ["--base", "HEAD"], names: "no knip-baseline.json committed at `HEAD`" },
     { args: ["--base", "no-such-ref"], names: "`no-such-ref` names no commit" },
   ])("with no baseline to start from: $names", ({ args, names }) => {
     project(null);
@@ -222,11 +230,11 @@ describe("holdline knip prune refuses, writing nothing", () => {
 });
 
 describe("holdline knip prune --help", () => {
-  test("shows --base and its default, and --report", () => {
+  test("shows --base, with no default, and --report", () => {
     const ran = runHoldline(["knip", "prune", "--help"], { cwd: repository.dir, input: "" });
     const shown = `${ran.stdout}${ran.stderr}`.replaceAll(/\s+/gu, " ");
     expect(shown).toContain("--base <ref>");
-    expect(shown).toContain('(default: "HEAD")');
+    expect(shown).not.toContain('(default: "HEAD")');
     expect(shown).toContain("--report <file>");
   });
 });

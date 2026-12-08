@@ -21,7 +21,9 @@ const entry = (option: string, reason = "debt", config = "tsconfig.json"): Entry
 const baselineOf = (configs: readonly string[], entries: readonly Entry[] = []): string =>
   holdline.write("tsconfig-baseline", { configs, entries });
 
-const text = (body: string): BaselineAtBase => ({ kind: "text", text: body });
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+
+const text = (body: string): BaselineAtBase => ({ kind: "text", commit: COMMIT, text: body });
 
 /** A project as the inputs answer it. */
 interface Project {
@@ -174,7 +176,7 @@ describe("prune refuses, writing nothing, in order", () => {
   });
 
   test("a base without a baseline, naming init", () => {
-    const ran = run({ resolved: RESOLVED, atBase: { kind: "missing" } });
+    const ran = run({ resolved: RESOLVED, atBase: { kind: "missing", commit: COMMIT } });
     expect(refusalIn(ran).reason).toBe("no-baseline");
     expect(refusalIn(ran).message).toContain("holdline tsconfig init");
     expect(ran.writes).toStrictEqual([]);
@@ -185,7 +187,7 @@ describe("prune refuses, writing nothing, in order", () => {
       resolved: RESOLVED,
       base: "main",
       atBase: text(TWO),
-      atHead: { kind: "missing" },
+      atHead: { kind: "missing", commit: COMMIT },
     });
     expect(refusalIn(ran).reason).toBe("no-baseline");
     expect(refusalIn(ran).message).toContain("`HEAD`");

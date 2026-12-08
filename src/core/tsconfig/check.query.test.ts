@@ -3,7 +3,7 @@
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
-import type { Stdin } from "../baseline/index.js";
+import type { BaselineAtBase, Stdin } from "../baseline/index.js";
 import { check } from "./index.js";
 import type { CheckInputs, Decision, InstalledTypescript, NamedConfig } from "./index.js";
 import { STRICTEST_SET } from "./strictest.logic.js";
@@ -11,7 +11,10 @@ import { STRICTEST_SET } from "./strictest.logic.js";
 type Entry = Parameters<typeof holdline.write<"tsconfig-baseline">>[1]["entries"][number];
 
 /** What the inputs were asked, in order. */
-type Asked = "stdin" | "namedConfig" | "installedTypescript" | "baselineText";
+type Asked = "stdin" | "namedConfig" | "installedTypescript" | "baselineText" | "baselineAtBase";
+
+/** The commit the base `main` resolves to in these tests. */
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
 /** A project as the inputs answer it. */
 interface Project {
@@ -21,6 +24,8 @@ interface Project {
   readonly typescript?: string | null;
   readonly installed?: InstalledTypescript;
   readonly baseline: string | null;
+  /** The baseline at the base `main`: none at that commit unless given. */
+  readonly atBase?: BaselineAtBase;
 }
 
 /** `strict: true` and every other option of the set at its strictest, emitting declarations. */
@@ -68,6 +73,9 @@ function run(project: Project): Decision & { readonly asked: readonly Asked[] } 
         project.installed ?? { kind: "version", version: "7.0.2", file: "package.json" },
       ),
     baselineText: () => answer("baselineText", project.baseline),
+    base: "main",
+    baselineAtBase: () =>
+      answer("baselineAtBase", project.atBase ?? { kind: "missing", commit: COMMIT }),
   };
   return { ...Effect.runSync(check(inputs)), asked };
 }
@@ -89,10 +97,16 @@ describe("check's verdict", () => {
         stale: [],
         unreasoned: [],
         baseline: { entries: 0, debt: 0 },
+        base: { ref: "main", commit: COMMIT },
       },
       writes: [],
-      asked: ["stdin", "namedConfig", "installedTypescript", "baselineText"],
+      asked: ["stdin", "namedConfig", "installedTypescript", "baselineText", "baselineAtBase"],
     });
+  });
+
+  test("names the base on a failing answer too, a baseline missing there being an empty one", () => {
+    const ran = run({ options: { ...STRICTEST, skipLibCheck: true }, baseline: baselineOf() });
+    expect(ran.answer).toMatchObject({ ok: false, base: { ref: "main", commit: COMMIT } });
   });
 
   test("accepts a looser option with an entry and its reason: 1 exception, 0 debt", () => {
@@ -164,7 +178,8 @@ describe("check's refusals, in order", () => {
   const TWICE = baselineOf([entry("skipLibCheck"), entry("skipLibCheck")]);
   const UNLISTED = baselineOf([], ["tsconfig.build.json"]);
   const NONE: InstalledTypescript = { kind: "none" };
-  const ALL = ["stdin", "namedConfig", "installedTypescript", "baselineText"];
+  const BEFORE_BASE = ["stdin", "namedConfig", "installedTypescript", "baselineText"];
+  const ALL = [...BEFORE_BASE, "baselineAtBase"];
 
   test.each([
     {
@@ -185,23 +200,52 @@ describe("check's refusals, in order", () => {
       reason: "typescript-unknown",
       asked: ALL.slice(0, 3),
     },
-    { name: "no baseline", project: { baseline: null }, reason: "no-baseline", asked: ALL },
+    {
+      name: "no baseline",
+      project: { baseline: null },
+      reason: "no-baseline",
+      asked: BEFORE_BASE,
+    },
     {
       name: "an unreadable baseline",
       project: { baseline: UNREADABLE },
       reason: "baseline-unreadable",
-      asked: ALL,
+      asked: BEFORE_BASE,
     },
     {
       name: "a repeated entry in an unlisting baseline",
       project: { baseline: TWICE.replace('"tsconfig.json"', '"other.json"') },
       reason: "duplicate-entries",
-      asked: ALL,
+      asked: BEFORE_BASE,
     },
     {
       name: "an unlisted configuration",
       project: { baseline: UNLISTED },
       reason: "not-listed",
+      asked: BEFORE_BASE,
+    },
+    {
+      name: "a base that names no commit",
+      project: { baseline: LISTED, atBase: { kind: "unresolved" } as const },
+      reason: "base-unresolved",
+      asked: ALL,
+    },
+    {
+      name: "an unreadable baseline at the base",
+      project: {
+        baseline: LISTED,
+        atBase: { kind: "text", commit: COMMIT, text: UNREADABLE } as const,
+      },
+      reason: "baseline-unreadable",
+      asked: ALL,
+    },
+    {
+      name: "a repeated entry at the base",
+      project: {
+        baseline: LISTED,
+        atBase: { kind: "text", commit: COMMIT, text: TWICE } as const,
+      },
+      reason: "duplicate-entries",
       asked: ALL,
     },
     { name: "nothing broken", project: { baseline: LISTED }, reason: "none", asked: ALL },
@@ -219,6 +263,29 @@ describe("check's refusals, in order", () => {
     const { message } = refusalIn(run({ baseline }));
     expect(message).toContain("tsconfig.json");
     expect(message).toContain("`holdline tsconfig init`");
+  });
+
+  test.each([
+    {
+      name: "a base that names no commit",
+      atBase: { kind: "unresolved" } as const,
+      names: ["`main`", "--base"],
+    },
+    {
+      name: "an unreadable baseline at the base",
+      atBase: { kind: "text", commit: COMMIT, text: "{" } as const,
+      names: ["tsconfig-baseline.json at `main`", "not-json"],
+    },
+    {
+      name: "a repeated entry at the base",
+      atBase: { kind: "text", commit: COMMIT, text: TWICE } as const,
+      names: ["tsconfig-baseline.json at `main`", "tsconfig.json skipLibCheck"],
+    },
+  ])("$name names the base and the failure", ({ atBase, names }) => {
+    const { message } = refusalIn(run({ baseline: LISTED, atBase }));
+    for (const name of names) {
+      expect(message).toContain(name);
+    }
   });
 
   test("a refused answer names the configuration and lists nothing", () => {

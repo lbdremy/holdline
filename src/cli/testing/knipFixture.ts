@@ -4,9 +4,10 @@
 // exported twice (`export const b = a;`, which Knip 6.53.0 reports as the duplicate `a|b` and as
 // the unused export `b`), an unused type rated `warn` that is never a finding, and an entry that
 // matches no file, for the `entry-empty` hint.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Schema } from "effect";
+import { commitAll, git } from "../../adapters/testing/fixtureRepository.js";
 
 /** The fixture project: each file's path from the project's root, and its text. */
 export const KNIP_FIXTURE: Readonly<Record<string, string>> = {
@@ -106,6 +107,15 @@ export function recordedInput(): Readonly<Record<string, unknown>> {
   return Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown))(
     JSON.parse(readFileSync(path.join(RECORDINGS, `${RECORDED_KNIP}.json`), "utf8")),
   );
+}
+
+/** Commits every file of `dir` as it is, making it a repository first when it is not one, so that
+ *  `HEAD` names a commit for `holdline knip check --base HEAD`. */
+export function commitFolder(dir: string): void {
+  if (!existsSync(path.join(dir, ".git"))) {
+    git(dir, ["init", "--quiet", "--initial-branch=main"]);
+  }
+  commitAll(dir);
 }
 
 /** Writes `files` (a path from `dir` to its text) into `dir`, creating the folders they need. */

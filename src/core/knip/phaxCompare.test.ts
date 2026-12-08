@@ -66,6 +66,8 @@ function checked(reports: readonly KnipReport[], baseline: string): Decision["an
       stdin: () => Effect.die(new Error("stdin is not named")),
       reportFile: (file) => Effect.succeed({ kind: "text", text: files.get(file) ?? "" } as const),
       baselineText: () => Effect.succeed(baseline),
+      base: "main",
+      baselineAtBase: () => Effect.succeed({ kind: "missing", commit: "0".repeat(40) } as const),
     }),
   ).answer;
 }

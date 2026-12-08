@@ -49,8 +49,15 @@ function project(baseline: string | null, source = SOURCE): void {
   repository.commit();
 }
 
+/** Runs `holdline oxlint <command> --base HEAD`, unless `args` name another base. */
 const oxlint = (command: string, input: string, args: readonly string[] = []): Ran =>
-  runHoldline(["oxlint", command, ...args], { cwd: repository.dir, input });
+  runHoldline(
+    ["oxlint", command, ...(args.includes("--base") ? [] : ["--base", "HEAD"]), ...args],
+    {
+      cwd: repository.dir,
+      input,
+    },
+  );
 
 const prune = (input = CLEAN, args: readonly string[] = []): Ran => oxlint("prune", input, args);
 
@@ -128,7 +135,7 @@ describe("holdline oxlint prune lowers the base's baseline", () => {
     expect(repository.read(BASELINE)).toBe(HELD);
   });
 
-  test("starts from the commit --base names, capped by HEAD's, and from HEAD without it", () => {
+  test("starts from the commit --base names, capped by HEAD's", () => {
     const counted = (count: number): string =>
       baselineOf(entry("no-console", "line", { count, reason: "why" }));
     project(counted(3), SOURCE.repeat(3));
@@ -147,7 +154,7 @@ describe("holdline oxlint prune lowers the base's baseline", () => {
     });
     expect(repository.read(BASELINE)).toBe(counted(2));
 
-    expect(prune().code).toBe(0);
+    expect(prune(CLEAN, ["--base", "HEAD"]).code).toBe(0);
     expect(repository.read(BASELINE)).toBe(counted(2));
   });
 
@@ -187,7 +194,7 @@ describe("holdline oxlint prune lowers the base's baseline", () => {
 
 describe("holdline oxlint prune refuses with 2, writing nothing", () => {
   test.each([
-    { args: [], names: "no oxlint-baseline.json committed at `HEAD`" },
+    { args: ["--base", "HEAD"], names: "no oxlint-baseline.json committed at `HEAD`" },
     { args: ["--base", "no-such-ref"], names: "`no-such-ref` names no commit" },
   ])("with no baseline to start from: $names", ({ args, names }) => {
     project(null);
@@ -246,7 +253,11 @@ describe("holdline oxlint prune refuses with 2, writing nothing", () => {
     },
   ])("naming $names", ({ input, terminal, names }) => {
     project(STALE);
-    const ran = runHoldline(["oxlint", "prune"], { cwd: repository.dir, input, terminal });
+    const ran = runHoldline(["oxlint", "prune", "--base", "HEAD"], {
+      cwd: repository.dir,
+      input,
+      terminal,
+    });
     expect(ran).toMatchObject({ code: 2, stdout: "" });
     expect(ran.stderr).toContain(names);
     expect(repository.read(BASELINE)).toBe(STALE);
@@ -266,9 +277,9 @@ describe("holdline --help", () => {
     );
   });
 
-  test("shows --base and its default", () => {
+  test("shows --base, with no default", () => {
     const shown = help(["oxlint", "prune", "--help"]);
     expect(shown).toContain("--base <ref>");
-    expect(shown).toContain('(default: "HEAD")');
+    expect(shown).not.toContain("(default:");
   });
 });

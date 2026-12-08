@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { fixtureRepository } from "../adapters/testing/fixtureRepository.js";
+import { fixtureRepository, git } from "../adapters/testing/fixtureRepository.js";
 import type { FixtureRepository } from "../adapters/testing/fixtureRepository.js";
 import { holdline } from "../contracts/holdline.js";
 import { answerOf, diagnostic, reportOf } from "./testing/oxlintReports.js";
@@ -47,10 +47,16 @@ function project(source = SOURCE, baseline = HELD): void {
   repository.write({ "src/a.ts": source, [BASELINE]: baseline });
 }
 
-/** Runs `check`, and asserts the baseline's bytes are as they were. */
+/** Commits the project, then runs `check --base HEAD`, and asserts the baseline's bytes are as they
+ *  were. */
 function check(input: string, args: readonly string[] = [], terminal = false): Ran {
   const before = repository.read(BASELINE);
-  const ran = runHoldline(["oxlint", "check", ...args], { cwd: repository.dir, input, terminal });
+  repository.commit();
+  const ran = runHoldline(["oxlint", "check", ...args, "--base", "HEAD"], {
+    cwd: repository.dir,
+    input,
+    terminal,
+  });
   expect(repository.read(BASELINE)).toBe(before);
   return ran;
 }
@@ -163,7 +169,11 @@ describe("holdline oxlint check refuses with 2, the baseline unchanged", () => {
 
   test("without a baseline, naming init, and creating none", () => {
     repository.write({ "src/a.ts": SOURCE });
-    const ran = runHoldline(["oxlint", "check"], { cwd: repository.dir, input: CLEAN });
+    repository.commit();
+    const ran = runHoldline(["oxlint", "check", "--base", "HEAD"], {
+      cwd: repository.dir,
+      input: CLEAN,
+    });
     expect(ran.code).toBe(2);
     expect(ran.stderr).toContain("`holdline oxlint init`");
     expect(existsSync(path.join(repository.dir, BASELINE))).toBe(false);
@@ -209,6 +219,13 @@ describe("holdline oxlint check --json", () => {
       stamp: "0.1.0",
       value: { command: "check", ok: code === 0 },
     });
+  });
+
+  test("names the base it compared with: the ref and the full commit HEAD resolves to", () => {
+    project();
+    const ran = check(CLEAN, ["--json"]);
+    const head = git(repository.dir, ["rev-parse", "HEAD"]).trim();
+    expect(answerOf(ran.stdout).base).toStrictEqual({ ref: "HEAD", commit: head });
   });
 });
 

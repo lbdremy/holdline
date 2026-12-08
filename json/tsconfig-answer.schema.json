@@ -131,6 +131,19 @@
       "required": ["entries", "debt"],
       "additionalProperties": false
     },
+    "base": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        }
+      },
+      "required": ["ref", "commit"],
+      "additionalProperties": false
+    },
     "written": {
       "type": "object",
       "properties": {

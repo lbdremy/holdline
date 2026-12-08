@@ -38,6 +38,12 @@ export function git(cwd: string, args: readonly string[]): string {
   return stdout;
 }
 
+/** Stages every file of the repository at `cwd` and commits, under a fixed identity. */
+export function commitAll(cwd: string, message = "fixture"): void {
+  git(cwd, ["add", "--all"]);
+  git(cwd, [...IDENTITY, "commit", "--quiet", "--allow-empty", "--message", message]);
+}
+
 /** A new repository in a temporary folder, on the branch `main`, with no commit. */
 export function fixtureRepository(): FixtureRepository {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-repository-")));
@@ -51,8 +57,7 @@ export function fixtureRepository(): FixtureRepository {
       }
     },
     commit: (message = "fixture"): void => {
-      git(dir, ["add", "--all"]);
-      git(dir, [...IDENTITY, "commit", "--quiet", "--allow-empty", "--message", message]);
+      commitAll(dir, message);
     },
     read: (file): string => readFileSync(path.join(dir, file), "utf8"),
     remove: (): void => {

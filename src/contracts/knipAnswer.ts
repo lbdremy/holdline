@@ -50,6 +50,8 @@ const KnipAnswerShape = Schema.Struct({
   hints: Schema.Array(Schema.Struct({ type: Schema.String, identifier: Schema.String })),
   /** The baseline the run read: its entries and how many of them carry `debt`. */
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
+  /** The base a `check` compared with: the ref the call named and the full commit it resolved to. */
+  base: Schema.optionalKey(Schema.Struct({ ref: Schema.String, commit: Schema.String })),
   /** The baseline the run wrote: its file, its entries and how many of them carry `debt`. */
   written: Schema.optionalKey(Schema.Struct({ file: Schema.String, entries: Count, debt: Count })),
   /** What `prune` did: the base the baseline was read from, and the stale entries it dropped, with

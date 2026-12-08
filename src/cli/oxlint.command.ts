@@ -14,10 +14,10 @@ import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/oxl
 import { refusalNote, renderAnswer } from "./oxlint.render.js";
 import { Answer, stamped, verdicts } from "./verdicts.contract.js";
 
-/** What the composition gives the `oxlint` commands: each use case's inputs, `prune`'s for the base
- *  its call names, and how a decided baseline is written. */
+/** What the composition gives the `oxlint` commands: each use case's inputs, `check`'s and `prune`'s
+ *  for the base their call names, and how a decided baseline is written. */
 export interface OxlintInputs {
-  readonly check: CheckInputs;
+  readonly check: (base: string) => CheckInputs;
   readonly init: InitInputs;
   readonly prune: (base: string) => PruneInputs;
   readonly writeBaseline: (text: string) => Effect.Effect<void>;
@@ -52,27 +52,36 @@ const initCommand = (inputs: OxlintInputs): Command<never, unknown> =>
     notes: refusalNote,
   });
 
+/** `check`'s options. */
+const CheckFlags = Schema.Struct({
+  base: Schema.String.annotateKey({
+    identifier: "ref",
+    description:
+      "The commit whose committed oxlint-baseline.json the working copy's is compared with, for example `--base origin/main`. Required",
+  }),
+});
+
 const checkCommand = (inputs: OxlintInputs): Command<never, unknown> =>
   defineCommand({
     name: "check",
     summary: "Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing",
-    help: "Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the baseline is missing or cannot be read. Never writes a file.",
-    examples: [`${PIPE} check`],
-    input: {},
+    help: "Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. It reads the oxlint-baseline.json committed at `--base` too, and names that base in its answer. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no Oxlint report, the report covers other files than git lists, the baseline is missing or cannot be read, or `--base` names no commit or its baseline cannot be read. Never writes a file.",
+    examples: [`${PIPE} check --base origin/main`],
+    input: { flags: reject(CheckFlags) },
     output: reject(Answer),
     exits: {},
     verdicts,
-    run: () => Effect.flatMap(check(inputs.check), answeredWith(inputs)),
+    run: ({ input }) => Effect.flatMap(check(inputs.check(input.flags.base)), answeredWith(inputs)),
     render,
     notes: refusalNote,
   });
 
 /** `prune`'s options. */
 const PruneFlags = Schema.Struct({
-  base: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("HEAD"))).annotateKey({
+  base: Schema.String.annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed oxlint-baseline.json is lowered. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
+      "The commit whose committed oxlint-baseline.json is lowered, for example `--base HEAD`. Required. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
   }),
 });
 
@@ -81,7 +90,7 @@ const pruneCommand = (inputs: OxlintInputs): Command<never, unknown> =>
     name: "prune",
     summary: "Rewrite oxlint-baseline.json from the base's, lowered to what the code has",
     help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base and at HEAD, never the working copy: lowers each entry of the base's to the least of its count, HEAD's (0 when HEAD has no such entry) and what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit, or the base or HEAD holds no baseline that can be read, and nothing is written then.",
-    examples: [`${PIPE} prune`],
+    examples: [`${PIPE} prune --base HEAD`],
     input: { flags: reject(PruneFlags) },
     output: reject(Answer),
     exits: {},
