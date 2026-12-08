@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.phax.run/schemas/spec-document/0.32.0.json",
   "kind": "spec",
-  "title": "Shrink against the base: `check --base` fails when a baseline grew since the change branched",
+  "title": "Shrink against the base: `check --base <ref>` fails when a baseline grew since the ref",
   "ground": [
     {
       "path": "docs/briefs/shrink-against-base.md",
@@ -87,17 +87,17 @@
   "context": "holdline holds three tools' accepted findings in baselines committed at the project root, each entry with its reason: `debt`, which `init` writes, or a sentence saying why the exception stays.\n\n- `holdline oxlint check|prune|init` and `oxlint-baseline.json`: one entry per file, rule and kind, with a `count`.\n- `holdline tsconfig check|prune|init` and `tsconfig-baseline.json`: one entry per configuration and option, with no count. The file also lists the configurations it holds, in `configs`. Each run judges the one configuration `--project` names.\n- `holdline knip check|prune|init` and `knip-baseline.json`: one entry per file, issue type and name, with no count.\n\n`check` reads the tool's report on stdin and the baseline in the working copy. It fails (exit 1) on what is past the baseline, on stale entries and on entries without a reason. It refuses (exit 2) input it cannot trust, and it never writes. It does not read git history. Each tool page says so: \"`check` compares the baseline file with the code. It does not compare the file with the git base, so review the changes\". `prune` is the only command that reads a commit. `prune --base <ref>` (default `HEAD`) reads the baseline committed at the ref through git, decoded and upgraded like any baseline. It refuses with exit 2 (`base-unresolved`) a ref that names no commit, and it only lowers.\n\nholdline has held itself since 2026-12-08. `pnpm lint`, `pnpm knip` and `pnpm tsconfig:check` pipe the reports into `pnpm holdline <tool> check`, run from source. The same commands run in three places:\n\n- `pnpm check:full`;\n- CI, on pull requests and on pushes to `main`, with `actions/checkout` at its default depth of one commit;\n- phax's `standard` profile: a protected-writer `prune` per tool before the gate, and `check` in the gate.\n\n`*-baseline.json` is a protected path of `phax.json`, so a phase writes a baseline only through `prune`. The archived holds-itself spec names this item as a non-goal: \"until it lands, the protected paths are what keep a run from growing a baseline\". The strictest-tsconfig spec decided that `check` does not compare a configuration with the base branch, and left that to this item: \"holding the baseline against the base holds the configuration too\".",
   "problem": "Nothing in holdline stops a baseline from growing. Anyone who edits `oxlint-baseline.json`, `knip-baseline.json` or `tsconfig-baseline.json` can add an entry, raise a count, relabel `debt` as an exception or list a new configuration, and `check` still passes: it judges against the same file that was edited.\n\nThe only guard is phax's protected paths, and they work only inside a phax run. A pull request from anyone, or an agent in an interactive session, can grow a baseline and CI stays green. The ruleset requires `ci` to pass, and `ci` passes. The docs ask the reader to review the baseline's diff, which is exactly the manual step holdline exists to remove.\n\nA baseline only works if whoever writes it is not the one it checks. The product's rule (\"an agent may remove an entry and never add one\") is stated in the brief and enforced by no command.",
   "productGoal": {
-    "statement": "`holdline <tool> check --base <ref>` also compares the baseline in the working copy with the one committed where the change branched from `<ref>`. It fails when the baseline grew: a new entry, a higher count, `debt` relabelled as an exception, or a configuration added. Lowering stays free. Anyone who edits the file, an agent included, may prune it in the same change. Only a change landed on the base branch raises it. holdline's own gates pass `--base origin/main` in `pnpm check:full`, in CI and in phax, so every pull request is held to the rule.",
+    "statement": "`holdline <tool> check --base <ref>` also compares the baseline in the working copy with the one committed at `<ref>`. It fails when the baseline grew: a new entry, a higher count, `debt` relabelled as an exception, or a configuration added. Lowering stays free. Anyone who edits the file, an agent included, may prune it in the same change. Only a change landed on the base branch raises it. `--base <ref>` is required on `check` and on `prune`, so no wiring leaves its base implicit. holdline's own gates pass `--base origin/main` to `check` in `pnpm check:full`, in CI and in phax, and `--base HEAD` to `prune`, so every pull request is held to the rule.",
     "guidingRule": "A change's baseline holds nothing its base did not accept."
   },
   "terminology": [
     {
       "term": "base ref",
-      "definition": "The ref `--base <ref>` names, such as `origin/main`."
+      "definition": "The ref `--base <ref>` names, such as `origin/main` or `HEAD`."
     },
     {
       "term": "base",
-      "definition": "The merge base of the base ref and `HEAD`: the commit the change branched from. When `HEAD` is the base ref or an ancestor of it, the base is `HEAD` itself."
+      "definition": "The commit the base ref names, read as it is: holdline computes no merge base. A branch whose base moved on rebases, or passes the merge base itself (in a shell, `--base \"$(git merge-base origin/main HEAD)\"`)."
     },
     {
       "term": "base's baseline",
@@ -126,16 +126,22 @@
   ],
   "requirements": [
     {
-      "id": "r-base-option",
-      "title": "check compares with the base when asked",
-      "pattern": "optional",
-      "statement": "WHERE `--base <ref>` is given to `holdline oxlint check`, `holdline tsconfig check` or `holdline knip check`, THE system SHALL compare the working copy's baseline with the baseline committed at the merge base of `<ref>` and `HEAD`, as well as comparing it with the code."
+      "id": "r-base-required",
+      "title": "--base is required on check and prune",
+      "pattern": "unwanted",
+      "statement": "IF `holdline oxlint`, `holdline tsconfig` or `holdline knip` is called to `check` or `prune` without `--base <ref>` THEN the system SHALL refuse the call with exit 64, naming `--base`, read no input and write no file."
     },
     {
-      "id": "r-no-option",
-      "title": "Without the option, check is unchanged",
+      "id": "r-base-option",
+      "title": "check compares with the base",
       "pattern": "event",
-      "statement": "WHEN `check` runs without `--base` THE system SHALL judge the baseline against the code only, as it does before this change, and read no commit."
+      "statement": "WHEN `--base <ref>` is given to `holdline oxlint check`, `holdline tsconfig check` or `holdline knip check` THE system SHALL compare the working copy's baseline with the baseline committed at `<ref>` itself, as well as comparing it with the code."
+    },
+    {
+      "id": "r-prune-explicit",
+      "title": "prune starts from the base it is given",
+      "pattern": "event",
+      "statement": "WHEN `--base <ref>` is given to `holdline <tool> prune` THE system SHALL prune as it does today from the baseline committed at `<ref>`, with no default base."
     },
     {
       "id": "r-base-read",
@@ -195,13 +201,7 @@
       "id": "r-unresolved",
       "title": "A ref that names no commit is refused",
       "pattern": "unwanted",
-      "statement": "IF `<ref>` names no commit THEN `check` SHALL exit 2, naming the ref, and give no verdict."
-    },
-    {
-      "id": "r-no-merge-base",
-      "title": "A history without the merge base is refused",
-      "pattern": "unwanted",
-      "statement": "IF `<ref>` and `HEAD` have no merge base in the history the clone holds THEN `check` SHALL exit 2, naming the ref and saying that its history must be fetched, and give no verdict."
+      "statement": "IF `<ref>` names no commit in the history the clone holds THEN `check` SHALL exit 2, naming the ref and saying that it must be fetched, and give no verdict."
     },
     {
       "id": "r-base-unreadable",
@@ -217,27 +217,27 @@
     },
     {
       "id": "r-base-branch",
-      "title": "On the base branch, the base is HEAD",
+      "title": "On the base branch, the base is the tip",
       "pattern": "event",
-      "statement": "WHEN `check --base <ref>` runs on a `HEAD` that `<ref>` already contains THE system SHALL compare with the baseline committed at `HEAD`, so that only an uncommitted change to the baseline can be growth."
+      "statement": "WHEN `check --base <ref>` runs with `HEAD` at the commit `<ref>` names THE system SHALL compare with the baseline committed at `HEAD`, so that only an uncommitted change to the baseline can be growth."
     },
     {
       "id": "r-base-named",
       "title": "The answer names the base",
       "pattern": "ubiquitous",
-      "statement": "The system shall name the base ref and the commit of the base in the text and the `--json` answer of every `check` run given `--base`, whether it passes or fails."
+      "statement": "The system shall name the base ref and the commit it names in the text and the `--json` answer of every `check` run, whether it passes or fails."
     },
     {
       "id": "r-wirings",
-      "title": "holdline's gates compare with origin/main",
+      "title": "holdline's wirings name their base",
       "pattern": "ubiquitous",
-      "statement": "holdline's repository shall pass `--base origin/main` to every `holdline <tool> check` of its `lint`, `knip` and `tsconfig:check` scripts and of the gate steps of phax's `standard` profile, and leave its prune scripts and before-gate prune steps unchanged."
+      "statement": "holdline's repository shall pass `--base origin/main` to every `holdline <tool> check` of its `lint`, `knip` and `tsconfig:check` scripts and of the gate steps of phax's `standard` profile, and `--base HEAD` to every `holdline <tool> prune` of its prune scripts and of phax's before-gate prune steps."
     },
     {
       "id": "r-ci-history",
-      "title": "CI fetches the history down to the merge base",
+      "title": "CI holds the base ref",
       "pattern": "ubiquitous",
-      "statement": "holdline's CI shall check out the repository with the history that holds `origin/main` and its merge base with the commit checked out."
+      "statement": "holdline's CI shall check out the repository with a history that holds the ref `origin/main`."
     },
     {
       "id": "r-phax-protected",
@@ -249,7 +249,7 @@
   "surface": [
     {
       "surface": "cli: holdline oxlint check --base",
-      "summary": "Piping Oxlint's report into `holdline oxlint check --base origin/main` also fails when the baseline grew since the change branched from `origin/main`.",
+      "summary": "Piping Oxlint's report into `holdline oxlint check --base origin/main` also fails when the baseline grew since `origin/main`.",
       "binding": "normative",
       "before": "$ { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check\n✓ oxlint: nothing past the baseline (42 entries, 30 debt)\n$? = 0",
       "after": "$ { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check --base origin/main\n✓ oxlint: nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)\n$? = 0\n\n$ { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check --base origin/main\n✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline\n  src/cli/run.ts     no-console                  line        0 → 1, new\n  src/core/parse.ts  typescript/no-explicit-any  diagnostic  2 → 3\n  src/legacy/old.ts  unicorn/no-process-exit     line        debt → exception\n  src/core/load.ts   no-await-in-loop            diagnostic  2 → 3, renamed from src/core/read.ts\n$? = 1"
@@ -269,11 +269,18 @@
       "after": "$ knip --production --strict --no-exit-code --reporter holdline/knip-reporter |\n    holdline knip check --report reports/knip-default.json --report - --base origin/main\n✓ knip: nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)\n$? = 0\n\n✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline\n  src/cli/run.ts     exports  runLegacy         new\n  src/core/parse.ts  exports  parseLegacy       debt → exception\n  src/core/load.ts   files    src/core/load.ts  debt → exception, renamed from src/core/read.ts\n$? = 1"
     },
     {
+      "surface": "cli: holdline <tool> check and prune, --base required",
+      "summary": "Calling `check` or `prune` of any tool without `--base <ref>` is refused, so every wiring names the base it compares with or prunes from.",
+      "binding": "normative",
+      "before": "$ { oxlint -f json . || true; } | holdline oxlint prune\n✓ pruned oxlint-baseline.json from HEAD: 1 lowered, 0 dropped\n$? = 0",
+      "after": "$ { oxlint -f json . || true; } | holdline oxlint prune\n✗ missing required option --base <ref>. Name the commit to start from, for example --base HEAD.\n$? = 64\n\n$ { oxlint -f json . || true; } | holdline oxlint prune --base HEAD\n✓ pruned oxlint-baseline.json from HEAD: 1 lowered, 0 dropped\n$? = 0\n\n$ { oxlint -f json . || true; } | holdline oxlint check\n✗ missing required option --base <ref>. Name the commit to compare with, for example --base origin/main.\n$? = 64"
+    },
+    {
       "surface": "cli: holdline <tool> check --base, refused",
-      "summary": "A base that does not resolve, or a clone too shallow to find where the change branched, stops `check` with exit 2 and says what to fetch.",
+      "summary": "A base that names no commit in the clone stops `check` with exit 2 and says what to fetch.",
       "binding": "normative",
       "before": null,
-      "after": "$ { oxlint -f json . || true; } | holdline oxlint check --base origin/nope\n✗ the base origin/nope names no commit. Fetch it, or name another with --base.\n$? = 2\n\n$ { oxlint -f json . || true; } | holdline oxlint check --base origin/main    # a clone made with --depth 1\n✗ origin/main and HEAD have no merge base in this clone's history. Fetch it (actions/checkout: fetch-depth: 0).\n$? = 2"
+      "after": "$ { oxlint -f json . || true; } | holdline oxlint check --base origin/nope\n✗ the base origin/nope names no commit. Fetch it, or name another with --base.\n$? = 2"
     },
     {
       "surface": "file: check-answer (holdline oxlint check --base --json)",
@@ -298,47 +305,58 @@
     },
     {
       "surface": "config: package.json scripts",
-      "summary": "`pnpm lint`, `pnpm knip` and `pnpm tsconfig:check` now also fail when a baseline grew since the change branched from `origin/main`; the prune scripts are unchanged.",
+      "summary": "`pnpm lint`, `pnpm knip` and `pnpm tsconfig:check` now also fail when a baseline grew since `origin/main`, and the prune scripts name `--base HEAD`.",
       "binding": "indicative",
-      "before": "\"lint\": \"{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | pnpm holdline oxlint check\",\n\"knip\": \"mkdir -p reports && … && knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts | pnpm holdline knip check --report reports/knip-default.json --report -\",\n\"tsconfig:check\": \"tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig check && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig check --project tsconfig.test.json\",",
-      "after": "\"lint\": \"{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | pnpm holdline oxlint check --base origin/main\",\n\"knip\": \"mkdir -p reports && … && knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts | pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main\",\n\"tsconfig:check\": \"tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig check --base origin/main && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main\","
+      "before": "\"lint\": \"{ oxlint … -f json . || true; } | pnpm holdline oxlint check\",\n\"lint:prune\": \"{ oxlint … -f json . || true; } | pnpm holdline oxlint prune && oxfmt oxlint-baseline.json\",\n\"knip\": \"mkdir -p reports && … | pnpm holdline knip check --report reports/knip-default.json --report -\",\n\"knip:prune\": \"mkdir -p reports && … | pnpm holdline knip prune --report reports/knip-default.json --report - && oxfmt knip-baseline.json\",\n\"tsconfig:check\": \"tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig check && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig check --project tsconfig.test.json\",\n\"tsconfig:prune\": \"tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig prune && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig prune --project tsconfig.test.json && oxfmt tsconfig-baseline.json\",",
+      "after": "\"lint\": \"{ oxlint … -f json . || true; } | pnpm holdline oxlint check --base origin/main\",\n\"lint:prune\": \"{ oxlint … -f json . || true; } | pnpm holdline oxlint prune --base HEAD && oxfmt oxlint-baseline.json\",\n\"knip\": \"mkdir -p reports && … | pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main\",\n\"knip:prune\": \"mkdir -p reports && … | pnpm holdline knip prune --report reports/knip-default.json --report - --base HEAD && oxfmt knip-baseline.json\",\n\"tsconfig:check\": \"tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig check --base origin/main && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main\",\n\"tsconfig:prune\": \"tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig prune --base HEAD && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig prune --project tsconfig.test.json --base HEAD && oxfmt tsconfig-baseline.json\","
     },
     {
       "surface": "config: .github/workflows/ci.yml",
-      "summary": "CI checks out the full history, so every pull request's baselines are compared with `origin/main` where the change branched.",
+      "summary": "CI checks out the full history, so `origin/main` exists in the clone and every pull request's baselines are compared with it.",
       "binding": "indicative",
       "before": "- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\n  with:\n    persist-credentials: false",
       "after": "- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\n  with:\n    persist-credentials: false\n    fetch-depth: 0"
     },
     {
       "surface": "config: phax.json gateProfiles.standard",
-      "summary": "A phax run's gate also compares each baseline with `origin/main`, while the baselines stay protected and are still pruned before the gate.",
+      "summary": "A phax run's gate also compares each baseline with `origin/main`, and its before-gate prune steps start from `HEAD`, while the baselines stay protected.",
       "binding": "indicative",
-      "before": "\"protectedPaths\": [\".oxlintrc.json\", \"…\", \"*-baseline.json\", \"…\"],\n\"steps\": [\n  {\n    \"command\": {\n      \"pipe\": [\n        \"pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .\",\n        \"pnpm holdline oxlint check\"\n      ],\n      \"exit\": \"last\"\n    },\n    \"surface\": \"local\",\n    \"firing\": \"every-phase\"\n  },\n  … \"pnpm holdline tsconfig check\"\n  … \"pnpm holdline tsconfig check --project tsconfig.test.json\"\n  … \"pnpm holdline knip check --report reports/knip-default.json --report -\"\n]",
-      "after": "\"protectedPaths\": [\".oxlintrc.json\", \"…\", \"*-baseline.json\", \"…\"],\n\"steps\": [\n  {\n    \"command\": {\n      \"pipe\": [\n        \"pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .\",\n        \"pnpm holdline oxlint check --base origin/main\"\n      ],\n      \"exit\": \"last\"\n    },\n    \"surface\": \"local\",\n    \"firing\": \"every-phase\"\n  },\n  … \"pnpm holdline tsconfig check --base origin/main\"\n  … \"pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main\"\n  … \"pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main\"\n]"
+      "before": "\"protectedPaths\": [\".oxlintrc.json\", \"…\", \"*-baseline.json\", \"…\"],\n\"beforeGate\": [ … \"pnpm holdline tsconfig prune\" … \"pnpm holdline tsconfig prune --project tsconfig.test.json\" … \"pnpm holdline oxlint prune\" … \"pnpm holdline knip prune --report reports/knip-default.json --report -\" ],\n\"steps\": [\n  {\n    \"command\": {\n      \"pipe\": [\n        \"pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .\",\n        \"pnpm holdline oxlint check\"\n      ],\n      \"exit\": \"last\"\n    },\n    \"surface\": \"local\",\n    \"firing\": \"every-phase\"\n  },\n  … \"pnpm holdline tsconfig check\"\n  … \"pnpm holdline tsconfig check --project tsconfig.test.json\"\n  … \"pnpm holdline knip check --report reports/knip-default.json --report -\"\n]",
+      "after": "\"protectedPaths\": [\".oxlintrc.json\", \"…\", \"*-baseline.json\", \"…\"],\n\"beforeGate\": [ … \"pnpm holdline tsconfig prune --base HEAD\" … \"pnpm holdline tsconfig prune --project tsconfig.test.json --base HEAD\" … \"pnpm holdline oxlint prune --base HEAD\" … \"pnpm holdline knip prune --report reports/knip-default.json --report - --base HEAD\" ],\n\"steps\": [\n  {\n    \"command\": {\n      \"pipe\": [\n        \"pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .\",\n        \"pnpm holdline oxlint check --base origin/main\"\n      ],\n      \"exit\": \"last\"\n    },\n    \"surface\": \"local\",\n    \"firing\": \"every-phase\"\n  },\n  … \"pnpm holdline tsconfig check --base origin/main\"\n  … \"pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main\"\n  … \"pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main\"\n]"
     }
   ],
   "nonGoals": [
     "`prune`'s report: what `prune --base` says it dropped stays as the docs state it today (its own ROADMAP item).",
-    "Any change to `init` or `prune`. Neither reads the new comparison, and `prune` does not move entries to a renamed file's new path.",
+    "Any change to `init`, or to `prune` beyond making `--base` required and dropping its `HEAD` default. Neither reads the new comparison, and `prune` does not move entries to a renamed file's new path.",
+    "Computing a merge base: holdline reads the commit the ref names. A branch whose base moved on rebases, or passes the merge base itself.",
     "The npm release, and running a published holdline in the gates.",
     "Who may merge or push a change that raises a baseline: that is the repository's rules and ruleset, not holdline's.",
-    "Fetching from a remote: holdline reads the history the clone holds and refuses when the base is not in it.",
-    "Reading a CI provider's environment (`GITHUB_BASE_REF`) or phax's gate request to find the base, unless a decision on the open questions says otherwise.",
+    "Fetching from a remote: holdline reads the history the clone holds and refuses when the ref is not in it.",
+    "Reading a CI provider's environment (`GITHUB_BASE_REF`) or phax's gate request to find the base: the base is always named by `--base`.",
     "Following a renamed TypeScript configuration: a configuration listed under a new path is a new configuration.",
-    "Detecting a wiring that drops `--base` or stops piping a configuration: the scripts, CI and `phax.json` are guarded by review and by the protected paths, not by holdline.",
+    "Detecting a wiring that drops `--base`'s intended ref or stops piping a configuration: the scripts, CI and `phax.json` are guarded by review and by the protected paths, not by holdline.",
     "Comparing the tools' configurations (`.oxlintrc.json`, `knip.json`, the tsconfigs) with the base: the ROADMAP's 'Strictest configurations' item.",
     "A command of its own for the comparison: it is part of `check` (the brief, settled)."
   ],
   "acceptanceCriteria": [
     {
-      "id": "ac-no-flag",
-      "name": "Without --base, check is unchanged",
-      "given": "a fixture repository whose working copy's `oxlint-baseline.json` adds an entry to the one committed at `HEAD`, with code that matches the working copy's baseline",
-      "when": "`holdline oxlint check` runs without `--base`, with and without `--json`",
-      "then": "it exits 0 and prints `✓ oxlint: nothing past the baseline (…)` with no mention of a base; the `--json` answer has no `base` key and an empty `grown`; and the same run in a repository with no commit holding a baseline also exits 0",
+      "id": "ac-base-required",
+      "name": "Without --base, check and prune are refused",
+      "given": "a fixture repository with a committed baseline for each tool and inputs on which each command would otherwise succeed",
+      "when": "`holdline oxlint check`, `holdline tsconfig check`, `holdline knip check`, `holdline oxlint prune`, `holdline tsconfig prune` and `holdline knip prune` each run without `--base`",
+      "then": "each exits 64, names `--base` on stderr, prints no verdict, and writes no file; the baselines' bytes are unchanged",
       "refs": [
-        "r-no-option"
+        "r-base-required"
+      ]
+    },
+    {
+      "id": "ac-prune-explicit",
+      "name": "prune --base HEAD prunes as before",
+      "given": "a baseline committed at `HEAD` with an entry the code no longer has",
+      "when": "`holdline <tool> prune --base HEAD` runs for each tool",
+      "then": "each exits 0 and writes the baseline with that entry dropped and every other entry and reason unchanged, as `prune` did with its former default",
+      "refs": [
+        "r-prune-explicit"
       ]
     },
     {
@@ -401,21 +419,11 @@
     {
       "id": "ac-unresolved",
       "name": "A ref that names no commit is refused",
-      "given": "a repository with no ref named `origin/nope`, and inputs on which each check would otherwise pass",
-      "when": "`holdline oxlint check --base origin/nope`, `holdline tsconfig check --base origin/nope` and `holdline knip check --base origin/nope` run",
-      "then": "each exits 2, names `origin/nope` on stderr, prints no verdict on stdout, and under `--json` answers with `refused.reason` `base-unresolved`",
+      "given": "a repository with no ref named `origin/nope`, and a shallow clone that does not hold `origin/main`, with inputs on which each check would otherwise pass",
+      "when": "`holdline oxlint check --base origin/nope`, `holdline tsconfig check --base origin/nope` and `holdline knip check --base origin/nope` run, and `holdline oxlint check --base origin/main` runs in the shallow clone",
+      "then": "each exits 2, names the ref on stderr, prints no verdict on stdout, and under `--json` answers with `refused.reason` `base-unresolved`",
       "refs": [
         "r-unresolved"
-      ]
-    },
-    {
-      "id": "ac-shallow",
-      "name": "A clone without the merge base is refused",
-      "given": "a clone that holds only the branch's tip and `origin/main`'s tip, each fetched at depth 1, sharing no commit in the clone",
-      "when": "`holdline oxlint check --base origin/main` runs, then again after `git fetch --unshallow`",
-      "then": "the first run exits 2, naming `origin/main` and saying that the history down to the merge base must be fetched; the second gives its verdict",
-      "refs": [
-        "r-no-merge-base"
       ]
     },
     {
@@ -451,11 +459,22 @@
       ]
     },
     {
+      "id": "ac-ref-itself",
+      "name": "The baseline is read at the ref, not at a merge base",
+      "given": "a branch made from `main` at commit A, a baseline lowered on `main` at commit B after the branch, and a branch whose baseline still holds the entry the lowering removed",
+      "when": "`holdline oxlint check --base main` runs on the branch, then `holdline oxlint check --base \"$(git merge-base main HEAD)\"`",
+      "then": "the first compares with B's baseline and reports no growth for the entry the branch left alone only if it is absent from B's baseline otherwise lists it as new; the second compares with A's baseline and reports no growth; each names the commit it read",
+      "refs": [
+        "r-base-option",
+        "r-base-named"
+      ]
+    },
+    {
       "id": "ac-json",
       "name": "The answer names the base and lists growth",
       "given": "a run that finds growth, a run that passes and a run refused for its base, each with `--base origin/main`",
       "when": "each runs with and without `--json`, for each of the three tools",
-      "then": "the exit codes are the same with and without `--json`; the answers of the first two hold `base` with `ref` `origin/main` and `commit` the merge base's full hash; each growth is listed in `grown` with its key and its `growth` (`new-entry`, `higher-count` for Oxlint, `debt-relabelled`), and a new TypeScript configuration in `grownConfigs`; and every answer is read by `parseDocument`",
+      "then": "the exit codes are the same with and without `--json`; the answers of the first two hold `base` with `ref` `origin/main` and `commit` the full hash of the commit it names; each growth is listed in `grown` with its key and its `growth` (`new-entry`, `higher-count` for Oxlint, `debt-relabelled`), and a new TypeScript configuration in `grownConfigs`; and every answer is read by `parseDocument`",
       "refs": [
         "r-base-named",
         "r-one-answer"
@@ -483,10 +502,10 @@
     },
     {
       "id": "ac-wirings",
-      "name": "One base in every wiring",
+      "name": "Every wiring names its base",
       "given": "`package.json`, `.github/workflows/ci.yml` and `phax.json` after the change",
       "when": "they are compared",
-      "then": "every `pnpm holdline … check` in the `lint`, `knip` and `tsconfig:check` scripts and in the `standard` profile's gate steps ends with `--base origin/main`; the `lint:prune`, `knip:prune` and `tsconfig:prune` scripts and the before-gate prune steps are unchanged; CI's checkout step sets `fetch-depth: 0`; and CI still runs `pnpm tsconfig:check`, `pnpm lint` and `pnpm knip`",
+      "then": "every `pnpm holdline … check` in the `lint`, `knip` and `tsconfig:check` scripts and in the `standard` profile's gate steps ends with `--base origin/main`; every `pnpm holdline … prune` in the `lint:prune`, `knip:prune` and `tsconfig:prune` scripts and in the before-gate prune steps ends with `--base HEAD`; CI's checkout step sets `fetch-depth: 0`; and CI still runs `pnpm tsconfig:check`, `pnpm lint` and `pnpm knip`",
       "refs": [
         "r-wirings",
         "r-ci-history"
@@ -504,7 +523,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-which-base",
       "question": "How does `check` learn its base: a flag, an environment variable, or a merge base holdline finds on its own?",
@@ -531,7 +551,39 @@
         }
       ],
       "recommendation": "flag",
-      "rationale": "`prune` already uses the name `--base`. The ref is visible in every wiring, and a forgotten flag is one line in a protected file that the maintainer reviews once. Without the flag, `check` behaves as it does today, so adopting holdline needs no git history."
+      "rationale": "`prune` already uses the name `--base`. The ref is visible in every wiring, and a forgotten flag is one line in a protected file that the maintainer reviews once. Without the flag, `check` behaves as it does today, so adopting holdline needs no git history.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "other",
+        "abandoned": [
+          "flag",
+          "flag-head",
+          "env",
+          "auto"
+        ],
+        "why": "The maintainer wants `--base` always to name the reference explicitly. `--base <ref>` is required on `check` and on `prune`, for the three tools (`oxlint`, `tsconfig`, `knip`): a `check` or a `prune` without `--base` is a refused call (exit 64), and `prune` loses its `HEAD` default. So no wiring leaves the base implicit. Every wiring names its ref. The package scripts and CI use `check --base origin/main`, and the `*:prune` scripts use `--base HEAD`. phax's before-gate `prune` steps use `--base HEAD`, the phase's base, and the gate's `check` steps use `--base origin/main`. This changes `prune`'s shipped surface (its help, `docs/oxlint.md`, `docs/tsconfig.md`, `docs/knip.md`), which this spec now covers. Revise the requirements, the surface and the criteria accordingly; adopting holdline without git history is no longer possible, which the maintainer accepts.",
+        "advocate": "The strongest case for flag: `check` stays as it is without the option and `prune` keeps its default, so adopting holdline needs no git history and shipped surface does not change.",
+        "principles": [
+          "S2",
+          "S3"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T13:57:28.973Z",
+        "revised": [
+          "productGoal",
+          "requirements",
+          "surface",
+          "nonGoals",
+          "acceptanceCriteria",
+          "planningNote",
+          "docsPage"
+        ]
+      },
+      "history": []
     },
     {
       "id": "q-base-point",
@@ -549,7 +601,38 @@
         }
       ],
       "recommendation": "merge-base",
-      "rationale": "In CI, a pull request's merge commit has the base's tip as its merge base, so both options read the same commit there. Locally and in phax, only the merge base keeps a change from failing for something the base branch did. The help and the docs state how this differs from `prune`."
+      "rationale": "In CI, a pull request's merge commit has the base's tip as its merge base, so both options read the same commit there. Locally and in phax, only the merge base keeps a change from failing for something the base branch did. The help and the docs state how this differs from `prune`.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "ref",
+        "abandoned": [
+          "merge-base"
+        ],
+        "why": "The ref given is the reference, read as it is: `check --base <ref>` reads the baseline committed at `<ref>` itself, as `prune --base <ref>` does, with no merge base computed by holdline. `--base` keeps one meaning across `check` and `prune`. A branch whose base moved on, after a prune on the base branch, rebases, or its wiring passes the merge base explicitly (in a shell, `--base \"$(git merge-base origin/main HEAD)\"`); the docs say so. q-base-branch's as-anywhere holds under this reading: CI on a push to `main` compares the tip with itself and passes, and a local raise on `main` is growth until it is pushed. Revise every place that reads at the merge base, and the history the clone needs (the ref itself, not the fork point).",
+        "advocate": "The strongest case for merge-base: it judges only what the change did, so a base branch that lowered its baseline after the branch point never makes the change's untouched entries look grown.",
+        "principles": [
+          "S1",
+          "S4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T13:57:28.973Z",
+        "revised": [
+          "title",
+          "productGoal",
+          "terminology",
+          "requirements",
+          "surface",
+          "nonGoals",
+          "acceptanceCriteria",
+          "planningNote",
+          "docsPage"
+        ]
+      },
+      "history": []
     },
     {
       "id": "q-no-base",
@@ -567,7 +650,28 @@
         }
       ],
       "recommendation": "refuse",
-      "rationale": "If holdline silently ignores a flag the operator gave, that is the very hole this item closes. Exit 2 is loud, names the fix, and costs one line of CI configuration (`fetch-depth: 0`)."
+      "rationale": "If holdline silently ignores a flag the operator gave, that is the very hole this item closes. Exit 2 is loud, names the fix, and costs one line of CI configuration (`fetch-depth: 0`).",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "refuse",
+        "abandoned": [
+          "warn"
+        ],
+        "why": "If holdline silently ignores a flag the operator gave, that is the very hole this item closes. Exit 2 is loud, names the fix, and costs one line of CI configuration (`fetch-depth: 0`).",
+        "advocate": "The strongest case for warn: a first commit or a fresh shallow clone still gets every other verdict instead of a refusal.",
+        "principles": [
+          "S1",
+          "S3"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T13:57:28.973Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-absent-at-base",
@@ -585,7 +689,28 @@
         }
       ],
       "recommendation": "empty",
-      "rationale": "An absent file accepts nothing, so treating it as empty keeps one rule with no special case. `init` is the maintainer's command, and the maintainer lands it where every raise lands."
+      "rationale": "An absent file accepts nothing, so treating it as empty keeps one rule with no special case. `init` is the maintainer's command, and the maintainer lands it where every raise lands.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "empty",
+        "abandoned": [
+          "skip"
+        ],
+        "why": "An absent file accepts nothing, so treating it as empty keeps one rule with no special case. `init` is the maintainer's command, and the maintainer lands it where every raise lands.",
+        "advocate": "The strongest case for skip: a pull request that adopts holdline can write its first baseline with `init` and pass its own check.",
+        "principles": [
+          "S1",
+          "S3"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T13:57:28.973Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-renames",
@@ -603,7 +728,27 @@
         }
       ],
       "recommendation": "follow",
-      "rationale": "Moving files is the commonest refactor of legacy code, and legacy files are the ones with entries. A move that git does not see as a rename still fails loudly, and never passes silently."
+      "rationale": "Moving files is the commonest refactor of legacy code, and legacy files are the ones with entries. A move that git does not see as a rename still fails loudly, and never passes silently.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "follow",
+        "abandoned": [
+          "maintainer"
+        ],
+        "why": "Moving files is the commonest refactor of legacy code, and legacy files are the ones with entries. A move that git does not see as a rename still fails loudly, and never passes silently.",
+        "advocate": "The strongest case for maintainer: the verdict depends only on the two baselines, never on git's similarity threshold.",
+        "principles": [
+          "S1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T13:57:28.973Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-base-branch",
@@ -626,7 +771,28 @@
         }
       ],
       "recommendation": "as-anywhere",
-      "rationale": "With the merge base, this behaviour falls out of the rule with no special case. CI on `main` compares `HEAD` with itself and passes, and the only cost is a local red check between a deliberate raise and its push."
+      "rationale": "With the merge base, this behaviour falls out of the rule with no special case. CI on `main` compares `HEAD` with itself and passes, and the only cost is a local red check between a deliberate raise and its push.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "as-anywhere",
+        "abandoned": [
+          "previous",
+          "none"
+        ],
+        "why": "With the merge base, this behaviour falls out of the rule with no special case. CI on `main` compares `HEAD` with itself and passes, and the only cost is a local red check between a deliberate raise and its push.",
+        "advocate": "The strongest case for previous: a raise the maintainer pushes to `main` is judged against the commit before it, so the local gate stays green while raising.",
+        "principles": [
+          "S1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T13:57:28.973Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-tsconfig-scope",
@@ -644,7 +810,28 @@
         }
       ],
       "recommendation": "whole-file",
-      "rationale": "What grows is the file, and comparing two baselines needs no report. A growth listed twice is a small price, while an unseen growth is the hole itself."
+      "rationale": "What grows is the file, and comparing two baselines needs no report. A growth listed twice is a small price, while an unseen growth is the hole itself.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "whole-file",
+        "abandoned": [
+          "piped"
+        ],
+        "why": "What grows is the file, and comparing two baselines needs no report. A growth listed twice is a small price, while an unseen growth is the hole itself.",
+        "advocate": "The strongest case for piped: each answer reports only the configuration it was given, so its `config` frames everything in it and nothing is listed twice.",
+        "principles": [
+          "S1",
+          "S5"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T13:57:28.973Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-phax",
@@ -662,41 +849,63 @@
         }
       ],
       "recommendation": "keep-protected",
-      "rationale": "holds-itself made a non-goal of guarding holdline's source from the phase under review, so phax's refusal is the one guard a phase cannot rewrite. Protected-writer pruning already lets a run lower a baseline. Revisit when the gates run a released holdline."
+      "rationale": "holds-itself made a non-goal of guarding holdline's source from the phase under review, so phax's refusal is the one guard a phase cannot rewrite. Protected-writer pruning already lets a run lower a baseline. Revisit when the gates run a released holdline.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "keep-protected",
+        "abandoned": [
+          "leave"
+        ],
+        "why": "holds-itself made a non-goal of guarding holdline's source from the phase under review, so phax's refusal is the one guard a phase cannot rewrite. Protected-writer pruning already lets a run lower a baseline. Revisit when the gates run a released holdline.",
+        "advocate": "The strongest case for leave: the agent edits and prunes the baseline itself, and the gate's `check --base` alone holds growth, so a renamed file no longer waits for the maintainer.",
+        "principles": [
+          "S1",
+          "C4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T13:57:28.973Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "The brief's settled points: the comparison is part of `check`; growth is a new entry, a higher count, or `debt` relabelled as anything else; lowering is free; the base's baseline is read from git and upgraded like any baseline.",
       "Growth for each tool. Oxlint: a new (file, rule, kind), a higher count, or debt relabelled. TypeScript: a new (configuration, option), debt relabelled, or a configuration added to `configs`. Knip: a new (file, type, name), or debt relabelled. Lowering is an entry removed, a count lowered, or a reason that became `debt`. A reason reworded from one exception to another, and a configuration removed with its entries, are not growth.",
-      "The option is named `--base <ref>`, as on `prune`. Growth exits 1 like every other failure of `check`. A base that cannot be used exits 2, like `prune`'s, under the existing `base-unresolved` refusal reason wherever it fits.",
-      "`init` and `prune` do not change.",
+      "`--base <ref>` is required on `check` and on `prune` of the three tools: a call without it is refused with exit 64, and `prune` loses its `HEAD` default. No wiring leaves its base implicit.",
+      "`check --base <ref>` reads the baseline committed at `<ref>` itself, as `prune --base <ref>` does; holdline computes no merge base. A branch whose base moved on rebases or passes the merge base itself.",
+      "Growth exits 1 like every other failure of `check`. A ref that names no commit exits 2, like `prune`'s, under the existing `base-unresolved` refusal reason.",
+      "`init` does not change, and `prune` changes only by requiring `--base`.",
+      "The wirings: `check --base origin/main` in the scripts, CI and phax's gate steps; `--base HEAD` in the `*:prune` scripts and phax's before-gate prune steps; `*-baseline.json` stays protected and each protected-writer prune step stays.",
       "The answers change in place at stamp 0.1.0, since holdline is not released (docs/formats.md, 'Until the first release').",
-      "The option name, the exit codes, the `--base origin/main` wiring strings and `fetch-depth: 0` are what tests hold verbatim. The text lines and the answers' new key spellings in §6 are indicative."
+      "The option name, its requiredness, the exit codes, the wiring strings and `fetch-depth: 0` are what tests hold verbatim. The text lines and the answers' new key spellings in §6 are indicative."
     ],
     "open": [
-      "The refusal reason for a ref whose merge base is not in the clone: `base-unresolved` with its own message, or a reason of its own.",
       "Whether an entry that grew in two ways (a higher count and relabelled debt) is listed once with both or once per way.",
       "How git is asked for renames between the base and the working copy (git's default similarity, tracked files only), and whether a file renamed only in the working copy, not yet staged, counts.",
       "Whether `origin/main` resolves in phax's workspace during a gate. If it does not, the gate step refuses with 2; the plan reports this and names the ref phax offers.",
-      "How the help of `check` and `prune` states that `check --base` reads at the merge base and `prune --base` at the ref.",
+      "The wording of the 64 refusal for a missing `--base`, which the command library's usage error already shapes.",
       "The order in which the parts land: the commands, then the protected wiring (`.github/workflows/ci.yml`, `phax.json`) the maintainer edits, then the unprotected scripts."
     ],
     "constraints": [
-      "The comparison of two baselines is pure and shared by the three tools. git (resolving the ref, the merge base, the file at a commit, renames) is reached from the adapters, through the port `prune` already reads a base with. The boundaries are the maintainer's.",
+      "The comparison of two baselines is pure and shared by the three tools. git (resolving the ref, the file at a commit, renames) is reached from the adapters, through the port `prune` already reads a base with. The boundaries are the maintainer's.",
       "`check` never fetches, never writes a ref, and never writes a file.",
-      "Refusals keep their order: stdin and the report, then the configuration and the pipe (TypeScript), then the working copy's baseline, then the base. A refusal of the base comes last.",
+      "Refusals keep their order: stdin and the report, then the configuration and the pipe (TypeScript), then the working copy's baseline, then the base. A refusal of the base comes last. A missing `--base` is a refused call (64) before any of them.",
       "No `as`, `!`, `any` or disable comment. The base's baseline is decoded with the same Effect Schema parse as any baseline.",
-      "`.github/workflows/ci.yml` and `phax.json` are protected paths, and their edits are the maintainer's. CI's `fetch-depth: 0` must land no later than the scripts' `--base origin/main`, or CI on pull requests refuses with 2.",
+      "`.github/workflows/ci.yml` and `phax.json` are protected paths, and their edits are the maintainer's. Because `--base` is required, the commands, the scripts, CI's `fetch-depth: 0` and phax's steps must land together, or the gates refuse.",
       "The ROADMAP's rule of one tool per pull request: the plan either splits the Oxlint and Knip changes into separate pull requests behind the shared comparison, or names the departure for the maintainer.",
-      "Regenerate `holdline.usage.kdl`, `docs/cli/reference.md` and the JSON Schemas. Update `docs/oxlint.md`, `docs/knip.md` and `docs/tsconfig.md` (Check in CI, `--json`, In a phax run, and the 'What holdline does not do' lines that become false) and `docs/formats.md`. Tick the ROADMAP item."
+      "Regenerate `holdline.usage.kdl`, `docs/cli/reference.md` and the JSON Schemas. Update `docs/oxlint.md`, `docs/knip.md` and `docs/tsconfig.md` (every `check` and `prune` example, `--json`, In a phax run, and the 'What holdline does not do' lines that become false) and `docs/formats.md`. Tick the ROADMAP item."
     ]
   },
   "docsPage": {
     "kind": "page",
     "page": "docs/against-the-base.md",
-    "reader": "A maintainer wiring holdline's checks into CI and phax, and the agent working in the project. It covers what `--base` compares, what counts as growth and as lowering for each tool, what a clone must fetch, what to do with a renamed file, and how the maintainer raises a baseline.",
-    "example": "# .github/workflows/ci.yml: fetch the history down to the merge base\n- uses: actions/checkout@v7\n  with:\n    fetch-depth: 0\n\n# each check also compares the baseline with where the change branched from main\n{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check --base origin/main\ntsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main\nknip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report - --base origin/main"
+    "reader": "A maintainer wiring holdline's checks into CI and phax, and the agent working in the project. It covers the required `--base`, what `check` compares, what counts as growth and as lowering for each tool, what a clone must hold, how to pass a merge base, what to do with a renamed file, and how the maintainer raises a baseline.",
+    "example": "# .github/workflows/ci.yml: hold the history, so origin/main is a ref of the clone\n- uses: actions/checkout@v7\n  with:\n    fetch-depth: 0\n\n# each check also compares the baseline with the one committed at origin/main\n{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check --base origin/main\ntsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main\nknip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report - --base origin/main\n\n# a branch whose base moved on names the merge base itself\n{ oxlint -f json . || true; } | holdline oxlint check --base \"$(git merge-base origin/main HEAD)\"\n\n# prune names its base too\n{ oxlint -f json . || true; } | holdline oxlint prune --base HEAD"
   }
 }
