@@ -261,7 +261,7 @@ step phax lets rewrite the baseline, and `check` runs in the gate:
             {
               "pipe": [
                 "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
-                "pnpm holdline knip prune --report reports/knip-default.json --report - --base HEAD"
+                "pnpm exec holdline knip prune --report reports/knip-default.json --report - --base HEAD"
               ],
               "exit": "first-failure"
             },
@@ -276,7 +276,7 @@ step phax lets rewrite the baseline, and `check` runs in the gate:
           "command": {
             "pipe": [
               "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
-              "pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main"
+              "pnpm exec holdline knip check --report reports/knip-default.json --report - --base origin/main"
             ],
             "exit": "first-failure"
           },

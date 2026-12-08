@@ -241,14 +241,14 @@ configuration:
             {
               "pipe": [
                 "pnpm exec tsc --showConfig -p tsconfig.json",
-                "pnpm holdline tsconfig prune --base HEAD"
+                "pnpm exec holdline tsconfig prune --base HEAD"
               ],
               "exit": "last"
             },
             {
               "pipe": [
                 "pnpm exec tsc --showConfig -p tsconfig.test.json",
-                "pnpm holdline tsconfig prune --project tsconfig.test.json --base HEAD"
+                "pnpm exec holdline tsconfig prune --project tsconfig.test.json --base HEAD"
               ],
               "exit": "last"
             },
@@ -263,7 +263,7 @@ configuration:
           "command": {
             "pipe": [
               "pnpm exec tsc --showConfig -p tsconfig.json",
-              "pnpm holdline tsconfig check --base origin/main"
+              "pnpm exec holdline tsconfig check --base origin/main"
             ],
             "exit": "last"
           },
@@ -274,7 +274,7 @@ configuration:
           "command": {
             "pipe": [
               "pnpm exec tsc --showConfig -p tsconfig.test.json",
-              "pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main"
+              "pnpm exec holdline tsconfig check --project tsconfig.test.json --base origin/main"
             ],
             "exit": "last"
           },
