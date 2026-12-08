@@ -18,7 +18,6 @@ const REPORTER = "knip --no-exit-code --reporter holdline/knip-reporter";
 const DEFAULT = reportText(["src/b.ts exports unusedB", "package.json devDependencies vitest"]);
 const PRODUCTION = reportText(["src/b.ts exports unusedB", "src/c.ts exports onlyTested"], {
   hintsGiven: false,
-  configLoadErrors: false,
 });
 
 /** The baseline holding `places`, each `file type name`, in that order, each with the reason
