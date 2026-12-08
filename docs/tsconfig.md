@@ -120,9 +120,9 @@ tsc --showConfig -p tsconfig.test.json | holdline tsconfig check --project tscon
 ✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (1 exception, 1 debt), nothing grown since origin/main (3f2a1c9)
 ```
 
-`--base <ref>` is required: without it `check` exits 64. `check` also compares the baseline file with the one committed
-at the base, and fails when it grew since. The commit must be in the clone (`fetch-depth: 0` in CI). See
-[Holding a baseline against the base](against-the-base.md).
+`--base <ref>` is required in a git repository: without it `check` exits 64. `check` also compares the baseline file
+with the one committed at the base, and fails when it grew since. The commit must be in the clone (`fetch-depth: 0` in
+CI). See [Holding a baseline against the base](against-the-base.md). Where git does not answer (the folder is in no work tree, or git does not run), leave `--base` out: `check` compares with no base and ends with `– not compared with a base: not a git repository` (or `git not found`); a `--base` given there exits 2 (`no-git`).
 
 TypeScript growth is judged on the whole file, whichever configuration is piped: a configuration newly listed, an
 entry added to any configuration, or `debt` relabelled as an exception fails every `check` run.
@@ -180,8 +180,8 @@ configuration `--project` names that are no longer needed, keeps every other ent
 their reasons, adds nothing, and overwrites `tsconfig-baseline.json`. So an entry added or edited by hand and not
 committed is erased: commit it first.
 
-`--base <ref>` is required: `HEAD` starts from the baseline committed at `HEAD`, and another commit's baseline is
-read the same way:
+`--base <ref>` is required, and `prune` needs git: where git does not answer it exits 2 (`no-git`). `HEAD` starts
+from the baseline committed at `HEAD`, and another commit's baseline is read the same way:
 
 ```sh
 tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base origin/main
@@ -318,6 +318,8 @@ holdline exits 2 when:
 - `init` finds the configuration already listed;
 - `--base` names no commit (`base-unresolved`), or `prune`'s base or `HEAD` holds no baseline, or one that does not
   list the configuration;
+- `--base` is given, or `prune` runs, where git does not answer: the folder is in no work tree, or git does not run
+  (`no-git`);
 - the baseline, or the one committed at the base of `check`, cannot be read, comes from a newer holdline, or has two entries for one configuration and option.
 
 The refusals are checked in this order, the same for the three commands: stdin, the named configuration, the pipe, the
@@ -352,7 +354,8 @@ newly listed since it, and in `grown` every entry that grew, whichever configura
 "grown": [{ "config": "tsconfig.json", "option": "skipLibCheck", "growth": "debt-relabelled" }]
 ```
 
-A refused run has no `base`.
+A refused run has no `base`. A `check` that compared with no base has `noBase` (`not-a-repository` or
+`git-not-found`) instead of `base`, `grownConfigs` and `grown`.
 
 `value` is `null` for an option that is unset and has no boolean default. When the running TypeScript is above 7.0, the
 answer also has `newestSet: "7.0"`. A refused run has `refused: { reason, message }`, and its failure lists are empty.

@@ -126,6 +126,7 @@ release; each is absent when it has no value, and every refused answer omits the
 | `grown`        | all three answers                        | Every entry that grew since the base, one item per way it grew                                |
 | `grownConfigs` | `tsconfig-answer`                        | The configurations the baseline lists and the base does not                                   |
 | `renamedFrom`  | the `grown` items of `check-answer` and `knip-answer` | The file's old path, when git saw it renamed since the base                       |
+| `noBase`       | all three answers                        | Why a `check` compared with no base: `not-a-repository` or `git-not-found`; then no `base` or `grown` |
 
 - `check-answer`: each `grown` item is `{ file, rule, kind, growth, base, count }`, with `growth` one of `new-entry`,
   `higher-count` or `debt-relabelled`, `base` the count at the base (0 for a new entry) and `count` the baseline's.
@@ -134,6 +135,10 @@ release; each is absent when it has no value, and every refused answer omits the
   `debt-relabelled`, and `grownConfigs` lists the configurations newly listed.
 
 An entry that grew in two ways is listed once per way. Growth makes `ok` false, with exit 1.
+
+`noBase` is set only where git does not answer (the folder is in no work tree, or git does not run) and the call
+named no `--base`. A `--base` given there, and every `prune` there, is refused with the reason `no-git`, which all
+three answers list beside `base-unresolved`.
 
 ## The tools' reports
 

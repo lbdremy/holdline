@@ -11,8 +11,8 @@ This applies to `oxlint`, `tsconfig` and `knip` alike.
 
 ## `--base` is required
 
-`check` and `prune` of the three tools take `--base <ref>`, and refuse a call without it: exit 64, naming
-`--base <ref>` on stderr. So every wiring says which base it uses.
+In a git repository, `check` and `prune` of the three tools take `--base <ref>`, and refuse a call without it: exit
+64, naming `--base <ref>` on stderr. So every wiring says which base it uses.
 
 - `check` takes the base it compares with: `--base origin/main`.
 - `prune` takes the base it starts from: `--base HEAD`.
@@ -22,6 +22,22 @@ $ { oxlint -f json . || true; } | holdline oxlint check
 ✗ missing required option --base <ref>
 $? = 64
 ```
+
+## Without git
+
+Where git does not answer, because the folder is in no work tree (an exported tree, a Docker build context without
+`.git`) or git does not run, there is no base to read:
+
+- `check` without `--base` runs without comparing with a base. Its answer has no `base` and no `grown`; `--json`
+  gives `noBase: "not-a-repository"` (or `"git-not-found"`), and the text ends with the line
+  `– not compared with a base: not a git repository` (or `git not found`), whether the check passes or fails.
+- `check --base <ref>` is refused, exit 2, reason `no-git`, writing nothing:
+  ``✗ --base `origin/main`: not a git repository``, or ``✗ --base `origin/main`: git not found``.
+- `prune` reads the baselines committed at the base and at `HEAD`, so it always needs git: it is refused the same way,
+  `--base` given or not.
+
+Oxlint's `check` also reads git's list of files, whatever the base: without git it is refused for that list
+(`no-file-list`) when no `--base` is given.
 
 ## What `check --base` compares
 

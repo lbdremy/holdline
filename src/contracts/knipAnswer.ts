@@ -23,6 +23,7 @@ const KnipRefusalReason = Schema.Literals([
   "duplicate-entries",
   "baseline-exists",
   "base-unresolved",
+  "no-git",
 ]);
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -52,6 +53,10 @@ const KnipAnswerShape = Schema.Struct({
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
   /** The base a `check` compared with: the ref the call named and the full commit it resolved to. */
   base: Schema.optionalKey(Schema.Struct({ ref: Schema.String, commit: Schema.String })),
+  /** Why a `check` compared with no base: git does not answer in the project's folder (it is in no
+   *  work tree, or git does not run) and the call named no base. Such an answer has no `base` and
+   *  no `grown`. */
+  noBase: Schema.optionalKey(Schema.Literals(["not-a-repository", "git-not-found"])),
   /** What grew since the base, one item per way an entry grew: a `check` that resolved its base sets
    *  it, empty when nothing grew. An entry holds no count, so it grows by being new or by `debt`
    *  relabelled as an exception. */

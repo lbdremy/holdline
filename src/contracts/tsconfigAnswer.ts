@@ -23,6 +23,7 @@ const TsconfigRefusalReason = Schema.Literals([
   "not-listed",
   "already-listed",
   "base-unresolved",
+  "no-git",
 ]);
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -59,6 +60,10 @@ const TsconfigAnswerShape = Schema.Struct({
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
   /** The base a `check` compared with: the ref the call named and the full commit it resolved to. */
   base: Schema.optionalKey(Schema.Struct({ ref: Schema.String, commit: Schema.String })),
+  /** Why a `check` compared with no base: git does not answer in the project's folder (it is in no
+   *  work tree, or git does not run) and the call named no base. Such an answer has no `base` and
+   *  no `grown`. */
+  noBase: Schema.optionalKey(Schema.Literals(["not-a-repository", "git-not-found"])),
   /** The configurations the baseline file lists that the base does not, in written order. They
    *  cover the whole file, not only `config`. A `check` that resolved its base sets it. */
   grownConfigs: Schema.optionalKey(Schema.Array(Schema.String)),

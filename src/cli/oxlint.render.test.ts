@@ -78,6 +78,29 @@ test("names the base on a last line when the check fails and nothing grew", () =
   );
 });
 
+test("ends with the line that says why it compared with no base, pass or fail", () => {
+  const { base: _none, ...unbased } = checked({ noBase: "not-a-repository" });
+  expect(renderAnswer(unbased, "oxlint-baseline.json")).toBe(
+    [
+      "✓ oxlint: nothing past the baseline (42 entries, 30 debt)",
+      "– not compared with a base: not a git repository",
+    ].join("\n"),
+  );
+  const ruleless = [{ file: "a.ts", line: 3, directive: "eslint-disable" }];
+  expect(
+    renderAnswer(
+      { ...unbased, ok: false, ruleless, noBase: "git-not-found" },
+      "oxlint-baseline.json",
+    ),
+  ).toBe(
+    [
+      "✗ a directive that names no rule",
+      "  a.ts:3  eslint-disable",
+      "– not compared with a base: git not found",
+    ].join("\n"),
+  );
+});
+
 test("ends the row of a renamed file with renamed from and its old path", () => {
   const grown = [
     {

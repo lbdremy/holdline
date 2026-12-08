@@ -4,7 +4,6 @@ import { baselineExists, readBaseline, writeBaseline } from "../adapters/system/
 import { baselineAt, renamesSince } from "../adapters/system/git.js";
 import { readReportFile } from "../adapters/system/reportFile.js";
 import { readStdin } from "../adapters/system/stdin.js";
-import type { Group } from "../commands/contract/index.js";
 import { BASELINE_FILE } from "../core/knip/index.js";
 import type { ReportsInputs } from "../core/knip/index.js";
 import { knipGroup } from "./knip.command.js";
@@ -17,12 +16,12 @@ const reportsOf = (reports: readonly string[]): ReportsInputs => ({
 });
 
 /** The `knip` group, each use case reading through the adapters of the working directory. */
-export const knip: Group<never, unknown> = knipGroup({
+export const knip: ReturnType<typeof knipGroup> = knipGroup({
   check: (reports, base) => ({
     ...reportsOf(reports),
     baselineText: () => readBaseline(BASELINE_FILE),
     base,
-    baselineAtBase: () => baselineAt(base, BASELINE_FILE),
+    baselineAtBase: (ref) => baselineAt(ref, BASELINE_FILE),
     renamesSince: (commit) => renamesSince(commit),
   }),
   prune: (reports, base) => ({

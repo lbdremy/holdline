@@ -40,7 +40,8 @@
             "duplicate-entries",
             "not-listed",
             "already-listed",
-            "base-unresolved"
+            "base-unresolved",
+            "no-git"
           ]
         },
         "message": {
@@ -143,6 +144,10 @@
       },
       "required": ["ref", "commit"],
       "additionalProperties": false
+    },
+    "noBase": {
+      "type": "string",
+      "enum": ["not-a-repository", "git-not-found"]
     },
     "grownConfigs": {
       "type": "array",

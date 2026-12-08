@@ -97,6 +97,26 @@ describe("renderKnipAnswer for check", () => {
     );
   });
 
+  test("ends with the line that says why it compared with no base, pass or fail", () => {
+    expect(renderKnipAnswer(checked({ ok: true, noBase: "not-a-repository" }))).toBe(
+      [
+        "✓ knip: nothing past the baseline (3 entries, 2 debt)",
+        "– not compared with a base: not a git repository",
+      ].join("\n"),
+    );
+    const answer = checked({
+      noBase: "git-not-found",
+      past: [{ file: "src/new.ts", type: "exports", name: "a" }],
+    });
+    expect(renderKnipAnswer(answer)).toBe(
+      [
+        "✗ past the baseline",
+        "  src/new.ts  exports  a",
+        "– not compared with a base: git not found",
+      ].join("\n"),
+    );
+  });
+
   test("ends the row of a renamed file with renamed from and its old path", () => {
     const answer = checked({
       base,

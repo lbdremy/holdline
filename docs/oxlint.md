@@ -47,9 +47,11 @@ and the next run without `--quiet` fails on all of them.
 ✓ oxlint: nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)
 ```
 
-`--base <ref>` is required: without it `check` exits 64. `check` also compares the baseline file with the one committed
-at the base, and fails when it grew since. The commit must be in the clone (`fetch-depth: 0` in CI). See
-[Holding a baseline against the base](against-the-base.md).
+`--base <ref>` is required in a git repository: without it `check` exits 64. `check` also compares the baseline file
+with the one committed at the base, and fails when it grew since. The commit must be in the clone (`fetch-depth: 0` in
+CI). See [Holding a baseline against the base](against-the-base.md). Oxlint's `check` reads git's list of files
+whatever the base, so where git does not answer (no work tree, or no git) it exits 2 either way: `no-git` with
+`--base`, `no-file-list` without.
 
 Why `|| true`: Oxlint exits 1 when it finds errors, including those your baseline accepts. Under `pipefail` (GitHub
 Actions' `shell: bash`), that alone would fail the pipeline. holdline judges instead. If Oxlint crashes, it prints no
@@ -103,8 +105,8 @@ do:
 the code has, drops the entries that reach 0, keeps every reason, adds or raises nothing, and overwrites
 `oxlint-baseline.json`. So an entry added or edited by hand and not committed is erased: commit it first.
 
-`--base <ref>` is required: `HEAD` starts from the baseline committed at `HEAD`, and another commit's baseline is
-read the same way:
+`--base <ref>` is required, and `prune` needs git: where git does not answer it exits 2 (`no-git`). `HEAD` starts
+from the baseline committed at `HEAD`, and another commit's baseline is read the same way:
 
 ```sh
 { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune --base origin/main
@@ -166,6 +168,8 @@ holdline exits 2 when:
 - `check` finds none, or `prune` finds none committed at the base or at `HEAD`, or the base names no commit
   (`base-unresolved`);
 - git cannot list the renames since the base;
+- `--base` is given, or `prune` runs, where git does not answer: the folder is in no work tree, or git does not run
+  (`no-git`);
 - the baseline, or the one committed at the base, cannot be read, comes from a newer holdline, or has two entries for one file, rule and kind.
 
 ## `--json`
@@ -195,7 +199,8 @@ baseline's `count`, and `renamedFrom` when the file was renamed:
 "grown": [{ "file": "src/core/load.ts", "rule": "no-await-in-loop", "kind": "diagnostic", "growth": "higher-count", "base": 2, "count": 3, "renamedFrom": "src/core/read.ts" }]
 ```
 
-A refused run has no `base`, and has `refused: { reason, message }`. `prune` adds `pruned`, `init` adds `written`, and `prune` leaves the
+A refused run has no `base`, and has `refused: { reason, message }`. The answer's `noBase` key, which the Knip and
+TypeScript answers set when `check` compares with no base, never appears here: without git, Oxlint's `check` is refused. `prune` adds `pruned`, `init` adds `written`, and `prune` leaves the
 four failure lists empty. In `pruned`, `found` is the count written: what the code has, capped by `HEAD`'s count. See
 [formats](formats.md).
 

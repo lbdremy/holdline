@@ -1,11 +1,12 @@
 // git's files in a fixture repository: tracked and untracked unignored, each once, relative to the
-// folder asked; the failure outside a repository; and the baseline as a commit holds it.
+// folder asked; the failure outside a repository; the baseline as a commit holds it; and whether
+// git answers at all.
 import { mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Effect } from "effect";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { baselineAt, gitFiles, renamesSince } from "./git.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { baselineAt, gitFiles, gitPresence, renamesSince } from "./git.js";
 import { fixtureRepository, git } from "../testing/fixtureRepository.js";
 import type { FixtureRepository } from "../testing/fixtureRepository.js";
 
@@ -226,5 +227,36 @@ describe("renamesSince", () => {
     expect(read).toMatchObject({ ok: false });
     expect(read).toHaveProperty("message", expect.stringMatching(/\S/u));
     expect(since(head(), "missing")).toMatchObject({ ok: false });
+  });
+});
+
+describe("gitPresence", () => {
+  test("is present in a repository's folder and in a subfolder of it", () => {
+    repository.write({ "packages/app/a.ts": "" });
+    expect(Effect.runSync(gitPresence(repository.dir))).toStrictEqual({ kind: "present" });
+    expect(Effect.runSync(gitPresence(path.join(repository.dir, "packages/app")))).toStrictEqual({
+      kind: "present",
+    });
+  });
+
+  test("is absent outside a repository, and inside its .git folder", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "holdline-no-repository-"));
+    const outside = Effect.runSync(gitPresence(dir));
+    rmSync(dir, { recursive: true, force: true });
+    const absent = { kind: "absent", cause: "not-a-repository" };
+    expect(outside).toStrictEqual(absent);
+    expect(Effect.runSync(gitPresence(path.join(repository.dir, ".git")))).toStrictEqual(absent);
+  });
+
+  test("is absent, git not found, when no git is on the PATH", () => {
+    vi.stubEnv("PATH", "");
+    try {
+      expect(Effect.runSync(gitPresence(repository.dir))).toStrictEqual({
+        kind: "absent",
+        cause: "git-not-found",
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

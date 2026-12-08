@@ -20,10 +20,15 @@ export interface Ran {
 }
 
 /** Runs holdline with `args` in `cwd`, `input` on its stdin; with `terminal`, its stdin says it is
- *  one. */
+ *  one; with `env`, in that environment instead of the test's (node itself is run by its path). */
 export function runHoldline(
   args: readonly string[],
-  call: { readonly cwd: string; readonly input: string; readonly terminal?: boolean },
+  call: {
+    readonly cwd: string;
+    readonly input: string;
+    readonly terminal?: boolean;
+    readonly env?: Readonly<Record<string, string>>;
+  },
 ): Ran {
   const terminal = call.terminal === true ? ["--import", AS_TERMINAL] : [];
   const node = ["--import", TSX, ...terminal, MAIN, ...args];
@@ -32,6 +37,7 @@ export function runHoldline(
     encoding: "utf8",
     input: call.input,
     timeout: CALL_TIMEOUT_MS,
+    ...(call.env === undefined ? {} : { env: call.env }),
   });
   return { code: status, stdout, stderr };
 }

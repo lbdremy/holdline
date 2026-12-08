@@ -9,15 +9,17 @@ import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
-import { BASELINE_FILE, check, init, prune } from "../core/oxlint/index.js";
+import type { CheckBase, GitPresence } from "../core/baseline/index.js";
+import { BASELINE_FILE, check, init, prune, refuse } from "../core/oxlint/index.js";
 import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/oxlint/index.js";
+import { checkBase, pruneBase } from "./base.command.js";
 import { refusalNote, renderAnswer } from "./oxlint.render.js";
 import { Answer, stamped, verdicts } from "./verdicts.contract.js";
 
 /** What the composition gives the `oxlint` commands: each use case's inputs, `check`'s and `prune`'s
  *  for the base their call names, and how a decided baseline is written. */
 export interface OxlintInputs {
-  readonly check: (base: string) => CheckInputs;
+  readonly check: (base: CheckBase) => CheckInputs;
   readonly init: InitInputs;
   readonly prune: (base: string) => PruneInputs;
   readonly writeBaseline: (text: string) => Effect.Effect<void>;
@@ -54,54 +56,64 @@ const initCommand = (inputs: OxlintInputs): Command<never, unknown> =>
 
 /** `check`'s options. */
 const CheckFlags = Schema.Struct({
-  base: Schema.String.annotateKey({
+  base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed oxlint-baseline.json the working copy's is compared with, for example `--base origin/main`. Required",
+      "The commit whose committed oxlint-baseline.json the working copy's is compared with, for example `--base origin/main`. Required where git answers; where it does not (the folder is in no work tree, or git does not run), leave it out and `check` compares with no base",
   }),
 });
 
-const checkCommand = (inputs: OxlintInputs): Command<never, unknown> =>
-  defineCommand({
+const checkCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
+  defineCommand.expecting<GitPresence>()({
     name: "check",
     summary: "Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing",
-    help: "Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. It also compares oxlint-baseline.json with the one committed at `--base`, read as that ref names it, and fails when the baseline grew since: an entry the base does not hold, a count above the base's, or an entry the base accepted as `debt` that now has another reason. Lowering never fails: an entry removed, a count lowered, a reason that became `debt`, one exception reworded as another. The answer names the base and lists what grew. Exits 0 when nothing fails; 1 when something does, growth included; 2 when stdin holds no Oxlint report, the report covers other files than git lists, the baseline is missing or cannot be read, or `--base` names no commit or its baseline cannot be read. Never writes a file.",
+    help: "Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. It also compares oxlint-baseline.json with the one committed at `--base`, read as that ref names it, and fails when the baseline grew since: an entry the base does not hold, a count above the base's, or an entry the base accepted as `debt` that now has another reason. Lowering never fails: an entry removed, a count lowered, a reason that became `debt`, one exception reworded as another. The answer names the base and lists what grew. Exits 0 when nothing fails; 1 when something does, growth included; 2 when stdin holds no Oxlint report, the report covers other files than git lists, the baseline is missing or cannot be read, or `--base` names no commit or its baseline cannot be read, or is given where git does not answer. Never writes a file. Where git does not answer in the folder (it is in no work tree, or git does not run), `--base` may be left out: `check` then compares with no base and its answer says why; given there, it is refused with 2.",
     examples: [`${PIPE} check --base origin/main`],
     input: { flags: reject(CheckFlags) },
     output: reject(Answer),
     exits: {},
     verdicts,
-    run: ({ input }) => Effect.flatMap(check(inputs.check(input.flags.base)), answeredWith(inputs)),
+    run: ({ input, preflight }) =>
+      Effect.flatMap(checkBase(preflight, input.flags.base), (based) =>
+        based.ok
+          ? Effect.flatMap(check(inputs.check(based.base)), answeredWith(inputs))
+          : Effect.flatMap(refuse("check", based.refusal), answeredWith(inputs)),
+      ),
     render,
     notes: refusalNote,
   });
 
 /** `prune`'s options. */
 const PruneFlags = Schema.Struct({
-  base: Schema.String.annotateKey({
+  base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed oxlint-baseline.json is lowered, for example `--base HEAD`. Required. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
+      "The commit whose committed oxlint-baseline.json is lowered, for example `--base HEAD`. Required: `prune` reads the baselines git committed, so where git does not answer it is refused, `--base` given or not. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
   }),
 });
 
-const pruneCommand = (inputs: OxlintInputs): Command<never, unknown> =>
-  defineCommand({
+const pruneCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
+  defineCommand.expecting<GitPresence>()({
     name: "prune",
     summary: "Rewrite oxlint-baseline.json from the base's, lowered to what the code has",
-    help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base and at HEAD, never the working copy: lowers each entry of the base's to the least of its count, HEAD's (0 when HEAD has no such entry) and what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit, or the base or HEAD holds no baseline that can be read, and nothing is written then.",
+    help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base and at HEAD, never the working copy: lowers each entry of the base's to the least of its count, HEAD's (0 when HEAD has no such entry) and what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit, or the base or HEAD holds no baseline that can be read, or git does not answer in the folder, and nothing is written then.",
     examples: [`${PIPE} prune --base HEAD`],
     input: { flags: reject(PruneFlags) },
     output: reject(Answer),
     exits: {},
     verdicts,
-    run: ({ input }) => Effect.flatMap(prune(inputs.prune(input.flags.base)), answeredWith(inputs)),
+    run: ({ input, preflight }) =>
+      Effect.flatMap(pruneBase(preflight, input.flags.base), (based) =>
+        based.ok
+          ? Effect.flatMap(prune(inputs.prune(based.base)), answeredWith(inputs))
+          : Effect.flatMap(refuse("prune", based.refusal), answeredWith(inputs)),
+      ),
     render,
     notes: refusalNote,
   });
 
 /** The `oxlint` group, its commands run with the inputs the composition gives. */
-export const oxlintGroup = (inputs: OxlintInputs): Group<never, unknown> =>
+export const oxlintGroup = (inputs: OxlintInputs): Group<never, GitPresence> =>
   defineGroup({
     name: "oxlint",
     summary: "Holds Oxlint's findings against oxlint-baseline.json",

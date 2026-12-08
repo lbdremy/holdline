@@ -3,7 +3,7 @@
 // configuration hint lists the hints in aligned rows, then what to fix.
 import type { KnipAnswer } from "../contracts/knipAnswer.js";
 import { counted } from "../core/baseline/index.js";
-import { baseText, columns, nothingGrownLines } from "./lines.contract.js";
+import { baseText, columns, notComparedLines, nothingGrownLines } from "./lines.contract.js";
 
 /** The baseline a pruned answer names; the core's `BASELINE_FILE` is the composition's to give. */
 const BASELINE_FILE = "knip-baseline.json";
@@ -106,6 +106,7 @@ export function renderKnipAnswer(answer: KnipAnswer): string {
     ...failureLines(answer),
     ...grownLines(answer),
     ...nothingGrownLines({ ...answer, grown: (answer.grown ?? []).length }),
+    ...notComparedLines(answer),
   ].join("\n");
 }
 

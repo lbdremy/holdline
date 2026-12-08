@@ -1,5 +1,7 @@
 // The text output's layout, shared by every renderer: a renderer may not import another one, so
-// the columns their rows are written in are the contract of the lines they print.
+// the columns their rows are written in, and the lines that name the base a check compared with or
+// why it compared with none, are the contract of the lines they print.
+import type { CheckAnswer } from "../contracts/checkAnswer.js";
 
 /** How a row of cells is written under a heading: indented, each column as wide as its widest cell
  *  in `rows`, two spaces between columns, no trailing space. Lists that share their columns (past,
@@ -36,4 +38,24 @@ export function nothingGrownLines({ command, ok, base, grown }: Compared): reado
     return [];
   }
   return [`✓ nothing grown since ${baseText(base)}`];
+}
+
+/** Why git does not answer in the project's folder, as every answer names it. */
+type NoGit = NonNullable<CheckAnswer["noBase"]>;
+
+/** Why git does not answer, as a line says it. */
+export const NO_GIT_TEXT: Readonly<Record<NoGit, string>> = {
+  "not-a-repository": "not a git repository",
+  "git-not-found": "git not found",
+};
+
+/** The line that ends a `check`'s text when it compared with no base, git not answering and the
+ *  call naming none, pass or fail; none otherwise. */
+export function notComparedLines({
+  command,
+  noBase,
+}: Readonly<{ command: string; noBase?: NoGit | undefined }>): readonly string[] {
+  return command === "check" && noBase !== undefined
+    ? [`– not compared with a base: ${NO_GIT_TEXT[noBase]}`]
+    : [];
 }

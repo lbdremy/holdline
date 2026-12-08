@@ -12,3 +12,5 @@ export { init } from "./init.command.js";
 export type { InitInputs } from "./init.command.js";
 export { prune } from "./prune.command.js";
 export type { PruneInputs } from "./prune.command.js";
+// The answer of a call the command line refuses before a use case runs (`no-git`).
+export { refuse } from "./refuse.query.js";

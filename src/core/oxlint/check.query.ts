@@ -3,7 +3,8 @@
 // one with two entries for a file, rule and kind, then a base that names no commit and a baseline
 // committed there that it cannot read, and reads the comments only after. What grew since that
 // base is listed beside every other failure, the entries of a renamed file followed to its new path;
-// git failing to list the renames refuses as an unresolved base. It writes nothing.
+// git failing to list the renames refuses as an unresolved base. Without git and without a base
+// named, it compares with none and says why. It writes nothing.
 import { Effect } from "effect";
 import {
   baseOf,
@@ -15,7 +16,7 @@ import {
   withRenamedFrom,
 } from "../baseline/index.js";
 import type { CheckAnswer } from "../../contracts/checkAnswer.js";
-import type { BaselineAtBase, Entry, Rename, Renames } from "../baseline/index.js";
+import type { BaselineAtBase, CheckBase, Entry, Rename, Renames } from "../baseline/index.js";
 import { answerWith, pipeInto, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
 import { entriesOf, refuseBaseline, sizeOf } from "./baseline.logic.js";
@@ -27,11 +28,11 @@ import type { CodeInputs } from "./code.reader.js";
 import type { OxlintKind } from "./found.logic.js";
 
 /** What `check` gathers: the code, the baseline's text, `null` when there is none, the base as the
- *  call names it, and the baseline committed there. */
+ *  call names it (or none, and why), and the baseline committed at a ref. */
 export interface CheckInputs extends CodeInputs {
   readonly baselineText: () => Effect.Effect<string | null>;
-  readonly base: string;
-  readonly baselineAtBase: () => Effect.Effect<BaselineAtBase>;
+  readonly base: CheckBase;
+  readonly baselineAtBase: (ref: string) => Effect.Effect<BaselineAtBase>;
   /** The files git renamed between a commit and the working tree. */
   readonly renamesSince: (commit: string) => Effect.Effect<Renames>;
 }
@@ -77,11 +78,11 @@ function withRenames(
   });
 }
 
-/** Reads the baseline committed at the base, which a refusal names as ``<file> at `<ref>` ``, then
- *  the files git renamed since. */
-function readBase(inputs: CheckInputs): Effect.Effect<BaseRead> {
+/** Reads the baseline committed at the base `ref`, which a refusal names as ``<file> at `<ref>` ``,
+ *  then the files git renamed since. */
+function readBase(inputs: CheckInputs, ref: string): Effect.Effect<BaseRead> {
   return Effect.gen(function* () {
-    const resolved = baseOf(inputs.base, yield* inputs.baselineAtBase());
+    const resolved = baseOf(ref, yield* inputs.baselineAtBase(ref));
     if (!resolved.ok) {
       return resolved;
     }
@@ -117,6 +118,31 @@ const grownSince = (
     ),
   );
 
+/** What the answer says of the base: the base and what grew since it, or why there is none. */
+type Since =
+  | { readonly ok: true; readonly keys: Pick<CheckAnswer, "base" | "grown" | "noBase"> }
+  | { readonly ok: false; readonly refusal: Refusal };
+
+/** What grew in the working copy's `entries` since the base the call names, or why `check`
+ *  compares with none. */
+function sinceBase(
+  inputs: CheckInputs,
+  entries: readonly Entry<OxlintKind>[],
+): Effect.Effect<Since> {
+  const { base } = inputs;
+  if (typeof base !== "string") {
+    return Effect.succeed({ ok: true, keys: { noBase: base.none } });
+  }
+  return Effect.map(readBase(inputs, base), (read): Since =>
+    read.ok
+      ? {
+          ok: true,
+          keys: { base: read.base, grown: grownSince(read.entries, entries, read.renames) },
+        }
+      : read,
+  );
+}
+
 /** Decides `check`: the answer; nothing is ever written. */
 export function check(inputs: CheckInputs): Effect.Effect<Decision> {
   return Effect.gen(function* () {
@@ -129,9 +155,9 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
       return refused("check", baseline.refusal);
     }
     const { entries } = baseline;
-    const atBase = yield* readBase(inputs);
-    if (!atBase.ok) {
-      return refused("check", atBase.refusal);
+    const since = yield* sinceBase(inputs, entries);
+    if (!since.ok) {
+      return refused("check", since.refusal);
     }
     const { found, ruleless } = yield* foundIn(inputs, read.report, read.files);
     return {
@@ -141,8 +167,7 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
         ...compare(found, entries),
         ruleless,
         baseline: sizeOf(entries),
-        base: atBase.base,
-        grown: grownSince(atBase.entries, entries, atBase.renames),
+        ...since.keys,
       }),
       write: null,
     } satisfies Decision;

@@ -187,6 +187,28 @@ describe("renderTsconfigAnswer, growth since the base", () => {
     );
   });
 
+  test("ends with the line that says why it compared with no base, pass or fail", () => {
+    expect(renderTsconfigAnswer({ ...PASSED, noBase: "not-a-repository" })).toBe(
+      [
+        "✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (2 exceptions, 1 debt)",
+        "– not compared with a base: not a git repository",
+      ].join("\n"),
+    );
+    const answer: TsconfigAnswer = {
+      ...PASSED,
+      ok: false,
+      noBase: "git-not-found",
+      unreasoned: [{ option: "skipLibCheck" }],
+    };
+    expect(renderTsconfigAnswer(answer)).toBe(
+      [
+        "✗ without a reason",
+        "  tsconfig.json  skipLibCheck",
+        "– not compared with a base: git not found",
+      ].join("\n"),
+    );
+  });
+
   test("lists the new configurations first, then the entries, under one heading", () => {
     const answer: TsconfigAnswer = {
       ...PASSED,

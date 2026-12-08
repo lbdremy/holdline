@@ -40,7 +40,8 @@
             "baseline-unreadable",
             "duplicate-entries",
             "baseline-exists",
-            "base-unresolved"
+            "base-unresolved",
+            "no-git"
           ]
         },
         "message": {
@@ -155,6 +156,10 @@
       },
       "required": ["ref", "commit"],
       "additionalProperties": false
+    },
+    "noBase": {
+      "type": "string",
+      "enum": ["not-a-repository", "git-not-found"]
     },
     "grown": {
       "type": "array",

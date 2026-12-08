@@ -1,13 +1,13 @@
-// git, as the commands ask it: the files of the working directory it tracks, and the untracked
-// ones it does not ignore, each once, relative to that directory with `/` between folders; a
-// baseline of that directory, named by its command, as a commit holds it; and the files git renamed
-// since a commit. git is spawned with an argument list and no shell, and never writes the index, a
+// git, as the commands ask it: whether it answers in the working directory at all; the files of
+// that directory it tracks, and the untracked ones it does not ignore, each once, relative to that
+// directory with `/` between folders; a baseline of that directory, named by its command, as a
+// commit holds it; and the files git renamed since a commit. git is spawned with an argument list and no shell, and never writes the index, a
 // ref or a file, nor fetches.
 import { spawnSync } from "node:child_process";
 import type { SpawnSyncReturns } from "node:child_process";
 import process from "node:process";
 import { Effect } from "effect";
-import type { BaselineAtBase, Renames } from "../../core/baseline/index.js";
+import type { BaselineAtBase, GitPresence, Renames } from "../../core/baseline/index.js";
 import type { Listing } from "../../core/oxlint/index.js";
 import { parseRenames } from "./gitRenames.js";
 
@@ -23,6 +23,19 @@ function whyNot(stderr: string): string {
   const [first = ""] = stderr.trim().split("\n");
   return first === "" ? "git ls-files failed" : first;
 }
+
+/** Whether git answers in `cwd`: it runs, and `cwd` is inside a work tree (not only inside a
+ *  repository's `.git` folder); or why not, git not running at all being `git-not-found`. */
+export const gitPresence = (cwd: string = process.cwd()): Effect.Effect<GitPresence> =>
+  Effect.sync((): GitPresence => {
+    const { status, stdout, error } = run(cwd, ["rev-parse", "--is-inside-work-tree"]);
+    if (error !== undefined) {
+      return { kind: "absent", cause: "git-not-found" };
+    }
+    return status === 0 && stdout.trim() === "true"
+      ? { kind: "present" }
+      : { kind: "absent", cause: "not-a-repository" };
+  });
 
 /** The files git tracks and the untracked ones it does not ignore, in `cwd`, in order, or why it
  *  cannot list them (`cwd` is not in a repository or does not exist, git is not installed). */
