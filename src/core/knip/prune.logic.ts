@@ -4,7 +4,8 @@
 import type { KnipReport } from "../../contracts/knipReport.js";
 import { keyOf } from "./baseline.logic.js";
 import type { KnipEntry } from "./baseline.logic.js";
-import { byPlace, compare } from "./compare.logic.js";
+import { compare } from "./compare.logic.js";
+import { byPlace } from "./findings.logic.js";
 
 /** The entries to write, and the stale ones dropped, each ordered by code point. */
 interface Pruned {

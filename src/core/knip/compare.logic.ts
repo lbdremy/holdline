@@ -5,10 +5,9 @@ import type { KnipReport } from "../../contracts/knipReport.js";
 import { isUnreasoned } from "../baseline/index.js";
 import { keyOf } from "./baseline.logic.js";
 import type { KnipEntry } from "./baseline.logic.js";
+import { byPlace } from "./findings.logic.js";
 
 type Finding = KnipReport["findings"][number];
-
-type Place = Pick<Finding, "file" | "type" | "name">;
 
 /** What a comparison lists, each list ordered by file, type and name, by code point. */
 interface Comparison {
@@ -19,26 +18,6 @@ interface Comparison {
   /** Entries whose reason is empty or only whitespace. */
   readonly unreasoned: readonly KnipEntry[];
 }
-
-/** The code points of `text`, in order. */
-const pointsOf = (text: string): readonly number[] =>
-  Array.from(text, (character) => character.codePointAt(0) ?? 0);
-
-/** Two strings compared by code point, not by locale nor by UTF-16 unit. */
-function byCodePoint(left: string, right: string): number {
-  const [leftPoints, rightPoints] = [pointsOf(left), pointsOf(right)];
-  const differs = leftPoints.findIndex((point, index) => point !== rightPoints[index]);
-  if (differs === -1) {
-    return leftPoints.length - rightPoints.length;
-  }
-  return (leftPoints[differs] ?? 0) - (rightPoints[differs] ?? -1);
-}
-
-/** Two findings or entries in the order of a comparison: by file, type and name. */
-export const byPlace = (left: Place, right: Place): number =>
-  byCodePoint(left.file, right.file) ||
-  byCodePoint(left.type, right.type) ||
-  byCodePoint(left.name, right.name);
 
 /** The report's findings held against `entries`. */
 export function compare(
