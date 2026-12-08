@@ -15,14 +15,20 @@ holdline reads a report that its own Knip reporter, `holdline/knip-reporter`, pr
 production run gives (an export only a test uses) counts too.
 
 ```sh
-mkdir -p reports
-knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report -
+mkdir -p reports && rm -f reports/knip-default.json &&
+  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  holdline knip check --report reports/knip-default.json --report -
 ```
 
-- `--no-exit-code` keeps Knip's exit at 0 for the findings your baseline accepts. holdline judges instead; if Knip
-  crashes, it prints no valid report, and holdline exits 2. No `|| true`, so the commands work in a shell and as
-  phax steps alike.
+- `--no-exit-code` keeps Knip's exit at 0 for the findings your baseline accepts: holdline judges instead. A non-zero
+  exit then means Knip itself failed: a bad option, a crash, or a configuration file it could not load, for which
+  Knip still prints its report and exits 2, even with `--no-exit-code`. No `|| true`.
+- `&&` stops at the first failure, so holdline never reads the default report of a run that failed. The report is
+  removed first, so a file an earlier run left is never read as the current one.
+- In the pipe, holdline's exit is the pipe's. A production run that failed gives it nothing to read, or a report that
+  records the configuration file Knip could not load, and holdline refuses either with exit 2. Add
+  `set -o pipefail` to make Knip's own exit fail the pipe too.
 - `--output-file` writes the default report to a file. `--report <file>` reads it, and `--report -` reads stdin, the
   production report. `--report` can be repeated, and `-` at most once.
 - With no `--report`, stdin is the one report.
@@ -33,8 +39,10 @@ Pass the same reports to `init`, `check` and `prune`.
 ## Write the baseline once
 
 ```sh
-knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip init --report reports/knip-default.json --report -
+mkdir -p reports && rm -f reports/knip-default.json &&
+  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  holdline knip init --report reports/knip-default.json --report -
 git add knip-baseline.json
 ```
 
@@ -50,8 +58,10 @@ Commit the file: `prune` starts from the committed one.
 ## Check in CI, and before each commit
 
 ```sh
-knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report -
+mkdir -p reports && rm -f reports/knip-default.json &&
+  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  holdline knip check --report reports/knip-default.json --report -
 ```
 
 ```
@@ -84,8 +94,10 @@ What to do:
 ## Prune after removing dead code
 
 ```sh
-knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report -
+mkdir -p reports && rm -f reports/knip-default.json &&
+  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  holdline knip prune --report reports/knip-default.json --report -
 ```
 
 ```
@@ -100,7 +112,10 @@ committed is erased: commit it first.
 `--base <ref>` starts from another commit's baseline:
 
 ```sh
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --base origin/main --report reports/knip-default.json --report -
+mkdir -p reports && rm -f reports/knip-default.json &&
+  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  holdline knip prune --base origin/main --report reports/knip-default.json --report -
 ```
 
 The baseline committed at `HEAD` still caps the result: an entry `HEAD` no longer has stays dropped, and an entry the
@@ -195,8 +210,11 @@ A refused run has `refused: { reason, message }`. `prune` adds `pruned`, `init` 
 ## In a phax run
 
 phax runs a step's command without a shell, so it takes the pipe as an object: `{ "pipe": [producer, consumer],
-"exit": "last" }`. With `"exit": "last"`, holdline's exit is the step's. `prune` runs as a protected writer before the
-gate, the one step phax lets rewrite the baseline, and `check` runs in the gate:
+"exit": "first-failure" }`. With `--no-exit-code`, Knip exits non-zero only when it failed, so `"first-failure"` fails
+the step on Knip's own exit; when Knip exits 0, holdline's exit (0, 1 or 2) is the step's. A before-gate `command`
+list stops at its first failing command, so a default run that fails stops the step, and the report is removed before
+it, so the gate never reads one an earlier attempt left. `prune` runs as a protected writer before the gate, the one
+step phax lets rewrite the baseline, and `check` runs in the gate:
 
 ```json
 {
@@ -207,13 +225,14 @@ gate, the one step phax lets rewrite the baseline, and `check` runs in the gate:
         {
           "id": "prune-dead-code",
           "command": [
+            "rm -f reports/knip-default.json",
             "pnpm exec knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json",
             {
               "pipe": [
                 "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
                 "pnpm exec holdline knip prune --report reports/knip-default.json --report -"
               ],
-              "exit": "last"
+              "exit": "first-failure"
             },
             "pnpm exec oxfmt knip-baseline.json"
           ],
@@ -228,7 +247,7 @@ gate, the one step phax lets rewrite the baseline, and `check` runs in the gate:
               "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
               "pnpm exec holdline knip check --report reports/knip-default.json --report -"
             ],
-            "exit": "last"
+            "exit": "first-failure"
           },
           "surface": "structural",
           "firing": "every-phase"
