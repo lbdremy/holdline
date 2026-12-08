@@ -57,10 +57,9 @@ export function entriesOf(text: string, named: string): BaselineRead {
   if (!read.ok) {
     const { failure } = read;
     const at = failure.kind === "invalid" && failure.path !== "" ? ` at ${failure.path}` : "";
-    const upgrade = failure.kind === "newer-release" ? " Upgrade holdline to read it." : "";
     return refuseBaseline(
       "baseline-unreadable",
-      `${named} cannot be read (${failure.kind}${at}): ${failure.message}${upgrade}`,
+      `${named} cannot be read (${failure.kind}${at}): ${failure.message}`,
     );
   }
   const { entries } = read.value;

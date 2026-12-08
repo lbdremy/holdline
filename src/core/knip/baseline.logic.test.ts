@@ -49,6 +49,21 @@ describe("entriesOf", () => {
     expect(JSON.stringify(read)).toContain(says);
   });
 
+  test("asks once to upgrade holdline for a baseline a newer release wrote", () => {
+    const text = JSON.stringify({
+      $schema: "https://unpkg.com/holdline@0.5.0/json/knip-baseline.schema.json",
+      entries: [],
+    });
+    expect(entriesOf(text, "b.json")).toStrictEqual({
+      ok: false,
+      refusal: {
+        reason: "baseline-unreadable",
+        message:
+          "b.json cannot be read (newer-release): knip-baseline is stamped 0.5.0; this holdline reads knip-baseline up to 0.1.0. Upgrade holdline.",
+      },
+    });
+  });
+
   test("refuses two entries for one file, type and name, naming them", () => {
     const entries = [entry(["a.ts", "exports", "x"]), entry(["a.ts", "exports", "x"], "again")];
     const read = entriesOf(holdline.write("knip-baseline", { entries }), "b.json");
