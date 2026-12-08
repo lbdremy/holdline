@@ -507,7 +507,7 @@ Given a clone whose `HEAD` is `origin/main`'s tip, with a baseline committed the
 
 ### The baseline is read at the ref, not at a merge base
 
-Given a branch made from `main` at commit A, a baseline lowered on `main` at commit B after the branch, and a branch whose baseline still holds the entry the lowering removed, when `holdline oxlint check --base main` runs on the branch, then `holdline oxlint check --base "$(git merge-base main HEAD)"`, then the first compares with B's baseline and reports no growth for the entry the branch left alone only if it is absent from B's baseline otherwise lists it as new; the second compares with A's baseline and reports no growth; each names the commit it read. (refs §5.2, §5.17)
+Given a branch made from `main` at commit A, whose baseline holds an entry E; a commit B on `main` after the branch, whose baseline no longer holds E because a prune lowered it; and the branch leaving its baseline untouched, with nothing else failing, when `holdline oxlint check --base main` runs on the branch, then `holdline oxlint check --base "$(git merge-base main HEAD)"`, then the first compares with B's baseline, lists E as growth (an entry B does not hold) and exits 1; the second compares with A's baseline, reports no growth and exits 0; each answer names the commit it read. (refs §5.2, §5.17)
 
 ### The answer names the base and lists growth
 
