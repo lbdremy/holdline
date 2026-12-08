@@ -34,6 +34,7 @@ const reportOf = (...findings: readonly KnipFinding[]): KnipReport => ({
   reported: REPORTED,
   findings,
   hints: [],
+  hintsGiven: true,
 });
 
 /** `init` on the reports given as files, with no baseline yet. */
@@ -69,11 +70,17 @@ describe("compare (naming)", () => {
 
 describe("mergeReports", () => {
   test("counts once a finding both the default and the production run report", () => {
-    const defaultRun = reportOf(unusedExport, unusedType);
+    // phax's production run carried the hint; Knip's production run gives none, so here the
+    // default run carries it.
+    const defaultRun: KnipReport = {
+      ...reportOf(unusedExport, unusedType),
+      hints: [{ type: "ignoreBinaries", identifier: "vibe" }],
+    };
     const productionRun: KnipReport = {
       reported: REPORTED,
       findings: [{ ...unusedExport }, unusedFile],
-      hints: [{ type: "ignoreBinaries", identifier: "vibe" }],
+      hints: [],
+      hintsGiven: false,
     };
     const both = merged([defaultRun, productionRun]);
     expect(both.findings).toHaveLength(3);
@@ -85,7 +92,7 @@ describe("mergeReports", () => {
       refused: { reason: "config-hints" },
       hints: [{ type: "ignoreBinaries", identifier: "vibe" }],
     });
-    expect(initOn([defaultRun, { ...productionRun, hints: [] }]).answer).toMatchObject({
+    expect(initOn([{ ...defaultRun, hints: [] }, productionRun]).answer).toMatchObject({
       ok: true,
       written: { entries: 3, debt: 3 },
     });
@@ -117,6 +124,7 @@ describe("the reporter's line", () => {
       reported: ["exports"],
       findings: [{ type: "exports", file: "src/a.ts", name: "a" }],
       hints: [{ type: "ignoreDependencies", identifier: "esbuild" }],
+      hintsGiven: true,
     });
     expect(readReport({ kind: "stdin" }, { kind: "text", text: line }, "check")).toStrictEqual({
       ok: true,
@@ -124,6 +132,7 @@ describe("the reporter's line", () => {
         reported: ["exports"],
         findings: [{ type: "exports", file: "src/a.ts", name: "a" }],
         hints: [{ type: "ignoreDependencies", identifier: "esbuild" }],
+        hintsGiven: true,
       },
     });
   });

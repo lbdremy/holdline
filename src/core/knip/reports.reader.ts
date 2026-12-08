@@ -2,9 +2,12 @@
 // files `--report` names. With no `--report`, stdin is the one report; otherwise each is read in
 // the order given, `-` naming stdin, which is read only then and at most once. Every report is
 // read and decoded before anything is compared, and the first that cannot be refuses the run.
+// Then, when no report's run gave Knip's configuration hints (a `--production` run never does), the
+// run is refused: a hint would pass unseen.
 import { Effect } from "effect";
 import type { KnipReport } from "../../contracts/knipReport.js";
 import type { Stdin } from "../baseline/index.js";
+import { REPORTER } from "./answer.logic.js";
 import type { KnipCommand, Refusal } from "./answer.logic.js";
 import { merged } from "./findings.logic.js";
 import { readReport } from "./report.logic.js";
@@ -32,6 +35,15 @@ type ReportsRead =
 /** The value `--report` gives to name stdin. */
 const STDIN = "-";
 
+/** Where the documented wiring writes the default run's report. */
+const DEFAULT_REPORT = "reports/knip-default.json";
+
+/** The refusal of reports none of whose runs gave Knip's configuration hints. */
+const hintsUnseen = (command: KnipCommand): Refusal => ({
+  reason: "hints-unseen",
+  message: `no report given had Knip's configuration hints: Knip gives none in a \`--production\` run or with \`--no-config-hints\`, so a hint would pass unseen. Give the default run's report with \`--report\`: run \`${REPORTER} --output-file ${DEFAULT_REPORT}\`, then \`holdline knip ${command} --report ${DEFAULT_REPORT} --report -\`.`,
+});
+
 /** Reads every report `inputs` names, for `command`, and merges them. */
 export function readReports(
   inputs: ReportsInputs,
@@ -58,6 +70,10 @@ export function readReports(
       }
       reports.push(read.report);
     }
-    return { ok: true, report: merged(reports) } satisfies ReportsRead;
+    const report = merged(reports);
+    if (!report.hintsGiven) {
+      return { ok: false, refusal: hintsUnseen(command) } satisfies ReportsRead;
+    }
+    return { ok: true, report } satisfies ReportsRead;
   });
 }

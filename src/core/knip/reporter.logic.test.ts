@@ -101,6 +101,7 @@ describe("the recorded input of Knip 6.53.0, on the fixture", () => {
         { file: "src/shapes.ts", type: "enumMembers", name: "Color.Teal" },
       ],
       hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
+      hintsGiven: true,
     });
   });
 
@@ -137,6 +138,7 @@ describe("the findings", () => {
       reported: ["exports", "subpaths"],
       findings: [{ file: "package.json", type: "subpaths", name: "./x" }],
       hints: [],
+      hintsGiven: true,
     });
   });
 
@@ -147,6 +149,7 @@ describe("the findings", () => {
       reported: ["duplicates"],
       findings: [{ file: "src/dup.ts", type: "duplicates", name: "a|b" }],
       hints: [],
+      hintsGiven: true,
     });
   });
 
@@ -173,10 +176,15 @@ describe("the findings", () => {
 });
 
 describe("the hints", () => {
-  test("are none when the run disables them", () => {
+  test("are none when the run disables them, and the report says the run gave none", () => {
     const configurationHints = [{ type: "entry-empty", identifier: "src/nope.ts" }];
     expect(bodyOf(inputWith({ configurationHints, isDisableConfigHints: true }))).toMatchObject({
       hints: [],
+      hintsGiven: false,
+    });
+    expect(bodyOf(inputWith({ configurationHints }))).toMatchObject({
+      hints: configurationHints,
+      hintsGiven: true,
     });
   });
 

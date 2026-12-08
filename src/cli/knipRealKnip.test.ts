@@ -126,6 +126,34 @@ describe("holdline knip on the reports of the installed Knip", () => {
     expect(past.stdout).toMatch(/src\/c\.ts\s+exports\s+onlyTested/u);
   });
 
+  test("the production run gives no hint, so a check given only its report is refused", () => {
+    const dir = project(KNIP_FIXTURE);
+    writeFileSync(path.join(dir, BASELINE), holdline.write("knip-baseline", { entries: [] }));
+    const hinted = knip(dir, REPORTER).stdout;
+    const production = productionRun(dir).stdout;
+    expect(holdline.parse["knip-report"](hinted)).toMatchObject({
+      ok: true,
+      value: { hints: [{ type: "entry-empty", identifier: "src/nope.ts" }], hintsGiven: true },
+    });
+    expect(holdline.parse["knip-report"](production)).toMatchObject({
+      ok: true,
+      value: { hints: [], hintsGiven: false },
+    });
+    const check = runHoldline(["knip", "check", "--json"], { cwd: dir, input: production });
+    expect(check.code).toBe(2);
+    expect(holdline.parse["knip-answer"](check.stdout)).toMatchObject({
+      ok: true,
+      value: { refused: { reason: "hints-unseen" } },
+    });
+    writeFileSync(path.join(dir, "production.json"), production);
+    const both = runHoldline(["knip", "check", "--report", "production.json", "--report", "-"], {
+      cwd: dir,
+      input: hinted,
+    });
+    expect(both.code).toBe(1);
+    expect(both.stdout).toContain("entry-empty");
+  });
+
   test("a line moved above an export changes neither Knip's report nor check's verdict", () => {
     const dir = project(KNIP_MODES_FIXTURE);
     writeFileSync(

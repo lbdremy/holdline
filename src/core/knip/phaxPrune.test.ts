@@ -30,6 +30,7 @@ const reportOf = (...findings: readonly KnipFinding[]): KnipReport => ({
   reported: ["exports", "files", "types"],
   findings,
   hints: [],
+  hintsGiven: true,
 });
 const baselineOf = (...findings: readonly KnipFinding[]): readonly KnipEntry[] =>
   findings.map(({ file, type, name }) => ({ file, type, name, reason: DEBT }));

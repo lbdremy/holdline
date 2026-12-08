@@ -12,7 +12,7 @@ TypeScript's (`holdline tsconfig`), holdline's Knip reporter and Knip's commands
 | `check-answer`      | written | 0.1.0                      | What `holdline oxlint` answers under `--json`, a refusal included          |
 | `tsconfig-baseline` | written | 0.1.0                      | `tsconfig-baseline.json`, the compiler options a project keeps looser than the strictest: a baseline, with its `$comment` |
 | `tsconfig-answer`   | written | 0.1.0                      | What `holdline tsconfig` answers under `--json`, a refusal included        |
-| `knip-report`       | written | 0.1.0                      | What holdline's Knip reporter prints (`knip --no-exit-code --reporter holdline/knip-reporter`), read by `holdline knip`: each finding by file, issue type and name, the reported types and the configuration hints |
+| `knip-report`       | written | 0.1.0                      | What holdline's Knip reporter prints (`knip --no-exit-code --reporter holdline/knip-reporter`), read by `holdline knip`: each finding by file, issue type and name, the reported types, the configuration hints and whether the run gave them |
 | `knip-baseline`     | written | 0.1.0                      | `knip-baseline.json`, the dead code Knip finds that a project accepts, by file, issue type and name: a baseline, with its `$comment` |
 | `knip-answer`       | written | 0.1.0                      | What `holdline knip` answers under `--json`, a refusal included            |
 | `oxlint-report`     | read    | Oxlint 1.93.0 to 1.96.0    | Oxlint's JSON report (`oxlint -f json`), piped into `holdline oxlint`       |

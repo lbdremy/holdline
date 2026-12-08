@@ -14,6 +14,7 @@ const KnipRefusalReason = Schema.Literals([
   "report-invalid",
   "report-missing",
   "report-unreadable",
+  "hints-unseen",
   "config-hints",
   "uncovered-type",
   "no-baseline",

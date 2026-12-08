@@ -1,7 +1,8 @@
 // `holdline knip init`: the first baseline, written once. It refuses, in order, a report it cannot
-// trust, a configuration hint in any report (Knip is then not reading the project as configured,
-// so its findings are not the project's), and an existing baseline; otherwise it writes one entry
-// per finding of the reports merged, each with the reason `debt`.
+// trust, reports none of whose runs gave Knip's configuration hints, a configuration hint in any
+// report (Knip is then not reading the project as configured, so its findings are not the
+// project's), and an existing baseline; otherwise it writes one entry per finding of the reports
+// merged, each with the reason `debt`.
 import { Effect } from "effect";
 import { holdline } from "../../contracts/holdline.js";
 import { answerWith, refused } from "./answer.logic.js";

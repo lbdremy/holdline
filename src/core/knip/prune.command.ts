@@ -1,9 +1,10 @@
 // `holdline knip prune`: the baseline committed at the base, capped by the one committed at HEAD,
 // without the entries no finding matches, to overwrite knip-baseline.json whatever it holds. The
 // working copy is never read, so what was added to it since is erased. It refuses, in order, a
-// report it cannot trust, a configuration hint, a base that names no commit, a base without the
-// baseline, one it cannot read or that holds two entries for a file, issue type and name, the same
-// for HEAD's, and an entry whose issue type no report reports. What is past or without a reason is
+// report it cannot trust, reports none of whose runs gave Knip's configuration hints, a
+// configuration hint, a base that names no commit, a base without the baseline, one it cannot read
+// or that holds two entries for a file, issue type and name, the same for HEAD's, and an entry
+// whose issue type no report reports. What is past or without a reason is
 // `check`'s to report, never its own.
 import { Effect } from "effect";
 import { holdline } from "../../contracts/holdline.js";

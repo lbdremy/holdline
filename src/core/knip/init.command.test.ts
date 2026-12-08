@@ -19,6 +19,7 @@ const reportOf = (
     reported: ["dependencies", "exports", "files"],
     findings: findings.map(([file, type, name]) => ({ file, type, name })),
     hints: hints.map(([type, identifier]) => ({ type, identifier })),
+    hintsGiven: true,
   }),
 });
 
@@ -49,6 +50,23 @@ describe("init refuses, in order, asking nothing after a refusal", () => {
   test("a report it cannot read, before the baseline", () => {
     expect(run({ kind: "terminal" }, true)).toMatchObject({
       answer: { command: "init", ok: false, refused: { reason: "stdin-terminal" }, hints: [] },
+      write: null,
+      asked: ["stdin"],
+    });
+  });
+
+  test("reports whose runs gave no hint, before the hints and the baseline", () => {
+    const unseen: Stdin = {
+      kind: "text",
+      text: holdline.write("knip-report", {
+        reported: ["exports"],
+        findings: [],
+        hints: [],
+        hintsGiven: false,
+      }),
+    };
+    expect(run(unseen, true)).toMatchObject({
+      answer: { command: "init", ok: false, refused: { reason: "hints-unseen" }, hints: [] },
       write: null,
       asked: ["stdin"],
     });

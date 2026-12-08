@@ -29,6 +29,7 @@ const report: fc.Arbitrary<KnipReport> = fc.record(
       maxLength: 6,
     }),
     hints: fc.array(fc.record({ type: part, identifier: part }, PLAIN), { maxLength: 3 }),
+    hintsGiven: fc.boolean(),
   },
   PLAIN,
 );
@@ -78,9 +79,22 @@ describe("merged", () => {
   });
 
   test("counts a type as reported when any report reports it", () => {
-    const left = { reported: ["exports"], findings: [], hints: [] };
-    const right = { reported: ["devDependencies", "exports"], findings: [], hints: [] };
+    const left = { reported: ["exports"], findings: [], hints: [], hintsGiven: true };
+    const right = {
+      reported: ["devDependencies", "exports"],
+      findings: [],
+      hints: [],
+      hintsGiven: false,
+    };
     expect(merged([left, right]).reported).toStrictEqual(["devDependencies", "exports"]);
+  });
+
+  test("gives the hints when any report's run gave them, and none when no report's did", () => {
+    const given = { reported: [], findings: [], hints: [], hintsGiven: true };
+    const unseen = { ...given, hintsGiven: false };
+    expect(merged([unseen, given]).hintsGiven).toBe(true);
+    expect(merged([unseen, unseen]).hintsGiven).toBe(false);
+    expect(merged([]).hintsGiven).toBe(false);
   });
 
   test("orders the hints by type, then identifier", () => {
@@ -89,7 +103,7 @@ describe("merged", () => {
       { type: "entry-empty", identifier: "src/nope.ts" },
       { type: "entry-empty", identifier: "src/a.ts" },
     ];
-    expect(merged([{ reported: [], findings: [], hints }]).hints).toStrictEqual([
+    expect(merged([{ reported: [], findings: [], hints, hintsGiven: true }]).hints).toStrictEqual([
       { type: "entry-empty", identifier: "src/a.ts" },
       { type: "entry-empty", identifier: "src/nope.ts" },
       { type: "entry-redundant", identifier: "src/index.ts" },
@@ -124,9 +138,9 @@ describe("the order of findings and entries", () => {
         const sorted = [...once.values()];
         sorted.sort(byPlace);
         expect(ordered).toStrictEqual(sorted);
-        expect(merged([{ reported: [], findings: values, hints: [] }]).findings).toStrictEqual(
-          ordered,
-        );
+        expect(
+          merged([{ reported: [], findings: values, hints: [], hintsGiven: true }]).findings,
+        ).toStrictEqual(ordered);
       }),
     );
   });

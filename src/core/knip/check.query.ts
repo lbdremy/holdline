@@ -1,6 +1,7 @@
 // `holdline knip check`: what the reports find against knip-baseline.json, every failure in one
-// answer. It refuses, in order, a report it cannot trust, a missing baseline, one it cannot read or
-// that holds two entries for a file, issue type and name, and an entry whose issue type no report
+// answer. It refuses, in order, a report it cannot trust, reports none of whose runs gave Knip's
+// configuration hints (a hint would pass unseen), a missing baseline, one it cannot read or that
+// holds two entries for a file, issue type and name, and an entry whose issue type no report
 // reports. A configuration hint does not refuse it: it fails it, whatever the baseline holds. It
 // writes nothing.
 import { Effect } from "effect";

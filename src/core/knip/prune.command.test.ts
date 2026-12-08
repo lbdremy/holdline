@@ -18,6 +18,7 @@ const report = (
     reported,
     findings: findings.map(([file, type, name]) => ({ file, type, name })),
     hints: hints.map(([type, identifier]) => ({ type, identifier })),
+    hintsGiven: true,
   });
 
 const baseline = (entries: readonly (readonly [string, string, string, string])[]): string =>
@@ -62,6 +63,15 @@ describe("prune refuses, in order, writing nothing and asking nothing after a re
   test("a report it cannot read, before the base", () => {
     expect(run({ stdin: "{oops", base: committed(HELD) })).toMatchObject({
       answer: { command: "prune", ok: false, refused: { reason: "not-json" } },
+      write: null,
+      asked: ["stdin"],
+    });
+  });
+
+  test("reports whose runs gave no hint, before the hints and the base", () => {
+    const unseen = report([]).replace('"hintsGiven": true', '"hintsGiven": false');
+    expect(run({ stdin: unseen, base: committed(HELD) })).toMatchObject({
+      answer: { command: "prune", ok: false, refused: { reason: "hints-unseen" }, hints: [] },
       write: null,
       asked: ["stdin"],
     });

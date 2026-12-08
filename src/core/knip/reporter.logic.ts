@@ -3,7 +3,8 @@
 // through Knip's `write`, or the message on stderr.
 //
 // Ported from phax's scripts/knip-reporter.ts at a5bbcf4: only the issue types the run reports,
-// only the issues rated `error`, and the configuration hints only when the run gives them. A
+// only the issues rated `error`, and the configuration hints only when the run gives them, which
+// the report records (`hintsGiven`: Knip's `--production` run never gives them). A
 // finding is named by the keys Knip files it under, its file and its name (an enum's member as
 // `Color.Teal`), never by its line.
 import { Result, Schema, SchemaIssue } from "effect";
@@ -53,6 +54,7 @@ interface Read {
   readonly report: Readonly<Record<string, boolean>>;
   readonly issues: KnipIssues;
   readonly hints: readonly Hint[];
+  readonly hintsGiven: boolean;
 }
 
 /** The `knip-report` body of what Knip handed the reporter. */
@@ -68,6 +70,7 @@ function reportOf(read: Read): KnipReport {
       name,
     ]),
     hints: uniqueOrdered(read.hints, ({ type, identifier }) => [type, identifier]),
+    hintsGiven: read.hintsGiven,
   };
 }
 
@@ -114,5 +117,8 @@ export function readReporterInput(options: unknown): ReporterRead {
         type,
         identifier: typeof identifier === "string" ? identifier : identifier.source,
       }));
-  return { ok: true, report: reportOf({ report, issues, hints }) };
+  return {
+    ok: true,
+    report: reportOf({ report, issues, hints, hintsGiven: !isDisableConfigHints }),
+  };
 }

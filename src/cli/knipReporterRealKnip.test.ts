@@ -91,19 +91,20 @@ describe("the installed Knip, loading holdline/knip-reporter from a built instal
     expect(reportOf(stdout)).toMatchObject({
       findings: FINDINGS,
       hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
+      hintsGiven: true,
     });
     expect(stdout).not.toContain("UnusedType");
     expect(stdout).not.toMatch(/"(?:line|col|pos)"/u);
   });
 
-  test("with --no-config-hints, prints the same findings and no hint", () => {
+  test("with --no-config-hints, prints the same findings, no hint, and that the run gave none", () => {
     const { status, stdout } = ran(
       KNIP,
       ["--no-exit-code", "--no-config-hints", "--reporter", "holdline/knip-reporter"],
       fixture,
     );
     expect(status).toBe(0);
-    expect(reportOf(stdout)).toMatchObject({ findings: FINDINGS, hints: [] });
+    expect(reportOf(stdout)).toMatchObject({ findings: FINDINGS, hints: [], hintsGiven: false });
   });
 
   test("with --output-file, writes the report to the file and nothing to stdout", () => {
