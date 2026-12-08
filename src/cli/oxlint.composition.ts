@@ -28,7 +28,12 @@ const pruneFrom: OxlintInputs["prune"] = (base) => ({
 
 /** The `oxlint` group, each use case reading through the adapters of the working directory. */
 export const oxlint: Group<never, unknown> = oxlintGroup({
-  check: { ...code, baselineText: () => readBaseline(BASELINE_FILE) },
+  check: (base) => ({
+    ...code,
+    baselineText: () => readBaseline(BASELINE_FILE),
+    base,
+    baselineAtBase: () => baselineAt(base, BASELINE_FILE),
+  }),
   init: { ...code, baselineExists: () => baselineExists(BASELINE_FILE) },
   prune: pruneFrom,
   writeBaseline: (text) => writeBaseline(BASELINE_FILE, text),

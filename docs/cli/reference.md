@@ -25,35 +25,34 @@ Holds Oxlint's findings against oxlint-baseline.json
 
 ## `holdline oxlint check`
 
-- **Usage:** `holdline oxlint check [--json]`
+- **Usage:** `holdline oxlint check <--base <ref>> [--json]`
 
-Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the baseline is missing or cannot be read. Never writes a file.
+Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. It reads the oxlint-baseline.json committed at `--base` too, and names that base in its answer. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no Oxlint report, the report covers other files than git lists, the baseline is missing or cannot be read, or `--base` names no commit or its baseline cannot be read. Never writes a file.
 
 ### Flags
+- **`--base <ref>`** — The commit whose committed oxlint-baseline.json the working copy's is compared with, for example `--base origin/main`. Required
 - **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
 
 ### Examples
 
 ```
-{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check --base origin/main
 ```
 
 ## `holdline oxlint prune`
 
-- **Usage:** `holdline oxlint prune [--base <ref>] [--json]`
+- **Usage:** `holdline oxlint prune <--base <ref>> [--json]`
 
 Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base and at HEAD, never the working copy: lowers each entry of the base's to the least of its count, HEAD's (0 when HEAD has no such entry) and what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit, or the base or HEAD holds no baseline that can be read, and nothing is written then.
 
 ### Flags
-- **`--base <ref>`** — The commit whose committed oxlint-baseline.json is lowered. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts
-
-  **Default:** `HEAD`
+- **`--base <ref>`** — The commit whose committed oxlint-baseline.json is lowered, for example `--base HEAD`. Required. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts
 - **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
 
 ### Examples
 
 ```
-{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint prune --base HEAD
 ```
 
 ## `holdline oxlint init`
@@ -79,21 +78,22 @@ Holds the TypeScript compiler options against the strictest set and tsconfig-bas
 
 ## `holdline tsconfig check`
 
-- **Usage:** `holdline tsconfig check [FLAGS]`
+- **Usage:** `holdline tsconfig check <FLAGS>`
 
-Reads the configuration `tsc --showConfig -p <config>` prints on stdin and holds it against the strictest set of compiler options of the running TypeScript (`--typescript`, or the installed package) and the entries tsconfig-baseline.json accepts for that configuration: every option looser than the strictest without an entry, every entry no longer needed (removed by `holdline tsconfig prune`) and every entry without a reason. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, or the baseline is missing, cannot be read or does not list the configuration. Never writes a file.
+Reads the configuration `tsc --showConfig -p <config>` prints on stdin and holds it against the strictest set of compiler options of the running TypeScript (`--typescript`, or the installed package) and the entries tsconfig-baseline.json accepts for that configuration: every option looser than the strictest without an entry, every entry no longer needed (removed by `holdline tsconfig prune`) and every entry without a reason. It reads the tsconfig-baseline.json committed at `--base` too, and names that base in its answer. Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the baseline is missing, cannot be read or does not list the configuration, or `--base` names no commit or its baseline cannot be read. Never writes a file.
 
 ### Flags
 - **`--project <path>`** — The configuration piped in, by its path from this folder; it keys tsconfig-baseline.json's entries
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above
+- **`--base <ref>`** — The commit whose committed tsconfig-baseline.json the working copy's is compared with, for example `--base origin/main`. Required
 - **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
 
 ### Examples
 
 ```
-tsc --showConfig -p tsconfig.json | holdline tsconfig check
+tsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main
 ```
 
 ## `holdline tsconfig init`
@@ -117,7 +117,7 @@ tsc --showConfig -p tsconfig.json | holdline tsconfig init
 
 ## `holdline tsconfig prune`
 
-- **Usage:** `holdline tsconfig prune [FLAGS]`
+- **Usage:** `holdline tsconfig prune <FLAGS>`
 
 Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the tsconfig-baseline.json committed at the base and at HEAD, never the working copy: drops from the base's the entries of the configuration `--project` names that are no longer needed, keeps every other entry and configuration HEAD also holds with the base's reasons, adds nothing, and overwrites tsconfig-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is still looser, which is `holdline tsconfig check`'s to report; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the base names no commit, the base or HEAD holds no baseline that can be read, or either does not list the configuration, and nothing is written then.
 
@@ -126,15 +126,13 @@ Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the t
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above
-- **`--base <ref>`** — The commit whose committed tsconfig-baseline.json is pruned. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts
-
-  **Default:** `HEAD`
+- **`--base <ref>`** — The commit whose committed tsconfig-baseline.json is pruned, for example `--base HEAD`. Required. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts
 - **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
 
 ### Examples
 
 ```
-tsc --showConfig -p tsconfig.json | holdline tsconfig prune
+tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD
 ```
 
 ## `holdline knip`
@@ -145,45 +143,44 @@ Holds Knip's findings against knip-baseline.json
 
 ## `holdline knip check`
 
-- **Usage:** `holdline knip check [--report <file>] [--json]`
+- **Usage:** `holdline knip check <FLAGS>`
 
-Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and holds them against the entries of knip-baseline.json, keyed by file, issue type and name: every finding no entry holds, every entry of a reported issue type no finding matches any more (removed by `holdline knip prune`), every entry without a reason, and every configuration hint, which fails whatever the baseline holds. Exits 0 when nothing fails; 1 when something does; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when the baseline is missing, cannot be read or holds two entries for a file, issue type and name, or when an entry's issue type is reported by no report given. Never writes a file.
+Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and holds them against the entries of knip-baseline.json, keyed by file, issue type and name: every finding no entry holds, every entry of a reported issue type no finding matches any more (removed by `holdline knip prune`), every entry without a reason, and every configuration hint, which fails whatever the baseline holds. It reads the knip-baseline.json committed at `--base` too, and names that base in its answer. Exits 0 when nothing fails; 1 when something does; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when the baseline is missing, cannot be read or holds two entries for a file, issue type and name, when an entry's issue type is reported by no report given, or when `--base` names no commit or its baseline cannot be read. Never writes a file.
 
 ### Flags
 - **`--report <file>`** — A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report
+- **`--base <ref>`** — The commit whose committed knip-baseline.json the working copy's is compared with, for example `--base origin/main`. Required
 - **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
 
 ### Examples
 
 ```
-knip --no-exit-code --reporter holdline/knip-reporter | holdline knip check
+knip --no-exit-code --reporter holdline/knip-reporter | holdline knip check --base origin/main
 ```
 
 ```
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report -
+knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report - --base origin/main
 ```
 
 ## `holdline knip prune`
 
-- **Usage:** `holdline knip prune [FLAGS]`
+- **Usage:** `holdline knip prune <FLAGS>`
 
 Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at the base and at HEAD, never the working copy: drops each entry of the base's that HEAD does not hold, and each of a reported issue type that no finding matches any more, keeps every reason, adds nothing, and overwrites knip-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline knip check`'s to report; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), when the base names no commit, when the base or HEAD holds no baseline that can be read, or when an entry's issue type is reported by no report given, and nothing is written then.
 
 ### Flags
 - **`--report <file>`** — A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report
-- **`--base <ref>`** — The commit whose committed knip-baseline.json is pruned. HEAD's still caps the result: a base other than HEAD can only shrink the file further, never restore what HEAD no longer accepts
-
-  **Default:** `HEAD`
+- **`--base <ref>`** — The commit whose committed knip-baseline.json is pruned, for example `--base HEAD`. Required. HEAD's still caps the result: a base other than HEAD can only shrink the file further, never restore what HEAD no longer accepts
 - **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
 
 ### Examples
 
 ```
-knip --no-exit-code --reporter holdline/knip-reporter | holdline knip prune
+knip --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --base HEAD
 ```
 
 ```
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --base origin/main --report reports/knip-default.json --report -
+knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report - --base HEAD
 ```
 
 ## `holdline knip init`

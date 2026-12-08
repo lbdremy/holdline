@@ -69,8 +69,12 @@ function oxlintReport(args: readonly string[] = ["."]): string {
   return stdout;
 }
 
+/** `holdline oxlint <command>`, `check` and `prune` with `--base HEAD`, the fixture committed. */
 const holdlineOxlint = (command: string, input: string): Ran =>
-  runHoldline(["oxlint", command], { cwd: repository.dir, input });
+  runHoldline(["oxlint", command, ...(command === "init" ? [] : ["--base", "HEAD"])], {
+    cwd: repository.dir,
+    input,
+  });
 
 /** The number of files the report says Oxlint linted. */
 function linted(report: string): number {

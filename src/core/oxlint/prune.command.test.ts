@@ -38,7 +38,9 @@ const entry = (rule: string, count: number, reason = "debt"): Entry => ({
 const baselineOf = (...entries: readonly Entry[]): string =>
   holdline.write("oxlint-baseline", { entries });
 
-const committed = (text: string): BaselineAtBase => ({ kind: "text", text });
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+
+const committed = (text: string): BaselineAtBase => ({ kind: "text", commit: COMMIT, text });
 
 /** `prune` run on `project` from the base `main`, and what it asked. */
 function run(project: Project): Decision & { readonly asked: readonly Asked[] } {
@@ -83,7 +85,7 @@ describe("prune refuses, in order, writing nothing and asking nothing after a re
       names: ["`main`", "`holdline oxlint init`"],
     },
     {
-      at: { kind: "missing" as const },
+      at: { kind: "missing" as const, commit: COMMIT },
       reason: "no-baseline",
       names: ["oxlint-baseline.json", "`main`", "`holdline oxlint init`"],
     },
@@ -113,7 +115,7 @@ describe("prune refuses, in order, writing nothing and asking nothing after a re
 describe("prune refuses a HEAD it cannot cap the result with, after the base", () => {
   test.each([
     {
-      head: { kind: "missing" as const },
+      head: { kind: "missing" as const, commit: COMMIT },
       reason: "no-baseline",
       names: ["oxlint-baseline.json committed at `HEAD`", "caps", "`main`"],
     },

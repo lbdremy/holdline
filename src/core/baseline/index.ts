@@ -6,6 +6,7 @@
 // (the tsconfig module's, by configuration and option; the knip module's, by file, issue type and
 // name), keeps its own comparison in its module and shares only the ports, words, reason rule,
 // `Refusal` and `Decision`.
+export { baseOf } from "./base.logic.js";
 export { compare } from "./compare.logic.js";
 export type { Decision, Refusal } from "./decision.logic.js";
 export { DEBT, foundCounts, initialEntries, isUnreasoned, repeatedKeys } from "./entries.logic.js";

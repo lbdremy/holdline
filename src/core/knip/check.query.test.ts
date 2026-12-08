@@ -3,10 +3,14 @@
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
+import type { BaselineAtBase } from "../baseline/index.js";
 import { check } from "./index.js";
 import type { CheckInputs, Decision } from "./index.js";
 
-type Asked = "stdin" | "baselineText";
+type Asked = "stdin" | "baselineText" | "baselineAtBase";
+
+/** The commit the base `main` resolves to in these tests. */
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
 const report = (
   findings: readonly (readonly [string, string, string])[],
@@ -26,9 +30,12 @@ const baseline = (entries: readonly (readonly [string, string, string, string])[
     entries: entries.map(([file, type, name, reason]) => ({ file, type, name, reason })),
   });
 
+/** `check` on the report `stdin` against the baseline text `baselineText`, with `atBase` the
+ *  baseline at the base `main`: none at that commit unless given. */
 function run(
   stdin: string,
   baselineText: string | null,
+  atBase?: BaselineAtBase,
 ): Decision & { readonly asked: readonly Asked[] } {
   const asked: Asked[] = [];
   const inputs: CheckInputs = {
@@ -43,6 +50,12 @@ function run(
       Effect.sync(() => {
         asked.push("baselineText");
         return baselineText;
+      }),
+    base: "main",
+    baselineAtBase: () =>
+      Effect.sync(() => {
+        asked.push("baselineAtBase");
+        return atBase ?? { kind: "missing", commit: COMMIT };
       }),
   };
   return { ...Effect.runSync(check(inputs)), asked };
@@ -84,15 +97,65 @@ describe("check", () => {
       run(report([]), baseline([["package.json", "devDependencies", "vitest", "debt"]])),
     ).toMatchObject({
       answer: { refused: { reason: "uncovered-type" } },
+      asked: ["stdin", "baselineText"],
     });
   });
 
-  test("passes with the baseline's counts and writes nothing", () => {
+  test.each([
+    {
+      name: "a base that names no commit",
+      atBase: { kind: "unresolved" } as const,
+      reason: "base-unresolved",
+      names: ["`main`", "--base"],
+    },
+    {
+      name: "an unreadable baseline at the base",
+      atBase: { kind: "text", commit: COMMIT, text: "{oops" } as const,
+      reason: "baseline-unreadable",
+      names: ["knip-baseline.json at `main`", "not-json"],
+    },
+    {
+      name: "a repeated entry at the base",
+      atBase: {
+        kind: "text",
+        commit: COMMIT,
+        text: baseline([
+          ["a.ts", "exports", "x", "debt"],
+          ["a.ts", "exports", "x", "other"],
+        ]),
+      } as const,
+      reason: "duplicate-entries",
+      names: ["knip-baseline.json at `main`", "a.ts exports x"],
+    },
+  ])("refuses $name, after every other refusal", ({ atBase, reason, names }) => {
+    const decision = run(report([]), baseline([]), atBase);
+    expect(decision).toMatchObject({
+      answer: { ok: false, refused: { reason } },
+      write: null,
+      asked: ["stdin", "baselineText", "baselineAtBase"],
+    });
+    for (const name of names) {
+      expect(decision.answer.refused?.message).toContain(name);
+    }
+  });
+
+  test("passes with the baseline's counts, naming its base, and writes nothing", () => {
     expect(
       run(report([["a.ts", "exports", "x"]]), baseline([["a.ts", "exports", "x", "debt"]])),
     ).toMatchObject({
-      answer: { ok: true, baseline: { entries: 1, debt: 1 } },
+      answer: {
+        ok: true,
+        baseline: { entries: 1, debt: 1 },
+        base: { ref: "main", commit: COMMIT },
+      },
       write: null,
+      asked: ["stdin", "baselineText", "baselineAtBase"],
+    });
+  });
+
+  test("names its base on a failing answer, a baseline missing there being an empty one", () => {
+    expect(run(report([["a.ts", "exports", "x"]]), baseline([]))).toMatchObject({
+      answer: { ok: false, base: { ref: "main", commit: COMMIT } },
     });
   });
 

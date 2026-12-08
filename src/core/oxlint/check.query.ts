@@ -1,21 +1,37 @@
 // `holdline oxlint check`: what the code has against oxlint-baseline.json, every failure in one
 // answer. It refuses, in order, a report it cannot trust, a missing baseline, one it cannot read and
-// one with two entries for a file, rule and kind, and reads the comments only after. It writes
-// nothing.
+// one with two entries for a file, rule and kind, then a base that names no commit and a baseline
+// committed there that it cannot read, and reads the comments only after. It writes nothing.
 import { Effect } from "effect";
-import { compare } from "../baseline/index.js";
+import { baseOf, compare } from "../baseline/index.js";
+import type { BaselineAtBase, Entry } from "../baseline/index.js";
 import { answerWith, pipeInto, refused } from "./answer.logic.js";
+import type { Refusal } from "./answer.logic.js";
 import { entriesOf, refuseBaseline, sizeOf } from "./baseline.logic.js";
 import type { BaselineRead } from "./baseline.logic.js";
 import { BASELINE_FILE } from "./baseline.reader.js";
 import type { Decision } from "./baseline.reader.js";
 import { foundIn, readReportAndFiles } from "./code.reader.js";
 import type { CodeInputs } from "./code.reader.js";
+import type { OxlintKind } from "./found.logic.js";
 
-/** What `check` gathers: the code, and the baseline's text, `null` when there is none. */
+/** What `check` gathers: the code, the baseline's text, `null` when there is none, the base as the
+ *  call names it, and the baseline committed there. */
 export interface CheckInputs extends CodeInputs {
   readonly baselineText: () => Effect.Effect<string | null>;
+  readonly base: string;
+  readonly baselineAtBase: () => Effect.Effect<BaselineAtBase>;
 }
+
+/** The base `check` compares with: its ref and commit and the entries committed there (none when
+ *  the file is missing at that commit), or why `check` cannot start from it. */
+type BaseRead =
+  | {
+      readonly ok: true;
+      readonly base: { readonly ref: string; readonly commit: string };
+      readonly entries: readonly Entry<OxlintKind>[];
+    }
+  | { readonly ok: false; readonly refusal: Refusal };
 
 function readEntries(text: string | null): BaselineRead {
   return text === null
@@ -24,6 +40,22 @@ function readEntries(text: string | null): BaselineRead {
         `no ${BASELINE_FILE} to compare with: write it once with \`holdline oxlint init\` (${pipeInto("init")}).`,
       )
     : entriesOf(text, BASELINE_FILE);
+}
+
+/** Reads the baseline committed at the base, which a refusal names as ``<file> at `<ref>` ``. */
+function readBase(inputs: CheckInputs): Effect.Effect<BaseRead> {
+  return Effect.gen(function* () {
+    const resolved = baseOf(inputs.base, yield* inputs.baselineAtBase());
+    if (!resolved.ok) {
+      return resolved;
+    }
+    const { base, text } = resolved;
+    if (text === null) {
+      return { ok: true, base, entries: [] };
+    }
+    const read = entriesOf(text, `${BASELINE_FILE} at \`${base.ref}\``);
+    return read.ok ? { ok: true, base, entries: read.entries } : read;
+  });
 }
 
 /** Decides `check`: the answer; nothing is ever written. */
@@ -38,6 +70,10 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
       return refused("check", baseline.refusal);
     }
     const { entries } = baseline;
+    const atBase = yield* readBase(inputs);
+    if (!atBase.ok) {
+      return refused("check", atBase.refusal);
+    }
     const { found, ruleless } = yield* foundIn(inputs, read.report, read.files);
     return {
       answer: answerWith({
@@ -46,6 +82,7 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
         ...compare(found, entries),
         ruleless,
         baseline: sizeOf(entries),
+        base: atBase.base,
       }),
       write: null,
     } satisfies Decision;

@@ -20,9 +20,15 @@ const namedConfig = (project: string): Effect.Effect<NamedConfig> =>
     text === null ? { kind: "missing" } : compilerOptionsOf(text),
   );
 
-/** `check`'s inputs for a call: stdin, the named configuration, the installed TypeScript, and the
- *  baseline of the working directory. */
-const checkFor: TsconfigInputs["check"] = ({ project, typescript }) => ({
+/** What `check` and `init` read for a call: stdin, the named configuration, the installed
+ *  TypeScript, and the baseline of the working directory. */
+const workingFor = ({
+  project,
+  typescript,
+}: Parameters<TsconfigInputs["init"]>[0]): Omit<
+  ReturnType<TsconfigInputs["check"]>,
+  "base" | "baselineAtBase"
+> => ({
   project,
   typescript,
   stdin: readStdin,
@@ -31,10 +37,18 @@ const checkFor: TsconfigInputs["check"] = ({ project, typescript }) => ({
   baselineText: () => readBaseline(BASELINE_FILE),
 });
 
-/** `init`'s inputs for a call: `check`'s, the named configuration's text (empty if it vanished
- *  since it was read) and the edit of a configuration's text. */
+/** `check`'s inputs for a call and a base: what it reads of the working directory, and the
+ *  baseline committed at the base. */
+const checkFor: TsconfigInputs["check"] = (call, base) => ({
+  ...workingFor(call),
+  base,
+  baselineAtBase: () => baselineAt(base, BASELINE_FILE),
+});
+
+/** `init`'s inputs for a call: what it reads of the working directory, the named configuration's
+ *  text (empty if it vanished since it was read) and the edit of a configuration's text. */
 const initFor: TsconfigInputs["init"] = (call) => ({
-  ...checkFor(call),
+  ...workingFor(call),
   configText: () => Effect.map(readConfigFile(call.project), (text) => text ?? ""),
   addOptions: addCompilerOptions,
 });

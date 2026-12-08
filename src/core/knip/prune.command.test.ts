@@ -27,7 +27,9 @@ const baseline = (entries: readonly (readonly [string, string, string, string])[
     entries: entries.map(([file, type, name, reason]) => ({ file, type, name, reason })),
   });
 
-const committed = (text: string): BaselineAtBase => ({ kind: "text", text });
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+
+const committed = (text: string): BaselineAtBase => ({ kind: "text", commit: COMMIT, text });
 
 const HELD = baseline([
   ["a.ts", "exports", "x", "why"],
@@ -93,7 +95,7 @@ describe("prune refuses, in order, writing nothing and asking nothing after a re
 
   test.each([
     { base: { kind: "unresolved" as const }, reason: "base-unresolved" },
-    { base: { kind: "missing" as const }, reason: "no-baseline" },
+    { base: { kind: "missing" as const, commit: COMMIT }, reason: "no-baseline" },
   ])("a base that is $reason, before HEAD", ({ base, reason }) => {
     const decision = run({ base });
     expect(decision).toMatchObject({
@@ -122,11 +124,13 @@ describe("prune refuses, in order, writing nothing and asking nothing after a re
   });
 
   test("no baseline at HEAD, then one it cannot read", () => {
-    expect(run({ base: committed(HELD), head: { kind: "missing" } })).toMatchObject({
-      answer: { refused: { reason: "no-baseline" } },
-      write: null,
-      asked: ["stdin", "baselineAtBase", "baselineAtHead"],
-    });
+    expect(run({ base: committed(HELD), head: { kind: "missing", commit: COMMIT } })).toMatchObject(
+      {
+        answer: { refused: { reason: "no-baseline" } },
+        write: null,
+        asked: ["stdin", "baselineAtBase", "baselineAtHead"],
+      },
+    );
     expect(run({ base: committed(HELD), head: committed("{oops") })).toMatchObject({
       answer: { refused: { reason: "baseline-unreadable" } },
       write: null,

@@ -5,19 +5,24 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
 import { check } from "./index.js";
-import type { Stdin } from "../baseline/index.js";
+import type { BaselineAtBase, Stdin } from "../baseline/index.js";
 import type { Decision, FileComments } from "./index.js";
 
 type CheckInputs = Parameters<typeof check>[0];
 type Entry = Parameters<typeof holdline.write<"oxlint-baseline">>[1]["entries"][number];
 
 /** What the inputs were asked, in order. */
-type Asked = "stdin" | "listed" | "baselineText" | "comments";
+type Asked = "stdin" | "listed" | "baselineText" | "baselineAtBase" | "comments";
+
+/** The commit the base `main` resolves to in these tests. */
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
 /** A project as the inputs answer it. */
 interface Project {
   readonly stdin?: Stdin;
   readonly baseline: string | null;
+  /** The baseline at the base `main`: none at that commit unless given. */
+  readonly atBase?: BaselineAtBase;
   readonly comments?: readonly FileComments[];
 }
 
@@ -55,6 +60,9 @@ function run(project: Project): Decision & { readonly asked: readonly Asked[] } 
     stdin: () => answer("stdin", project.stdin ?? report()),
     listed: () => answer("listed", { ok: true as const, files: ["src/a.ts"] }),
     baselineText: () => answer("baselineText", project.baseline),
+    base: "main",
+    baselineAtBase: () =>
+      answer("baselineAtBase", project.atBase ?? { kind: "missing", commit: COMMIT }),
     comments: () => answer("comments", project.comments ?? []),
   };
   return { ...Effect.runSync(check(inputs)), asked };
@@ -88,6 +96,69 @@ describe("check refuses, in order, asking nothing after a refusal", () => {
       asked: ["stdin", "listed", "baselineText"],
     });
     expect(ran).toHaveProperty("answer.refused.message", expect.stringContaining(names));
+  });
+
+  const WORKING = baselineOf(entry("no-console", 1));
+  test.each([
+    {
+      name: "a base that names no commit",
+      atBase: { kind: "unresolved" } as const,
+      reason: "base-unresolved",
+      names: ["`main`", "--base"],
+    },
+    {
+      name: "an unreadable baseline at the base",
+      atBase: { kind: "text", commit: COMMIT, text: "{oops" } as const,
+      reason: "baseline-unreadable",
+      names: ["oxlint-baseline.json at `main`", "not-json"],
+    },
+    {
+      name: "a repeated entry at the base",
+      atBase: {
+        kind: "text",
+        commit: COMMIT,
+        text: baselineOf(entry("no-console", 1), entry("no-console", 2)),
+      } as const,
+      reason: "duplicate-entries",
+      names: ["oxlint-baseline.json at `main`", "src/a.ts no-console diagnostic"],
+    },
+  ])("$name: $reason, before reading any comment", ({ atBase, reason, names }) => {
+    const ran = run({ baseline: WORKING, atBase });
+    expect(ran).toMatchObject({
+      answer: { command: "check", ok: false, refused: { reason } },
+      write: null,
+      asked: ["stdin", "listed", "baselineText", "baselineAtBase"],
+    });
+    for (const name of names) {
+      expect(ran).toHaveProperty("answer.refused.message", expect.stringContaining(name));
+    }
+  });
+});
+
+describe("check names its base", () => {
+  test("on a passing answer, after reading the comments last", () => {
+    const ran = run({ baseline: baselineOf() });
+    expect(ran.answer).toMatchObject({ ok: true, base: { ref: "main", commit: COMMIT } });
+    expect(ran.asked).toStrictEqual([
+      "stdin",
+      "listed",
+      "baselineText",
+      "baselineAtBase",
+      "comments",
+    ]);
+  });
+
+  test("on a failing answer", () => {
+    const ran = run({ stdin: report([diagnostic()]), baseline: baselineOf() });
+    expect(ran.answer).toMatchObject({ ok: false, base: { ref: "main", commit: COMMIT } });
+  });
+
+  test("a baseline missing at the base is an empty one", () => {
+    const ran = run({
+      baseline: baselineOf(),
+      atBase: { kind: "missing", commit: COMMIT },
+    });
+    expect(ran.answer).toMatchObject({ ok: true, base: { ref: "main", commit: COMMIT } });
   });
 });
 

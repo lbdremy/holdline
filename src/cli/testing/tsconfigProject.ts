@@ -63,7 +63,8 @@ interface ProjectFiles {
 
 /** A fixture project: the repository, and holdline run in it. */
 export interface TsconfigProject extends FixtureRepository {
-  /** Runs `holdline tsconfig <args>` in the project, `input` on its stdin. */
+  /** Runs `holdline tsconfig <args>` in the project, `input` on its stdin. A `check` or `prune`
+   *  that names no `--base` gets `--base HEAD`, a `check` after committing the project. */
   readonly holdline: (args: readonly string[], input: string, terminal?: boolean) => Ran;
 }
 
@@ -84,8 +85,22 @@ export function tsconfigProject(project: ProjectFiles): TsconfigProject {
   }
   return {
     ...repository,
-    holdline: (args, input, terminal = false) =>
-      runHoldline(["tsconfig", ...args], { cwd: repository.dir, input, terminal }),
+    holdline: (args, input, terminal = false): Ran => {
+      const [command] = args;
+      const named = args.includes("--base");
+      // `check` and `prune` require a base: `HEAD` unless the call names one. `check` compares
+      // with the commit, so the project is committed first, which `prune` never does (it reads
+      // what the test committed).
+      if (command === "check" && !named) {
+        repository.commit();
+      }
+      const based = (command === "check" || command === "prune") && !named;
+      return runHoldline(["tsconfig", ...args, ...(based ? ["--base", "HEAD"] : [])], {
+        cwd: repository.dir,
+        input,
+        terminal,
+      });
+    },
   };
 }
 

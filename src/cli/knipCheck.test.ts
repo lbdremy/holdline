@@ -10,6 +10,7 @@ import { holdline } from "../contracts/holdline.js";
 import { answerOf, finding, reportText } from "./testing/knipReports.js";
 import { REPORTER, untrusted } from "./testing/knipUntrusted.js";
 import { runHoldline } from "./testing/runHoldline.js";
+import type { Ran } from "./testing/runHoldline.js";
 
 const BASELINE = "knip-baseline.json";
 
@@ -43,8 +44,15 @@ afterEach(() => {
   repository.remove();
 });
 
-const check = (args: readonly string[], input = ""): ReturnType<typeof runHoldline> =>
-  runHoldline(["knip", "check", ...args], { cwd: repository.dir, input });
+/** Commits the project, then runs `check --base HEAD`. */
+const check = (args: readonly string[], input = "", terminal = false): Ran => {
+  repository.commit();
+  return runHoldline(["knip", "check", ...args, "--base", "HEAD"], {
+    cwd: repository.dir,
+    input,
+    terminal,
+  });
+};
 
 const BOTH = ["--report", "default.json", "--report", "production.json"];
 
@@ -211,7 +219,7 @@ describe("holdline knip check refuses", () => {
 
   test.each(untrusted("default.json"))("$label", ({ args, input, terminal, files, says }) => {
     repository.write(files);
-    const ran = runHoldline(["knip", "check", ...args], { cwd: repository.dir, input, terminal });
+    const ran = check(args, input, terminal);
     expect(ran).toMatchObject({ code: 2, stdout: "" });
     expect(ran.stderr.startsWith(`✗ ${says}`)).toBe(true);
     expect(ran.stderr).toContain(REPORTER);

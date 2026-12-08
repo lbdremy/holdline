@@ -90,23 +90,32 @@ describe("baselineAt", () => {
   const BASELINE = "oxlint-baseline.json";
   const at = (ref: string, folder = "."): unknown =>
     Effect.runSync(baselineAt(ref, BASELINE, path.join(repository.dir, folder)));
+  const hashOf = (ref: string): string => git(repository.dir, ["rev-parse", ref]).trim();
 
   test("reads the file as the commit holds it, never the working copy", () => {
     repository.write({ [BASELINE]: "first\n" });
     repository.commit();
     git(repository.dir, ["branch", "first"]);
+    const first = hashOf("first");
     repository.write({ [BASELINE]: "second\n" });
     repository.commit();
     repository.write({ [BASELINE]: "working copy\n" });
-    expect(at("HEAD")).toStrictEqual({ kind: "text", text: "second\n" });
-    expect(at("first")).toStrictEqual({ kind: "text", text: "first\n" });
-    expect(at("HEAD~1")).toStrictEqual({ kind: "text", text: "first\n" });
+    expect(at("HEAD")).toStrictEqual({ kind: "text", commit: hashOf("HEAD"), text: "second\n" });
+    expect(at("first")).toStrictEqual({ kind: "text", commit: first, text: "first\n" });
+    expect(at("HEAD~1")).toStrictEqual({ kind: "text", commit: first, text: "first\n" });
   });
 
-  test("says missing at a commit without it", () => {
+  test("names the full commit its ref resolves to, 40 hexadecimal characters", () => {
+    repository.write({ [BASELINE]: "text\n" });
+    repository.commit();
+    expect(at("HEAD")).toHaveProperty("commit", expect.stringMatching(/^[0-9a-f]{40}$/u));
+    expect(at("main")).toHaveProperty("commit", hashOf("HEAD"));
+  });
+
+  test("says missing at a commit without it, naming the commit", () => {
     repository.commit();
     repository.write({ [BASELINE]: "not committed\n" });
-    expect(at("HEAD")).toStrictEqual({ kind: "missing" });
+    expect(at("HEAD")).toStrictEqual({ kind: "missing", commit: hashOf("HEAD") });
   });
 
   test.each(["no-such-ref", "--all", "--output=written", "-h", "", "HEAD:oxlint-baseline.json"])(
@@ -125,6 +134,10 @@ describe("baselineAt", () => {
   test("reads the baseline of the folder asked, not the repository's root", () => {
     repository.write({ [BASELINE]: "root\n", [`packages/app/${BASELINE}`]: "app\n" });
     repository.commit();
-    expect(at("HEAD", "packages/app")).toStrictEqual({ kind: "text", text: "app\n" });
+    expect(at("HEAD", "packages/app")).toStrictEqual({
+      kind: "text",
+      commit: hashOf("HEAD"),
+      text: "app\n",
+    });
   });
 });

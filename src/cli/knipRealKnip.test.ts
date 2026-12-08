@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { holdline } from "../contracts/holdline.js";
 import { buildPackage, ROOT } from "../contracts/testing/builtPackage.js";
 import {
+  commitFolder,
   KNIP_CONFIG_ERROR_FIXTURE,
   KNIP_FIXTURE,
   KNIP_MODES_FIXTURE,
@@ -26,6 +27,7 @@ import {
   writeFiles,
 } from "./testing/knipFixture.js";
 import { runHoldline } from "./testing/runHoldline.js";
+import type { Ran } from "./testing/runHoldline.js";
 
 const KNIP = path.join(ROOT, "node_modules/.bin/knip");
 const BASELINE = "knip-baseline.json";
@@ -84,6 +86,12 @@ describe("holdline knip on the reports of the installed Knip", () => {
     return dir;
   }
 
+  /** `holdline knip check <args> --base HEAD` in `dir`, committed as it is first. */
+  function check(dir: string, args: readonly string[], input: string): Ran {
+    commitFolder(dir);
+    return runHoldline(["knip", "check", ...args, "--base", "HEAD"], { cwd: dir, input });
+  }
+
   beforeAll(() => {
     buildPackage(built);
   });
@@ -109,20 +117,14 @@ describe("holdline knip on the reports of the installed Knip", () => {
       holdline.write("knip-baseline", { entries: [ONLY_TESTED, PARSE_LEGACY] }),
     );
 
-    const check = runHoldline(["knip", "check", ...withReports], {
-      cwd: dir,
-      input: productionRun(dir).stdout,
-    });
-    expect(check.code).toBe(0);
+    const checked = check(dir, withReports, productionRun(dir).stdout);
+    expect(checked.code).toBe(0);
 
     writeFileSync(
       path.join(dir, BASELINE),
       holdline.write("knip-baseline", { entries: [PARSE_LEGACY] }),
     );
-    const past = runHoldline(["knip", "check", ...withReports], {
-      cwd: dir,
-      input: productionRun(dir).stdout,
-    });
+    const past = check(dir, withReports, productionRun(dir).stdout);
     expect(past.code).toBe(1);
     expect(past.stdout).toMatch(/src\/c\.ts\s+exports\s+onlyTested/u);
   });
@@ -144,17 +146,14 @@ describe("holdline knip on the reports of the installed Knip", () => {
       ok: true,
       value: { hints: [], hintsGiven: false, configLoadErrors: false },
     });
-    const check = runHoldline(["knip", "check", "--json"], { cwd: dir, input: production });
-    expect(check.code).toBe(2);
-    expect(holdline.parse["knip-answer"](check.stdout)).toMatchObject({
+    const checked = check(dir, ["--json"], production);
+    expect(checked.code).toBe(2);
+    expect(holdline.parse["knip-answer"](checked.stdout)).toMatchObject({
       ok: true,
       value: { refused: { reason: "hints-unseen" } },
     });
     writeFileSync(path.join(dir, "production.json"), production);
-    const both = runHoldline(["knip", "check", "--report", "production.json", "--report", "-"], {
-      cwd: dir,
-      input: hinted,
-    });
+    const both = check(dir, ["--report", "production.json", "--report", "-"], hinted);
     expect(both.code).toBe(1);
     expect(both.stdout).toContain("entry-empty");
   });
@@ -169,9 +168,9 @@ describe("holdline knip on the reports of the installed Knip", () => {
       ok: true,
       value: { configLoadErrors: true },
     });
-    const check = runHoldline(["knip", "check", "--json"], { cwd: dir, input: run.stdout });
-    expect(check.code).toBe(2);
-    expect(holdline.parse["knip-answer"](check.stdout)).toMatchObject({
+    const checked = check(dir, ["--json"], run.stdout);
+    expect(checked.code).toBe(2);
+    expect(holdline.parse["knip-answer"](checked.stdout)).toMatchObject({
       ok: true,
       value: { refused: { reason: "config-load-errors" } },
     });
@@ -188,13 +187,13 @@ describe("holdline knip on the reports of the installed Knip", () => {
       }),
     );
     const before = knip(dir, REPORTER).stdout;
-    const checkBefore = runHoldline(["knip", "check"], { cwd: dir, input: before });
+    const checkBefore = check(dir, [], before);
     writeFileSync(
       path.join(dir, "src/core/parse.ts"),
       `${"// a line\n".repeat(10)}export const parseLegacy = 1;\n`,
     );
     const after = knip(dir, REPORTER).stdout;
-    const checkAfter = runHoldline(["knip", "check"], { cwd: dir, input: after });
+    const checkAfter = check(dir, [], after);
     expect(before).toContain("parseLegacy");
     expect(after).toBe(before);
     expect({ before: checkBefore.code, after: checkAfter.code }).toStrictEqual({
@@ -212,11 +211,8 @@ describe("holdline knip on the reports of the installed Knip", () => {
       input: "",
     });
     expect(init.code).toBe(0);
-    const check = runHoldline(["knip", "check", "--report", DEFAULT_REPORT], {
-      cwd: dir,
-      input: "",
-    });
-    expect({ code: check.code, stderr: check.stderr }).toStrictEqual({ code: 0, stderr: "" });
+    const checked = check(dir, ["--report", DEFAULT_REPORT], "");
+    expect({ code: checked.code, stderr: checked.stderr }).toStrictEqual({ code: 0, stderr: "" });
   });
 
   test("a reporter input missing issues.exports prints nothing, and check refuses the empty input", () => {
@@ -234,9 +230,9 @@ await knipReporter({ ...input, write: (text) => { process.stdout.write(text); } 
     });
     expect(reporter.stdout).toBe("");
     expect(reporter.stderr).toContain("issues.exports");
-    const check = runHoldline(["knip", "check"], { cwd: dir, input: reporter.stdout });
-    expect(check.code).toBe(2);
-    expect(check.stderr).toMatch(/empty/iu);
+    const checked = check(dir, [], reporter.stdout);
+    expect(checked.code).toBe(2);
+    expect(checked.stderr).toMatch(/empty/iu);
   });
 
   test("the built install lists the three knip formats, resolves their schemas and reads init's baseline", () => {

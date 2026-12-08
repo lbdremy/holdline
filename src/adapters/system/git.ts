@@ -44,8 +44,11 @@ export const gitFiles = (cwd: string): Effect.Effect<Listing> =>
     return { ok: true, files: [...files].toSorted() };
   });
 
+/** A full commit hash: 40 or 64 lowercase hexadecimal characters. */
+const FULL_HASH = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u;
+
 /** The baseline `file` of `cwd` in the commit `ref` names: its text, missing at that commit, or no
- *  such commit. The ref follows `--end-of-options`, so one spelled like an option is never read as
+ *  such commit, each with the full hash the ref resolved to. The ref follows `--end-of-options`, so one spelled like an option is never read as
  *  one, and only the commit it resolves to is read. The path is relative to `cwd`, so a project in
  *  a subfolder of its repository reads its own baseline. */
 export const baselineAt = (
@@ -61,9 +64,12 @@ export const baselineAt = (
       "--end-of-options",
       `${ref}^{commit}`,
     ]);
-    if (commit.status !== 0) {
+    const hash = commit.stdout.trim();
+    if (commit.status !== 0 || !FULL_HASH.test(hash)) {
       return { kind: "unresolved" };
     }
-    const shown = run(cwd, ["show", `${commit.stdout.trim()}:./${file}`]);
-    return shown.status === 0 ? { kind: "text", text: shown.stdout } : { kind: "missing" };
+    const shown = run(cwd, ["show", `${hash}:./${file}`]);
+    return shown.status === 0
+      ? { kind: "text", commit: hash, text: shown.stdout }
+      : { kind: "missing", commit: hash };
   });

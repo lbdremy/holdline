@@ -57,6 +57,8 @@ const TsconfigAnswerShape = Schema.Struct({
   /** The checked configuration's entries, and how many of them carry `debt`. For `prune`, they are
    *  the base's entries for the configuration, counted before pruning. */
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
+  /** The base a `check` compared with: the ref the call named and the full commit it resolved to. */
+  base: Schema.optionalKey(Schema.Struct({ ref: Schema.String, commit: Schema.String })),
   /** What `init` wrote: the baseline's file, the options added to the configuration in the order
    *  written, the options its entries accept (one `debt` entry each), and the configuration's
    *  entries and how many of them carry `debt`. */
