@@ -59,6 +59,21 @@ const TsconfigAnswerShape = Schema.Struct({
   baseline: Schema.optionalKey(Schema.Struct({ entries: Count, debt: Count })),
   /** The base a `check` compared with: the ref the call named and the full commit it resolved to. */
   base: Schema.optionalKey(Schema.Struct({ ref: Schema.String, commit: Schema.String })),
+  /** The configurations the baseline file lists that the base does not, in written order. They
+   *  cover the whole file, not only `config`. A `check` that resolved its base sets it. */
+  grownConfigs: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** What grew in the whole file since the base, whichever configuration `config` names, one item
+   *  per way an entry grew, ordered by configuration then option. An entry holds no count, so it
+   *  grows by being new or by `debt` relabelled as an exception. */
+  grown: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        config: Schema.String,
+        option: Schema.String,
+        growth: Schema.Literals(["new-entry", "debt-relabelled"]),
+      }),
+    ),
+  ),
   /** What `init` wrote: the baseline's file, the options added to the configuration in the order
    *  written, the options its entries accept (one `debt` entry each), and the configuration's
    *  entries and how many of them carry `debt`. */

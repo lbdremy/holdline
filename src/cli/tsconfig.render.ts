@@ -52,15 +52,40 @@ function failureLines(answer: TsconfigAnswer): readonly string[] {
   );
 }
 
+/** A base as a person reads it: its ref and the first 7 characters of its commit. */
+const baseText = ({ ref, commit }: NonNullable<TsconfigAnswer["base"]>): string =>
+  `${ref} (${commit.slice(0, 7)})`;
+
+/** The lines of what the whole file grew since the base, under their heading when anything did:
+ *  the configurations newly listed first, then the entries. */
+function grownLines({ grownConfigs = [], grown = [], base }: TsconfigAnswer): readonly string[] {
+  if (base === undefined || (grownConfigs.length === 0 && grown.length === 0)) {
+    return [];
+  }
+  const rows = [
+    ...grownConfigs.map((config) => [config, "", "new configuration"]),
+    ...grown.map(({ config, option, growth }) => [
+      config,
+      option,
+      growth === "new-entry" ? "new" : "debt → exception",
+    ]),
+  ];
+  return [
+    `✗ grown since ${baseText(base)} — only the maintainer raises the baseline`,
+    ...rows.map(columns(rows)),
+  ];
+}
+
 /** The line of a check that passed, with the configuration's exceptions. */
 function passedLines(answer: TsconfigAnswer): readonly string[] {
-  const { command, ok, config, baseline } = answer;
+  const { command, ok, config, baseline, base } = answer;
   if (command !== "check" || !ok || baseline === undefined) {
     return [];
   }
   const { entries, debt } = baseline;
+  const since = base === undefined ? "" : `, nothing grown since ${baseText(base)}`;
   return [
-    `✓ ${config}: at the strictest for ${typescriptText(answer)} (${counted(entries, "exception", "exceptions")}, ${String(debt)} debt)`,
+    `✓ ${config}: at the strictest for ${typescriptText(answer)} (${counted(entries, "exception", "exceptions")}, ${String(debt)} debt)${since}`,
   ];
 }
 
@@ -106,6 +131,7 @@ export function renderTsconfigAnswer(answer: TsconfigAnswer): string {
     ...writtenLines(answer),
     ...prunedLines(answer),
     ...failureLines(answer),
+    ...grownLines(answer),
   ].join("\n");
 }
 

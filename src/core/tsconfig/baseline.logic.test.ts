@@ -6,6 +6,7 @@ import { holdline } from "../../contracts/holdline.js";
 import {
   entriesFor,
   isListed,
+  newConfigs,
   NO_BASELINE,
   prunedBaseline,
   readBaseline,
@@ -216,5 +217,19 @@ describe("prunedBaseline", () => {
       entries: [entry("noEmit", "base reason")],
     });
     expect(dropped).toStrictEqual([{ option: "skipLibCheck", reason: "base reason" }]);
+  });
+});
+
+describe("newConfigs", () => {
+  const listing = (...configs: readonly string[]): TsconfigBaseline => ({ configs, entries: [] });
+
+  test.each([
+    { name: "added", base: ["a.json"], now: ["a.json", "b.json"], expected: ["b.json"] },
+    { name: "removed", base: ["a.json", "b.json"], now: ["a.json"], expected: [] },
+    { name: "kept", base: ["a.json"], now: ["a.json"], expected: [] },
+    { name: "empty base", base: [], now: ["b.json", "a.json"], expected: ["b.json", "a.json"] },
+    { name: "empty now", base: ["a.json"], now: [], expected: [] },
+  ])("$name: $expected", ({ base, now, expected }) => {
+    expect(newConfigs(listing(...base), listing(...now))).toStrictEqual(expected);
   });
 });

@@ -3,15 +3,19 @@
 // config.reader.ts refuses (stdin, the named configuration, the pipe guard, the version), then a
 // missing baseline, one it cannot read, one with two entries for a configuration and option, and a
 // configuration the baseline does not list, then a base that names no commit and a baseline
-// committed there that it cannot read. It writes nothing.
+// committed there that it cannot read. It lists what the whole baseline file grew since that base,
+// whichever configuration is checked, a file missing there being an empty baseline. It writes
+// nothing.
 import { Effect } from "effect";
-import { baseOf } from "../baseline/index.js";
+import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
+import { baseOf, uncountedGrowthSince } from "../baseline/index.js";
 import type { BaselineAtBase } from "../baseline/index.js";
 import { answerWith, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
 import {
   entriesFor,
   isListed,
+  newConfigs,
   NO_BASELINE,
   readBaseline,
   sizeOf,
@@ -64,6 +68,16 @@ function readBase(inputs: CheckInputs): Effect.Effect<BaseRead> {
   });
 }
 
+/** What grew in the whole working file since the base's, ordered by configuration, then option. */
+const grownSince = (
+  base: TsconfigBaseline,
+  now: TsconfigBaseline,
+): NonNullable<TsconfigAnswer["grown"]> =>
+  uncountedGrowthSince(base.entries, now.entries, {
+    key: ({ config, option }) => `${config}\u0000${option}`,
+    reason: ({ reason }) => reason,
+  }).map(({ entry, growth }) => ({ config: entry.config, option: entry.option, growth }));
+
 /** Decides `check`: the answer; nothing is ever written. */
 export function check(inputs: CheckInputs): Effect.Effect<Decision> {
   return Effect.gen(function* () {
@@ -104,6 +118,8 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
         unreasoned: unreasonedEntries(entries),
         baseline: sizeOf(entries),
         base: atBase.base,
+        grownConfigs: newConfigs(atBase.baseline, baseline.baseline),
+        grown: grownSince(atBase.baseline, baseline.baseline),
       }),
       writes: [],
     } satisfies Decision;

@@ -14,7 +14,9 @@ export function answerWith(body: Omit<TsconfigAnswer, "ok">): TsconfigAnswer {
   const { tool, command, ...rest } = body;
   const ok =
     body.refused === undefined &&
-    [body.looser, body.stale, body.unreasoned].every((list) => list.length === 0);
+    [body.looser, body.stale, body.unreasoned, body.grownConfigs ?? [], body.grown ?? []].every(
+      (list) => list.length === 0,
+    );
   return { tool, command, ok, ...rest };
 }
 

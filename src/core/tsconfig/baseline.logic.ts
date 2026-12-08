@@ -140,6 +140,10 @@ const byConfig = (a: string, b: string): number => {
   return a < b ? -1 : 1;
 };
 
+/** The configurations `now` lists that `base` does not, in the order `now` writes them. */
+export const newConfigs = (base: TsconfigBaseline, now: TsconfigBaseline): readonly string[] =>
+  now.configs.filter((config) => !base.configs.includes(config));
+
 /** `configs` ordered as they are written, each once. */
 const orderedConfigs = (configs: readonly string[]): readonly string[] =>
   [...new Set(configs)].toSorted(byConfig);
