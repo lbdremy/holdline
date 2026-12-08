@@ -73,8 +73,9 @@ $ knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
 $? = 1
 ```
 
-When nothing grew, the passing line says so: `✓ oxlint: nothing past the baseline (42 entries, 30 debt), nothing
-grown since origin/main (3f2a1c9)`.
+Every `check` names its base, whether it passes or fails. When nothing grew, the passing line says so: `✓ oxlint:
+nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)`. A check that fails with
+nothing grown ends with the line `✓ nothing grown since origin/main (3f2a1c9)`.
 
 An entry that grew in two ways (a higher count and relabelled debt) is listed once per way. Only the maintainer raises
 a baseline: see [Raising a baseline](#raising-a-baseline).

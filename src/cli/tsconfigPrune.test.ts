@@ -10,6 +10,7 @@ import {
   baselineOf,
   entry,
   heldBytes,
+  nothingGrownSinceHead,
   projectWith,
   resolvedOf,
   STRICTEST,
@@ -104,8 +105,7 @@ describe("holdline tsconfig prune on the spec's two configurations", () => {
     });
     expect(project.holdline(["check"], resolvedOf(OPTIONS))).toStrictEqual({
       code: 1,
-      stdout:
-        "✗ looser than the strictest for TypeScript 7.0.2\n  tsconfig.json  erasableSyntaxOnly  false  strictest: true\n",
+      stdout: `✗ looser than the strictest for TypeScript 7.0.2\n  tsconfig.json  erasableSyntaxOnly  false  strictest: true\n${nothingGrownSinceHead(project)}\n`,
       stderr: "",
     });
   });

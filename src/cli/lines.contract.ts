@@ -14,3 +14,26 @@ export function columns(rows: readonly (readonly string[])[]): (row: readonly st
   return (row) =>
     `  ${row.map((cell, index) => cell.padEnd(widths[index] ?? 0)).join("  ")}`.trimEnd();
 }
+
+/** A base as a line names it: its ref and the first 7 characters of its commit. */
+export const baseText = ({ ref, commit }: Readonly<{ ref: string; commit: string }>): string =>
+  `${ref} (${commit.slice(0, 7)})`;
+
+/** What a `check`'s answer says of its base: the command, whether it passed, the base it compared
+ *  with, and how many rows grew since. */
+interface Compared {
+  readonly command: string;
+  readonly ok: boolean;
+  readonly base?: Readonly<{ ref: string; commit: string }> | undefined;
+  readonly grown: number;
+}
+
+/** The line that ends a failing `check`'s text when nothing grew since its base, so that a check
+ *  names its base whether it passes or fails; none otherwise, the passing line and the grown
+ *  heading naming it themselves. */
+export function nothingGrownLines({ command, ok, base, grown }: Compared): readonly string[] {
+  if (command !== "check" || ok || base === undefined || grown > 0) {
+    return [];
+  }
+  return [`✓ nothing grown since ${baseText(base)}`];
+}

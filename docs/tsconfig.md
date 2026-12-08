@@ -150,6 +150,7 @@ When something fails, one run lists every failure:
   tsconfig.test.json  skipLibCheck
 ✗ without a reason
   tsconfig.test.json  noUnusedParameters
+✓ nothing grown since origin/main (3f2a1c9)
 ```
 
 What each means, and what to do:

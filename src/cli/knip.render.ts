@@ -3,7 +3,7 @@
 // configuration hint lists the hints in aligned rows, then what to fix.
 import type { KnipAnswer } from "../contracts/knipAnswer.js";
 import { counted } from "../core/baseline/index.js";
-import { columns } from "./lines.contract.js";
+import { baseText, columns, nothingGrownLines } from "./lines.contract.js";
 
 /** The baseline a pruned answer names; the core's `BASELINE_FILE` is the composition's to give. */
 const BASELINE_FILE = "knip-baseline.json";
@@ -39,10 +39,6 @@ function prunedLines({ pruned }: KnipAnswer): readonly string[] {
     ...rows.map(columns(rows)),
   ];
 }
-
-/** The base as a line names it: its ref and the first 7 characters of its commit. */
-const baseText = ({ ref, commit }: NonNullable<KnipAnswer["base"]>): string =>
-  `${ref} (${commit.slice(0, 7)})`;
 
 /** The line of a check that passed, with the baseline's entries and the base it compared with. */
 function passedLines({ command, ok, baseline, base }: KnipAnswer): readonly string[] {
@@ -109,6 +105,7 @@ export function renderKnipAnswer(answer: KnipAnswer): string {
     ...prunedLines(answer),
     ...failureLines(answer),
     ...grownLines(answer),
+    ...nothingGrownLines({ ...answer, grown: (answer.grown ?? []).length }),
   ].join("\n");
 }
 

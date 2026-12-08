@@ -4,7 +4,7 @@
 import { rmSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { fixtureRepository, git } from "../adapters/testing/fixtureRepository.js";
+import { fixtureRepository, git, hashOf } from "../adapters/testing/fixtureRepository.js";
 import type { FixtureRepository } from "../adapters/testing/fixtureRepository.js";
 import { holdline } from "../contracts/holdline.js";
 import { answerOf, finding, reportText } from "./testing/knipReports.js";
@@ -73,7 +73,12 @@ describe("holdline knip prune drops what no finding matches", () => {
     const checked = knip("check", REPORT);
     expect(checked.code).toBe(1);
     expect(checked.stdout).toBe(
-      ["✗ past the baseline", "  src/new.ts  exports  fresh", ""].join("\n"),
+      [
+        "✗ past the baseline",
+        "  src/new.ts  exports  fresh",
+        `✓ nothing grown since HEAD (${hashOf(repository.dir).slice(0, 7)})`,
+        "",
+      ].join("\n"),
     );
   });
 

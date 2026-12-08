@@ -94,6 +94,21 @@ describe("holdline knip check fails on growth since the base", () => {
     });
   });
 
+  test("names the base on its last line when it fails and nothing grew", () => {
+    setup([[PARSE]], [[PARSE]]);
+    const found = reportText([PARSE, "src/new.ts exports fresh"]);
+    expect(check(found)).toStrictEqual({
+      code: 1,
+      stdout: [
+        "✗ past the baseline",
+        "  src/new.ts  exports  fresh",
+        `✓ nothing grown since origin/main (${shortOf("origin/main")})`,
+        "",
+      ].join("\n"),
+      stderr: "",
+    });
+  });
+
   test("passes when a reason becomes debt", () => {
     const input = setup([[PARSE, "kept"]], [[PARSE]]);
     expect(check(input).code).toBe(0);

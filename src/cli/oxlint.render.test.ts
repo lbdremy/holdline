@@ -65,6 +65,19 @@ test("lists what grew under its heading, its rows aligned, after every other fai
   );
 });
 
+test("names the base on a last line when the check fails and nothing grew", () => {
+  const past = [
+    { file: "src/a.ts", rule: "no-console", kind: "line", baseline: 1, found: 2 },
+  ] as const;
+  expect(renderAnswer(checked({ ok: false, past, grown: [] }), "oxlint-baseline.json")).toBe(
+    [
+      "✗ past the baseline",
+      "  src/a.ts  no-console  line  1 → 2",
+      "✓ nothing grown since origin/main (3f2a1c9)",
+    ].join("\n"),
+  );
+});
+
 test("ends the row of a renamed file with renamed from and its old path", () => {
   const grown = [
     {

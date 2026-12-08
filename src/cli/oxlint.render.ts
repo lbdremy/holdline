@@ -2,7 +2,7 @@
 // sentence on stderr, so that a refused run writes nothing on stdout.
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
 import { counted } from "../core/baseline/index.js";
-import { columns } from "./lines.contract.js";
+import { baseText, columns, nothingGrownLines } from "./lines.contract.js";
 
 /** The line of a baseline written: its file, its entries and their reasons. */
 function writtenLine(written: NonNullable<CheckAnswer["written"]>): string {
@@ -54,10 +54,6 @@ function entryLines({ past, stale, unreasoned }: CheckAnswer): readonly string[]
     rows.length === 0 ? [] : [heading, rows.map((row) => line(row))].flat(),
   );
 }
-
-/** The base as a line names it: its ref and the first 7 characters of its commit. */
-const baseText = ({ ref, commit }: NonNullable<CheckAnswer["base"]>): string =>
-  `${ref} (${commit.slice(0, 7)})`;
 
 /** How an entry grew, as its row says it: its counts, `new` for a new entry, or the reason `debt`
  *  turned into an exception; then the old path of a file git renamed. */
@@ -130,6 +126,7 @@ export function renderAnswer(answer: CheckAnswer, baselineFile: string): string 
     ...entryLines(answer),
     ...rulelessLines(answer.ruleless),
     ...grownLines(answer),
+    ...nothingGrownLines({ ...answer, grown: (answer.grown ?? []).length }),
   ].join("\n");
 }
 
