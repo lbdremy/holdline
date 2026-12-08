@@ -2,19 +2,22 @@
 // answer. It refuses, in order, a report it cannot trust, reports none of whose runs gave Knip's
 // configuration hints (a hint would pass unseen), a missing baseline, one it cannot read or that
 // holds two entries for a file, issue type and name, an entry whose issue type no report reports,
-// then a base that names no commit and a baseline committed there that it cannot read. A
+// then a base that names no commit and a baseline committed there that it cannot read. It lists
+// what the baseline grew since that base, a file missing there being an empty baseline. A
 // configuration hint does not refuse it: it fails it, whatever the baseline holds. It writes
 // nothing.
 import { Effect } from "effect";
-import { baseOf } from "../baseline/index.js";
+import type { KnipAnswer } from "../../contracts/knipAnswer.js";
+import { baseOf, uncountedGrowthSince } from "../baseline/index.js";
 import type { BaselineAtBase } from "../baseline/index.js";
 import { answerWith, pipeInto, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
-import { entriesOf, sizeOf, uncovered } from "./baseline.logic.js";
+import { entriesOf, keyOf, sizeOf, uncovered } from "./baseline.logic.js";
 import type { KnipEntry } from "./baseline.logic.js";
 import { BASELINE_FILE } from "./baseline.reader.js";
 import type { Decision } from "./baseline.reader.js";
 import { compare } from "./compare.logic.js";
+import { byPlace } from "./findings.logic.js";
 import { readReports } from "./reports.reader.js";
 import type { ReportsInputs } from "./reports.reader.js";
 
@@ -54,6 +57,15 @@ function readBase(inputs: CheckInputs): Effect.Effect<BaseRead> {
   });
 }
 
+/** What grew in the working copy's entries since the base's, ordered by file, type and name. */
+const grownSince = (
+  base: readonly KnipEntry[],
+  now: readonly KnipEntry[],
+): NonNullable<KnipAnswer["grown"]> =>
+  uncountedGrowthSince(base, now, { key: keyOf, reason: ({ reason }) => reason })
+    .map(({ entry: { file, type, name }, growth }) => ({ file, type, name, growth }))
+    .toSorted(byPlace);
+
 /** Decides `check`: the answer; nothing is ever written. */
 export function check(inputs: CheckInputs): Effect.Effect<Decision> {
   return Effect.gen(function* () {
@@ -89,6 +101,7 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
         hints: read.report.hints,
         baseline: sizeOf(entries),
         base: atBase.base,
+        grown: grownSince(atBase.entries, entries),
       }),
       write: null,
     } satisfies Decision;

@@ -57,6 +57,31 @@ describe("renderKnipAnswer for check", () => {
     );
   });
 
+  const base = { ref: "origin/main", commit: "0123456789abcdef0123456789abcdef01234567" };
+
+  test("names the base on the pass line", () => {
+    expect(renderKnipAnswer(checked({ ok: true, base }))).toBe(
+      "✓ knip: nothing past the baseline (3 entries, 2 debt), nothing grown since origin/main (0123456)",
+    );
+  });
+
+  test("lists what grew under its heading, one aligned row each", () => {
+    const answer = checked({
+      base,
+      grown: [
+        { file: "src/legacy.ts", type: "exports", name: "parseLegacy", growth: "debt-relabelled" },
+        { file: "src/legacy.ts", type: "exports", name: "runLegacy", growth: "new-entry" },
+      ],
+    });
+    expect(renderKnipAnswer(answer)).toBe(
+      [
+        "✗ grown since origin/main (0123456) — only the maintainer raises the baseline",
+        "  src/legacy.ts  exports  parseLegacy  debt → exception",
+        "  src/legacy.ts  exports  runLegacy    new",
+      ].join("\n"),
+    );
+  });
+
   test("lists past, stale and unreasoned in shared columns, then the hints in their own", () => {
     const answer = checked({
       past: [{ file: "src/new.ts", type: "exports", name: "a" }],

@@ -12,12 +12,14 @@ export type Refusal = SharedRefusal<KnipRefusalReasonName>;
 export const REPORTER = "knip --no-exit-code --reporter holdline/knip-reporter";
 
 /** The answer of a run, `ok` derived here and nowhere else: not refused, and nothing past, stale,
- *  without a reason or hinted. */
+ *  without a reason, hinted or grown since the base. */
 export function answerWith(body: Omit<KnipAnswer, "ok">): KnipAnswer {
   const { tool, command, ...rest } = body;
   const ok =
     body.refused === undefined &&
-    [body.past, body.stale, body.unreasoned, body.hints].every((list) => list.length === 0);
+    [body.past, body.stale, body.unreasoned, body.hints, body.grown ?? []].every(
+      (list) => list.length === 0,
+    );
   return { tool, command, ok, ...rest };
 }
 

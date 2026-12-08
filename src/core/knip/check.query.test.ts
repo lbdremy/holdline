@@ -55,7 +55,12 @@ function run(
     baselineAtBase: () =>
       Effect.sync(() => {
         asked.push("baselineAtBase");
-        return atBase ?? { kind: "missing", commit: COMMIT };
+        return (
+          atBase ??
+          (baselineText === null
+            ? { kind: "missing", commit: COMMIT }
+            : { kind: "text", commit: COMMIT, text: baselineText })
+        );
       }),
   };
   return { ...Effect.runSync(check(inputs)), asked };
@@ -153,10 +158,54 @@ describe("check", () => {
     });
   });
 
-  test("names its base on a failing answer, a baseline missing there being an empty one", () => {
+  test("names its base on a failing answer", () => {
     expect(run(report([["a.ts", "exports", "x"]]), baseline([]))).toMatchObject({
       answer: { ok: false, base: { ref: "main", commit: COMMIT } },
     });
+  });
+
+  test("lists a new entry and relabelled debt as grown, a missing file at the base being empty", () => {
+    const now = baseline([
+      ["a.ts", "exports", "old", "kept"],
+      ["b.ts", "exports", "new", "debt"],
+    ]);
+    const reported = report([
+      ["a.ts", "exports", "old"],
+      ["b.ts", "exports", "new"],
+    ]);
+    const atBase = {
+      kind: "text",
+      commit: COMMIT,
+      text: baseline([["a.ts", "exports", "old", "debt"]]),
+    } as const;
+    expect(run(reported, now, atBase).answer).toMatchObject({
+      ok: false,
+      grown: [
+        { file: "a.ts", name: "old", growth: "debt-relabelled" },
+        { file: "b.ts", name: "new", growth: "new-entry" },
+      ],
+    });
+    expect(run(reported, now).answer.grown).toStrictEqual([]);
+    expect(
+      run(reported, now, { kind: "missing", commit: COMMIT }).answer.grown?.map(
+        ({ growth }) => growth,
+      ),
+    ).toStrictEqual(["new-entry", "new-entry"]);
+  });
+
+  test("never fails on lowering", () => {
+    const atBase = {
+      kind: "text",
+      commit: COMMIT,
+      text: baseline([
+        ["a.ts", "exports", "x", "kept"],
+        ["b.ts", "exports", "y", "debt"],
+      ]),
+    } as const;
+    expect(
+      run(report([["a.ts", "exports", "x"]]), baseline([["a.ts", "exports", "x", "debt"]]), atBase)
+        .answer,
+    ).toMatchObject({ ok: true, grown: [] });
   });
 
   test("fails on a hint whatever the baseline holds", () => {

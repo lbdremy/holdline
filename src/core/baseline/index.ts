@@ -21,6 +21,6 @@ export {
 } from "./entries.logic.js";
 export type { Entry, Found, Occurrence } from "./entries.logic.js";
 export type { BaselineAtBase, Stdin } from "./inputs.reader.js";
-export { growthSince } from "./growth.logic.js";
+export { growthSince, uncountedGrowthSince } from "./growth.logic.js";
 export { cappedBy, prune } from "./prune.logic.js";
 export { counted } from "./words.logic.js";

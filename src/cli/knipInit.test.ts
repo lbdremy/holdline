@@ -96,11 +96,10 @@ describe("holdline knip init on a project without a baseline", () => {
       cwd: repository.dir,
       input: duplicate,
     });
-    expect(checked).toStrictEqual({
-      code: 0,
-      stdout: "✓ knip: nothing past the baseline (1 entry, 1 debt)\n",
-      stderr: "",
-    });
+    expect(checked.code).toBe(0);
+    expect(checked.stdout).toMatch(
+      /^✓ knip: nothing past the baseline \(1 entry, 1 debt\), nothing grown since HEAD \(\w{7}\)\n$/u,
+    );
   });
 
   test("orders the entries by file, type and name, by code point", () => {
