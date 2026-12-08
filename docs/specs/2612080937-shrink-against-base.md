@@ -1,8 +1,11 @@
 ---
-status: Draft
+status: Approved
 date: 2026-12-08
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
+approved:
+  date: 2026-12-08
+  baseline: 26e42ff
 ---
 # Shrink against the base: `check --base <ref>` fails when a baseline grew since the ref
 
