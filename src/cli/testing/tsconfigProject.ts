@@ -63,9 +63,12 @@ interface ProjectFiles {
 
 /** A fixture project: the repository, and holdline run in it. */
 export interface TsconfigProject extends FixtureRepository {
-  /** Runs `holdline tsconfig <args>` in the project, `input` on its stdin. A `check` or `prune`
-   *  that names no `--base` gets `--base HEAD`, a `check` after committing the project. */
+  /** Runs `holdline tsconfig <args>` in the project, `input` on its stdin, the call as given: it
+   *  adds no flag and changes nothing in the project. */
   readonly holdline: (args: readonly string[], input: string, terminal?: boolean) => Ran;
+  /** Commits the whole project, then runs `holdline tsconfig check <args> --base HEAD`: the working
+   *  copy checked against a fresh commit of itself, so that nothing can have grown since. */
+  readonly checkCommitted: (args: readonly string[], input: string, terminal?: boolean) => Ran;
 }
 
 /** A fixture project in a temporary folder holding `project`'s files. */
@@ -83,23 +86,14 @@ export function tsconfigProject(project: ProjectFiles): TsconfigProject {
   if (project.baseline !== null) {
     repository.write({ [BASELINE]: project.baseline });
   }
+  const holdlineIn = (args: readonly string[], input: string, terminal = false): Ran =>
+    runHoldline(["tsconfig", ...args], { cwd: repository.dir, input, terminal });
   return {
     ...repository,
-    holdline: (args, input, terminal = false): Ran => {
-      const [command] = args;
-      const named = args.includes("--base");
-      // `check` and `prune` require a base: `HEAD` unless the call names one. `check` compares
-      // with the commit, so the project is committed first, which `prune` never does (it reads
-      // what the test committed).
-      if (command === "check" && !named) {
-        repository.commit();
-      }
-      const based = (command === "check" || command === "prune") && !named;
-      return runHoldline(["tsconfig", ...args, ...(based ? ["--base", "HEAD"] : [])], {
-        cwd: repository.dir,
-        input,
-        terminal,
-      });
+    holdline: holdlineIn,
+    checkCommitted: (args, input, terminal = false): Ran => {
+      repository.commit();
+      return holdlineIn(["check", ...args, "--base", "HEAD"], input, terminal);
     },
   };
 }
@@ -108,13 +102,14 @@ export function tsconfigProject(project: ProjectFiles): TsconfigProject {
 export const baselineOf = (configs: readonly string[], entries: readonly Entry[] = []): string =>
   holdline.write("tsconfig-baseline", { configs, entries });
 
-/** The passing line of a `check --base HEAD` of `tsconfig.json`: for `version`, with `size` as
- *  `N exception(s), N debt`, ending with the base it compared with. */
-export const passedLine = (version: string, size: string): RegExp =>
-  new RegExp(
-    String.raw`^✓ tsconfig\.json: at the strictest for TypeScript ${version.replaceAll(".", String.raw`\.`)} \(${size}\), nothing grown since HEAD \([0-9a-f]{7}\)\n$`,
-    "u",
-  );
+/** The text of a passing `check --base HEAD` of `tsconfig.json` in `project`: for `version`, with
+ *  `size` as `N exception(s), N debt`, ending with HEAD and its short commit. */
+export const passedLine = (
+  project: Pick<FixtureRepository, "dir">,
+  version: string,
+  size: string,
+): string =>
+  `✓ tsconfig.json: at the strictest for TypeScript ${version} (${size}), nothing grown since HEAD (${hashOf(project.dir).slice(0, 7)})\n`;
 
 /** The last line of a failing `check --base HEAD` in `project` that grew nothing since HEAD. */
 export const nothingGrownSinceHead = (project: Pick<FixtureRepository, "dir">): string =>

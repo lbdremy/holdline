@@ -41,10 +41,11 @@ function projectOf(
   return project;
 }
 
-/** Runs `check` with `args`, and asserts the configuration's and the baseline's bytes stay. */
+/** Commits the project, runs `check --base HEAD` with `args`, and asserts the configuration's and
+ *  the baseline's bytes stay. */
 function check(project: TsconfigProject, input: string, args: readonly string[] = []): Ran {
   const before = heldBytes(project);
-  const ran = project.holdline(["check", ...args], input);
+  const ran = project.checkCommitted(args, input);
   expect(heldBytes(project)).toStrictEqual(before);
   return ran;
 }
@@ -54,7 +55,7 @@ describe("holdline tsconfig check judges the configuration", () => {
     const project = projectOf(STRICTEST, { typescript: null });
     const ran = check(project, resolvedOf(STRICTEST), ["--typescript", "7.0.2"]);
     expect(ran).toMatchObject({ code: 0, stderr: "" });
-    expect(ran.stdout).toMatch(passedLine("7.0.2", "0 exceptions, 0 debt"));
+    expect(ran.stdout).toBe(passedLine(project, "7.0.2", "0 exceptions, 0 debt"));
   });
 
   test("finds holdline's own configuration looser on exactly three options", () => {
@@ -125,8 +126,8 @@ describe("holdline tsconfig check judges the configuration", () => {
         [entry("skipLibCheck", "A dependency's types fail.")],
       ),
     });
-    expect(check(project, resolvedOf(options)).stdout).toMatch(
-      passedLine("7.0.2", "1 exception, 0 debt"),
+    expect(check(project, resolvedOf(options)).stdout).toBe(
+      passedLine(project, "7.0.2", "1 exception, 0 debt"),
     );
   });
 });
@@ -136,7 +137,7 @@ describe("the running TypeScript", () => {
     const project = projectOf(WITHOUT_ERASABLE);
     const ran = check(project, resolvedOf(WITHOUT_ERASABLE), ["--typescript", "5.7.3"]);
     expect(ran.code).toBe(0);
-    expect(ran.stdout).toMatch(passedLine("5.7.3", "0 exceptions, 0 debt"));
+    expect(ran.stdout).toBe(passedLine(project, "5.7.3", "0 exceptions, 0 debt"));
   });
 
   test("--typescript 9.0.0 names erasableSyntaxOnly and the newest set", () => {
@@ -196,7 +197,7 @@ describe("a configuration holdline cannot trust exits 2 and writes nothing", () 
   test("a terminal: stdin-terminal", () => {
     const project = projectOf(STRICTEST);
     const before = heldBytes(project);
-    const ran = project.holdline(["check"], "", true);
+    const ran = project.checkCommitted([], "", true);
     expect(heldBytes(project)).toStrictEqual(before);
     expect(ran).toMatchObject({ code: 2, stdout: "" });
     expect(ran.stderr).toContain("stdin is a terminal, not a pipe");
