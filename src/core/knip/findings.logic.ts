@@ -4,7 +4,8 @@
 // each finding, hint and reported type once.
 //
 // Ported from phax's scripts/knipBaseline.ts at a5bbcf4: the key (`keyOf`), the order (`byPlace`),
-// the merge (`mergeReports`) and the first baseline (`initialBaseline`).
+// the merge (`mergeReports`) and the first baseline (`initialBaseline`). The order is the knip
+// module's only one: the reporter, the comparison and prune import `byPlace` and `uniqueOrdered`.
 import type { KnipReport } from "../../contracts/knipReport.js";
 import { DEBT } from "../baseline/index.js";
 
@@ -26,7 +27,8 @@ type Hint = KnipReport["hints"][number];
 const pointsOf = (text: string): readonly number[] =>
   Array.from(text, (character) => character.codePointAt(0) ?? 0);
 
-/** Two strings compared by their code points, not by locale nor by UTF-16 unit. */
+/** Two strings compared by their code points, not by locale nor by UTF-16 unit, so the order is
+ *  the same on every machine. Every order of the knip module goes through it. */
 function byCodePoint(left: string, right: string): number {
   const [leftPoints, rightPoints] = [pointsOf(left), pointsOf(right)];
   const differs = leftPoints.findIndex((point, index) => point !== rightPoints[index]);
@@ -47,8 +49,16 @@ function byParts(left: readonly string[], right: readonly string[]): number {
   return 0;
 }
 
-/** Each value of `values` once, by its parts, ordered by them. */
-function uniqueBy<T>(values: Iterable<T>, partsOf: (value: T) => readonly string[]): readonly T[] {
+/** Two findings or entries in the baseline's order: by file, type and name. */
+export const byPlace = (left: Key, right: Key): number =>
+  byParts([left.file, left.type, left.name], [right.file, right.type, right.name]);
+
+/** Each value of `values` once, by its parts, ordered by them: the report's, the baseline's and
+ *  the merge's order. */
+export function uniqueOrdered<T>(
+  values: Iterable<T>,
+  partsOf: (value: T) => readonly string[],
+): readonly T[] {
   const byText = new Map<string, T>();
   for (const value of values) {
     byText.set(partsOf(value).join("\u0000"), value);
@@ -60,15 +70,15 @@ function uniqueBy<T>(values: Iterable<T>, partsOf: (value: T) => readonly string
  *  reported when any report reports it, each list ordered. */
 export function merged(reports: readonly KnipReport[]): KnipReport {
   return {
-    reported: uniqueBy(
+    reported: uniqueOrdered(
       reports.flatMap(({ reported }) => reported),
       (type) => [type],
     ),
-    findings: uniqueBy(
+    findings: uniqueOrdered(
       reports.flatMap(({ findings }) => findings),
       ({ file, type, name }) => [file, type, name],
     ),
-    hints: uniqueBy<Hint>(
+    hints: uniqueOrdered<Hint>(
       reports.flatMap(({ hints }) => hints),
       ({ type, identifier }) => [type, identifier],
     ),
@@ -77,7 +87,7 @@ export function merged(reports: readonly KnipReport[]): KnipReport {
 
 /** The first baseline: one entry per finding, each once, with the reason `debt`, ordered. */
 export const initialEntries = (findings: readonly Key[]): readonly Entry[] =>
-  uniqueBy(
+  uniqueOrdered(
     findings.map(({ file, type, name }) => ({ file, type, name, reason: DEBT })),
     ({ file, type, name }) => [file, type, name],
   );

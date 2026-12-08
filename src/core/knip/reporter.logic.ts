@@ -10,6 +10,7 @@ import { Result, Schema, SchemaIssue } from "effect";
 import type { KnipReport } from "../../contracts/knipReport.js";
 import { KNIP_ACCEPTS, KnipReporterInputShape } from "../../contracts/knipReporterInput.js";
 import type { KnipIssues } from "../../contracts/knipReporterInput.js";
+import { uniqueOrdered } from "./findings.logic.js";
 
 /** The report's body, or why there is none. */
 type ReporterRead =
@@ -27,43 +28,6 @@ const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1({
       ? "Expected a value, and the key is missing"
       : SchemaIssue.defaultLeafHook(issue),
 });
-
-/** Two strings compared by their code points, so the order is the same on every machine. */
-function byCodePoint(left: string, right: string): number {
-  const leftPoints = Array.from(left, (character) => character.codePointAt(0) ?? 0);
-  const rightPoints = Array.from(right, (character) => character.codePointAt(0) ?? 0);
-  for (const [index, point] of leftPoints.entries()) {
-    const other = rightPoints[index];
-    if (other === undefined) {
-      return 1;
-    }
-    if (point !== other) {
-      return point - other;
-    }
-  }
-  return leftPoints.length - rightPoints.length;
-}
-
-/** Each value of `values` once, by `keyOf`, ordered by its key's parts, by code point. */
-function uniqueOrdered<T>(
-  values: Iterable<T>,
-  partsOf: (value: T) => readonly string[],
-): readonly T[] {
-  const byKey = new Map<string, T>();
-  for (const value of values) {
-    byKey.set(partsOf(value).join("\u0000"), value);
-  }
-  return [...byKey.values()].toSorted((left, right) => {
-    const rightParts = partsOf(right);
-    for (const [index, part] of partsOf(left).entries()) {
-      const order = byCodePoint(part, rightParts[index] ?? "");
-      if (order !== 0) {
-        return order;
-      }
-    }
-    return 0;
-  });
-}
 
 /** A path or a name as Knip writes it on any machine: with `/` between folders. */
 const slashed = (text: string): string => text.replaceAll("\\", "/");

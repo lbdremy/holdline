@@ -2,7 +2,7 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { KnipReport } from "../../contracts/knipReport.js";
-import { initialEntries, merged } from "./findings.logic.js";
+import { byPlace, initialEntries, merged, uniqueOrdered } from "./findings.logic.js";
 
 const finding = (file: string, type = "exports", name = "a"): KnipReport["findings"][number] => ({
   file,
@@ -108,6 +108,27 @@ describe("the order of findings and entries", () => {
     // In UTF-16 units, 😀 (U+1F600) starts with U+D83D and would sort before U+FFFD.
     const entries = initialEntries([finding("\u{1F600}.ts"), finding("�.ts")]);
     expect(entries.map(({ file }) => file)).toStrictEqual(["�.ts", "\u{1F600}.ts"]);
+  });
+
+  test("is one order: byPlace sorts findings as uniqueOrdered and merged order them", () => {
+    const findings = fc.array(fc.record({ file: part, type: part, name: part }, PLAIN), {
+      maxLength: 8,
+    });
+    fc.assert(
+      fc.property(findings, (values) => {
+        const ordered = uniqueOrdered(values, ({ file, type, name }) => [file, type, name]);
+        const once = new Map<string, KnipReport["findings"][number]>();
+        for (const item of values) {
+          once.set(findingText(item), item);
+        }
+        const sorted = [...once.values()];
+        sorted.sort(byPlace);
+        expect(ordered).toStrictEqual(sorted);
+        expect(merged([{ reported: [], findings: values, hints: [] }]).findings).toStrictEqual(
+          ordered,
+        );
+      }),
+    );
   });
 
   test("puts a shorter name first when it begins the longer", () => {
