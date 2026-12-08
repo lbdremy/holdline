@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.phax.run/schemas/spec-document/0.32.0.json",
   "kind": "spec",
-  "title": "holdline holds itself: its own lint and dead-code gates through holdline",
+  "title": "holdline holds itself: its own lint, dead-code and compiler-option gates through holdline",
   "ground": [
     {
       "path": "docs/briefs/holds-itself.md",
@@ -25,7 +25,7 @@
     },
     {
       "path": "docs/tsconfig.md",
-      "note": "The tsconfig pipe per configuration and its strictest set, used to judge whether tsconfig can start with an empty baseline."
+      "note": "The tsconfig pipe per configuration, its strictest set, `init` and its 'In a phax run' wiring with one pipe per configuration."
     },
     {
       "path": "package.json",
@@ -52,6 +52,14 @@
       "note": "Sets `skipLibCheck: true` and `declaration: true`, leaves `erasableSyntaxOnly` and `isolatedDeclarations` unset."
     },
     {
+      "path": "tsconfig.test.json",
+      "note": "Extends tsconfig.json and sets only `noEmit`, `rootDir` and its inputs, so it inherits the same looser options."
+    },
+    {
+      "path": "tsconfig.build.json",
+      "note": "Extends tsconfig.json and only sets paths and exclusions; not listed in the tsconfig baseline."
+    },
+    {
       "path": ".oxfmtrc.json",
       "note": "oxfmt formats root JSON files, so a baseline holdline writes is under `pnpm format:check`."
     },
@@ -64,11 +72,11 @@
       "note": "The `$comment` and `entries` shape of `knip-baseline` 0.1.0."
     }
   ],
-  "context": "holdline's guardrails run Oxlint and Knip bare today. `pnpm lint` is `oxlint --type-aware --deny-warnings --report-unused-disable-directives-severity=error` and `pnpm knip` is `knip && knip --production --strict`, so any diagnostic, finding or hint fails. `pnpm check:full` runs `pnpm typecheck && pnpm test && pnpm lint && pnpm format:check && pnpm knip`. CI runs the same five scripts as separate steps. phax's `standard` profile runs `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm knip` and `steme audit --format phax` as gate steps, with one top-level before-gate step, `pnpm format`.\n\nholdline now ships `holdline oxlint` and `holdline knip` (`init`, `check`, `prune`) and its own Knip reporter. Their docs end with an 'In a phax run' section: `prune` runs as a protected writer before the gate, and `check` runs as a gate step whose command is a pipe object `{ \"pipe\": [producer, consumer], \"exit\": ... }`. phax 0.46 runs a step's command without a shell.\n\nMeasured on main (2026-12-08):\n- `oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | pnpm holdline oxlint check` exits 2, because no baseline exists yet.\n- `knip --no-exit-code --reporter ./src/cli/knipReporter.composition.ts` loads the reporter from source (Knip loads TypeScript through jiti) and prints a stamped `knip-report` with no findings.\n- `knip --reporter holdline/knip-reporter` fails in this repository. The `./knip-reporter` export points at `dist/`, which only a build creates.\n\n`pnpm holdline` is `tsx src/cli/main.ts`. The package's `bin` points at `dist/`, so `pnpm exec holdline` does not resolve here. `*-baseline.json` is already a protected path of `phax.json`. `.oxlintrc.json` keeps every rule at `error` or `off`. `tsconfig.json` sets `skipLibCheck: true` and `declaration: true` without `isolatedDeclarations`, and leaves `erasableSyntaxOnly` unset.",
-  "problem": "On the day a finding has to be accepted, holdline's own repository has no allowed way to accept it. The bare tools fail on every finding, and `AGENTS.md` forbids the two ways out: a disable comment, or a looser configuration. holdline exists to give a third way, a reasoned entry in a committed file that only shrinks, but holdline does not use it on itself.\n\nSo the product's main path (pipe the report into `check`, prune before the gate) has no real user. The phax wiring in the docs has only been checked by reading it, never by `phax validate` or by a run. A release could ship a wiring or a reporter that fails on the first real project.\n\nThe lint and dead-code gates are also spelled out only in `package.json`, which is not a protected path. phax's gate calls `pnpm lint` and `pnpm knip`, so a phase that edits those scripts edits the gate.",
+  "context": "holdline's guardrails run Oxlint and Knip bare today. `pnpm lint` is `oxlint --type-aware --deny-warnings --report-unused-disable-directives-severity=error` and `pnpm knip` is `knip && knip --production --strict`, so any diagnostic, finding or hint fails. `pnpm check:full` runs `pnpm typecheck && pnpm test && pnpm lint && pnpm format:check && pnpm knip`. CI runs the same five scripts as separate steps. phax's `standard` profile runs `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm knip` and `steme audit --format phax` as gate steps, with one top-level before-gate step, `pnpm format`.\n\nholdline now ships `holdline oxlint`, `holdline knip` and `holdline tsconfig` (`init`, `check`, `prune`) and its own Knip reporter. Their docs end with an 'In a phax run' section: `prune` runs as a protected writer before the gate, and `check` runs as a gate step whose command is a pipe object `{ \"pipe\": [producer, consumer], \"exit\": ... }`. phax 0.46 runs a step's command without a shell.\n\nMeasured on main (2026-12-08):\n- `oxlint --type-aware --report-unused-disable-directives-severity=error -f json . | pnpm holdline oxlint check` exits 2, because no baseline exists yet.\n- `knip --no-exit-code --reporter ./src/cli/knipReporter.composition.ts` loads the reporter from source (Knip loads TypeScript through jiti) and prints a stamped `knip-report` with no findings.\n- `knip --reporter holdline/knip-reporter` fails in this repository. The `./knip-reporter` export points at `dist/`, which only a build creates.\n\n`pnpm holdline` is `tsx src/cli/main.ts`. The package's `bin` points at `dist/`, so `pnpm exec holdline` does not resolve here. `*-baseline.json` is already a protected path of `phax.json`. `.oxlintrc.json` keeps every rule at `error` or `off`. `tsconfig.json` sets `skipLibCheck: true` and `declaration: true` without `isolatedDeclarations`, and leaves `erasableSyntaxOnly` unset; `tsconfig.test.json` extends it, and `tsconfig.build.json` extends it too and only sets paths.",
+  "problem": "On the day a finding has to be accepted, holdline's own repository has no allowed way to accept it. The bare tools fail on every finding, and `AGENTS.md` forbids the two ways out: a disable comment, or a looser configuration. holdline exists to give a third way, a reasoned entry in a committed file that only shrinks, but holdline does not use it on itself. The compiler options are in the same position: `tsconfig.json` is looser than the strictest set, and nothing records or bounds that.\n\nSo the product's main path (pipe the report into `check`, prune before the gate) has no real user. The phax wiring in the docs has only been checked by reading it, never by `phax validate` or by a run. A release could ship a wiring or a reporter that fails on the first real project.\n\nThe lint and dead-code gates are also spelled out only in `package.json`, which is not a protected path. phax's gate calls `pnpm lint` and `pnpm knip`, so a phase that edits those scripts edits the gate.",
   "productGoal": {
-    "statement": "holdline's lint and dead-code gates go through holdline, run from source, against baselines committed at the root that start empty and are written by `init`. A contributor's `pnpm check:full`, CI, and phax's `standard` profile all run the same producers and the same holdline commands. Today's code passes. A new finding, a stale entry, a hint or a failed tool run fails the gate. A phax run can lower a baseline only through `prune` and can never raise one. This holds until the first release; after that, holdline may run its published self.",
-    "guidingRule": "holdline judges its own code exactly as its docs tell its users to be judged, and accepts nothing while doing it."
+    "statement": "holdline's lint, dead-code and compiler-option gates go through holdline, run from source, against baselines committed at the root. The Oxlint and Knip baselines start empty and are written by `init`; the tsconfig baseline holds, as `debt`, the compiler options `tsconfig.json` keeps looser than the strictest set today, an exception to the empty start that the maintainer decides. A contributor's `pnpm check:full`, CI, and phax's `standard` profile all run the same producers and the same holdline commands. Today's code passes. A new finding, a looser option, a stale entry, a hint or a failed tool run fails the gate. A phax run can lower a baseline only through `prune` and can never raise one. This holds until the first release; after that, holdline may run its published self.",
+    "guidingRule": "holdline judges its own code exactly as its docs tell its users to be judged, and accepts nothing new while doing it."
   },
   "terminology": [
     {
@@ -77,15 +85,19 @@
     },
     {
       "term": "producer",
-      "definition": "The tool run whose report holdline reads on stdin or through `--report`: Oxlint with `-f json .`, or Knip with holdline's reporter. holdline never runs it."
+      "definition": "The tool run whose report holdline reads on stdin or through `--report`: Oxlint with `-f json .`, Knip with holdline's reporter, or `tsc --showConfig -p <configuration>`. holdline never runs it."
     },
     {
       "term": "baseline",
-      "definition": "`oxlint-baseline.json` or `knip-baseline.json` at the repository root. It is stamped with `$schema`, carries holdline's `$comment`, and lists the accepted entries."
+      "definition": "`oxlint-baseline.json`, `knip-baseline.json` or `tsconfig-baseline.json` at the repository root. It is stamped with `$schema`, carries holdline's `$comment`, and lists the accepted entries."
     },
     {
       "term": "empty baseline",
       "definition": "A baseline whose `entries` is `[]`, as `init` writes it on code with no finding."
+    },
+    {
+      "term": "debt",
+      "definition": "The reason `init` writes for an entry it records from today's state: an exception to be paid off by turning the option on, fixing what it reveals, and pruning the entry."
     },
     {
       "term": "from source",
@@ -93,7 +105,7 @@
     },
     {
       "term": "stale entry",
-      "definition": "An entry above what the code has. Oxlint check lists it as 'above what the code has' and Knip check as 'no longer found'. `prune` removes it."
+      "definition": "An entry above what the code has. Oxlint check lists it as 'above what the code has', Knip check as 'no longer found' and tsconfig check as 'no longer needed'. `prune` removes it."
     },
     {
       "term": "hint",
@@ -118,16 +130,34 @@
       "statement": "WHEN the dead-code gate runs THE system SHALL run Knip's default run and its `--production --strict` run, both with `--no-exit-code` and holdline's reporter loaded from source, and pass both reports to `holdline knip check`."
     },
     {
+      "id": "tsconfig-through-holdline",
+      "title": "The compiler-option gate goes through holdline",
+      "pattern": "event",
+      "statement": "WHEN the compiler-option gate runs THE system SHALL pipe `tsc --showConfig` of `tsconfig.json` into `holdline tsconfig check` and `tsc --showConfig` of `tsconfig.test.json` into `holdline tsconfig check --project tsconfig.test.json`, run from source, and fail if either fails."
+    },
+    {
       "id": "empty-baselines",
-      "title": "Baselines start empty",
+      "title": "The Oxlint and Knip baselines start empty",
       "pattern": "ubiquitous",
-      "statement": "The repository SHALL hold `oxlint-baseline.json` and `knip-baseline.json` at its root, written by `holdline … init` on today's code, formatted by oxfmt, stamped, and with no entries."
+      "statement": "The repository SHALL hold `oxlint-baseline.json` and `knip-baseline.json` at its root, written by `holdline oxlint init` and `holdline knip init` on today's code, formatted by oxfmt, stamped, and with no entries."
+    },
+    {
+      "id": "tsconfig-explicit",
+      "title": "The looser options are set explicitly",
+      "pattern": "ubiquitous",
+      "statement": "The file `tsconfig.json` SHALL set explicitly, to their current looser value, every option of the strictest set whose effective value is looser and that it leaves unset, so that `holdline tsconfig init` records them as debt and adds no option to the configuration."
+    },
+    {
+      "id": "tsconfig-debt",
+      "title": "The tsconfig baseline holds today's looser options as debt",
+      "pattern": "ubiquitous",
+      "statement": "The repository SHALL hold `tsconfig-baseline.json` at its root, written by `holdline tsconfig init` for `tsconfig.json` and `tsconfig.test.json` and no other configuration, formatted by oxfmt, stamped, with one entry of reason `debt` for each option each of the two configurations keeps looser than the strictest set."
     },
     {
       "id": "today-passes",
       "title": "Today's code passes",
       "pattern": "state",
-      "statement": "WHILE the code has no Oxlint diagnostic, disable directive, Knip finding or hint beyond the baselines THE system SHALL pass the lint and dead-code gates."
+      "statement": "WHILE the code has no Oxlint diagnostic, disable directive, Knip finding or hint, and no compiler option looser than the strictest set, beyond the baselines THE system SHALL pass the lint, dead-code and compiler-option gates."
     },
     {
       "id": "new-finding-fails",
@@ -143,9 +173,9 @@
     },
     {
       "id": "stale-fails",
-      "title": "A stale entry fails check",
+      "title": "A stale Oxlint or Knip entry fails check",
       "pattern": "unwanted",
-      "statement": "IF a baseline holds an entry above what the code has THEN the gate's `check` SHALL fail and name the entry and the prune command to run."
+      "statement": "IF the Oxlint or the Knip baseline holds an entry above what the code has THEN the gate's `check` SHALL fail and name the entry and the prune command to run."
     },
     {
       "id": "hint-fails",
@@ -154,10 +184,22 @@
       "statement": "IF Knip's default run reports a configuration hint THEN the dead-code gate SHALL fail and name the hint."
     },
     {
+      "id": "tsconfig-looser-fails",
+      "title": "A looser option fails",
+      "pattern": "unwanted",
+      "statement": "IF a checked configuration holds an option of the strictest set looser than the strictest value and the tsconfig baseline has no entry for it THEN the compiler-option gate SHALL fail and name the configuration, the option, its value and the strictest value."
+    },
+    {
+      "id": "tsconfig-stale-fails",
+      "title": "A stale tsconfig entry fails check",
+      "pattern": "unwanted",
+      "statement": "IF the tsconfig baseline holds an entry for an option its configuration now sets at the strictest value THEN the compiler-option gate SHALL fail and name the entry and `holdline tsconfig prune`."
+    },
+    {
       "id": "tool-failure-fails",
       "title": "A failed tool run fails",
       "pattern": "unwanted",
-      "statement": "IF Oxlint or Knip fails to produce its report THEN the gate SHALL fail without judging any report an earlier run left behind."
+      "statement": "IF Oxlint, Knip or `tsc` fails to produce its report THEN the gate SHALL fail without judging any report an earlier run left behind."
     },
     {
       "id": "local-prune",
@@ -175,7 +217,7 @@
       "id": "check-full-order",
       "title": "check:full order",
       "pattern": "event",
-      "statement": "WHEN `pnpm check:full` runs THE system SHALL run typecheck, test, lint, format:check and knip in that order, stopping at the first failure."
+      "statement": "WHEN `pnpm check:full` runs THE system SHALL run typecheck, the compiler-option check, test, lint, format:check and knip in that order, stopping at the first failure."
     },
     {
       "id": "phax-prune-before-gate",
@@ -187,7 +229,7 @@
       "id": "phax-check-in-gate",
       "title": "phax checks in the gate",
       "pattern": "event",
-      "statement": "WHEN phax's `standard` gate runs THE system SHALL run `holdline oxlint check` and `holdline knip check` as gate steps whose commands are pipe objects spelled out in `phax.json`."
+      "statement": "WHEN phax's `standard` gate runs THE system SHALL run `holdline oxlint check`, `holdline knip check` and one `holdline tsconfig check` per configuration as gate steps whose commands are pipe objects spelled out in `phax.json`."
     },
     {
       "id": "phax-cannot-raise",
@@ -199,10 +241,10 @@
   "surface": [
     {
       "surface": "config: package.json scripts",
-      "summary": "`pnpm lint` and `pnpm knip` now judge the code through holdline against the committed baselines, and `pnpm lint:prune` and `pnpm knip:prune` lower those baselines after a fix.",
+      "summary": "`pnpm lint`, `pnpm knip` and the new `pnpm tsconfig:check` judge the code through holdline against the committed baselines, and `pnpm lint:prune`, `pnpm knip:prune` and `pnpm tsconfig:prune` lower those baselines after a fix.",
       "binding": "indicative",
       "before": "\"lint\": \"oxlint --type-aware --deny-warnings --report-unused-disable-directives-severity=error\",\n\"lint:fix\": \"oxlint --type-aware --fix\",\n\"knip\": \"knip && knip --production --strict\",\n\"check:full\": \"pnpm typecheck && pnpm test && pnpm lint && pnpm format:check && pnpm knip\",\n\"holdline\": \"tsx src/cli/main.ts\"",
-      "after": "\"lint\": \"{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | pnpm holdline oxlint check\",\n\"lint:prune\": \"{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | pnpm holdline oxlint prune && oxfmt oxlint-baseline.json\",\n\"lint:fix\": \"oxlint --type-aware --fix\",\n\"knip\": \"mkdir -p reports && rm -f reports/knip-default.json && knip --no-exit-code --reporter ./src/cli/knipReporter.composition.ts --output-file reports/knip-default.json && knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts | pnpm holdline knip check --report reports/knip-default.json --report -\",\n\"knip:prune\": \"mkdir -p reports && rm -f reports/knip-default.json && knip --no-exit-code --reporter ./src/cli/knipReporter.composition.ts --output-file reports/knip-default.json && knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts | pnpm holdline knip prune --report reports/knip-default.json --report - && oxfmt knip-baseline.json\",\n\"check:full\": \"pnpm typecheck && pnpm test && pnpm lint && pnpm format:check && pnpm knip\",\n\"holdline\": \"tsx src/cli/main.ts\""
+      "after": "\"tsconfig:check\": \"tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig check && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig check --project tsconfig.test.json\",\n\"tsconfig:prune\": \"tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig prune && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig prune --project tsconfig.test.json && oxfmt tsconfig-baseline.json\",\n\"lint\": \"{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | pnpm holdline oxlint check\",\n\"lint:prune\": \"{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | pnpm holdline oxlint prune && oxfmt oxlint-baseline.json\",\n\"lint:fix\": \"oxlint --type-aware --fix\",\n\"knip\": \"mkdir -p reports && rm -f reports/knip-default.json && knip --no-exit-code --reporter ./src/cli/knipReporter.composition.ts --output-file reports/knip-default.json && knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts | pnpm holdline knip check --report reports/knip-default.json --report -\",\n\"knip:prune\": \"mkdir -p reports && rm -f reports/knip-default.json && knip --no-exit-code --reporter ./src/cli/knipReporter.composition.ts --output-file reports/knip-default.json && knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts | pnpm holdline knip prune --report reports/knip-default.json --report - && oxfmt knip-baseline.json\",\n\"check:full\": \"pnpm typecheck && pnpm tsconfig:check && pnpm test && pnpm lint && pnpm format:check && pnpm knip\",\n\"holdline\": \"tsx src/cli/main.ts\""
     },
     {
       "surface": "cli: pnpm lint",
@@ -219,11 +261,18 @@
       "after": "$ pnpm knip\n✓ knip: nothing past the baseline (0 entries, 0 debt)\n\n$ pnpm knip        # after adding an export only a test imports\n✗ past the baseline\n  src/core/parse.ts  exports  parseLegacy\n$? = 1"
     },
     {
-      "surface": "cli: pnpm lint:prune and pnpm knip:prune",
-      "summary": "A contributor who fixed an accepted finding runs `pnpm lint:prune` or `pnpm knip:prune` to drop its entry from the committed baseline.",
+      "surface": "cli: pnpm tsconfig:check",
+      "summary": "Running `pnpm tsconfig:check` holds the compiler options of `tsconfig.json` and `tsconfig.test.json` to the strictest set, apart from the debt the baseline lists.",
       "binding": "indicative",
       "before": null,
-      "after": "$ pnpm lint:prune\n✓ pruned oxlint-baseline.json from HEAD: 0 lowered, 1 dropped\n  src/legacy/old.ts  unicorn/no-process-exit  line  1 → 0, dropped\n\n$ pnpm knip:prune\n✓ pruned knip-baseline.json from HEAD: 1 dropped\n  src/legacy/old.ts  files  src/legacy/old.ts"
+      "after": "$ pnpm tsconfig:check\n✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (3 exceptions, 3 debt)\n✓ tsconfig.test.json: at the strictest for TypeScript 7.0.2 (3 exceptions, 3 debt)\n\n$ pnpm tsconfig:check        # after setting \"noUnusedLocals\": false in tsconfig.json\n✗ looser than the strictest for TypeScript 7.0.2\n  tsconfig.json  noUnusedLocals  false  strictest: true\n$? = 1"
+    },
+    {
+      "surface": "cli: pnpm lint:prune, pnpm knip:prune and pnpm tsconfig:prune",
+      "summary": "A contributor who fixed an accepted finding or turned an option on runs the matching prune script to drop its entry from the committed baseline.",
+      "binding": "indicative",
+      "before": null,
+      "after": "$ pnpm lint:prune\n✓ pruned oxlint-baseline.json from HEAD: 0 lowered, 1 dropped\n  src/legacy/old.ts  unicorn/no-process-exit  line  1 → 0, dropped\n\n$ pnpm knip:prune\n✓ pruned knip-baseline.json from HEAD: 1 dropped\n  src/legacy/old.ts  files  src/legacy/old.ts\n\n$ pnpm tsconfig:prune        # after turning erasableSyntaxOnly on in tsconfig.json\n✓ pruned tsconfig-baseline.json from HEAD: tsconfig.json, 1 dropped\n  tsconfig.json  erasableSyntaxOnly"
     },
     {
       "surface": "file: oxlint-baseline.json",
@@ -240,25 +289,39 @@
       "after": "{\n  \"$schema\": \"https://unpkg.com/holdline@0.1.0/json/knip-baseline.schema.json\",\n  \"$comment\": \"Written by holdline: the dead code Knip finds that this repository accepts, each with its reason. Remove the code and run `holdline knip prune` to remove an entry; only the maintainer adds one, by hand, with its reason.\",\n  \"entries\": []\n}"
     },
     {
-      "surface": "config: .github/workflows/ci.yml",
-      "summary": "CI's Lint and Knip steps keep their names and commands but now judge through holdline against the committed baselines.",
+      "surface": "file: tsconfig-baseline.json",
+      "summary": "The repository root lists the compiler options holdline keeps looser than the strictest set, each as `debt` to be paid off, for `tsconfig.json` and `tsconfig.test.json`.",
       "binding": "indicative",
-      "before": "      - name: Lint\n        run: pnpm lint\n\n      - name: Format check\n        run: pnpm format:check\n\n      - name: Knip\n        run: pnpm knip",
-      "after": "      - name: Lint\n        run: pnpm lint          # ✓ oxlint: nothing past the baseline (0 entries, 0 debt)\n\n      - name: Format check\n        run: pnpm format:check  # also checks the two baselines' formatting\n\n      - name: Knip\n        run: pnpm knip          # ✓ knip: nothing past the baseline (0 entries, 0 debt)"
+      "before": null,
+      "after": "{\n  \"$schema\": \"https://unpkg.com/holdline@0.1.0/json/tsconfig-baseline.schema.json\",\n  \"$comment\": \"Written by holdline: the compiler options this repository keeps looser than the strictest set, each with its reason. Turn the option on and run `holdline tsconfig prune` to remove an entry; only the maintainer adds one, by hand, with its reason.\",\n  \"configs\": [\"tsconfig.json\", \"tsconfig.test.json\"],\n  \"entries\": [\n    { \"config\": \"tsconfig.json\", \"option\": \"erasableSyntaxOnly\", \"reason\": \"debt\" },\n    { \"config\": \"tsconfig.json\", \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" },\n    { \"config\": \"tsconfig.json\", \"option\": \"skipLibCheck\", \"reason\": \"debt\" },\n    { \"config\": \"tsconfig.test.json\", \"option\": \"erasableSyntaxOnly\", \"reason\": \"debt\" },\n    { \"config\": \"tsconfig.test.json\", \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" },\n    { \"config\": \"tsconfig.test.json\", \"option\": \"skipLibCheck\", \"reason\": \"debt\" }\n  ]\n}"
+    },
+    {
+      "surface": "file: tsconfig.json",
+      "summary": "The compiler configuration now states the two strict options it leaves off, so the baseline can hold them as debt instead of `init` adding them.",
+      "binding": "normative",
+      "before": "    \"esModuleInterop\": true,\n    \"skipLibCheck\": true,\n    \"forceConsistentCasingInFileNames\": true,",
+      "after": "    \"esModuleInterop\": true,\n    \"skipLibCheck\": true,\n    \"erasableSyntaxOnly\": false,\n    \"isolatedDeclarations\": false,\n    \"forceConsistentCasingInFileNames\": true,"
+    },
+    {
+      "surface": "config: .github/workflows/ci.yml",
+      "summary": "CI gains a compiler-option step, and its Lint and Knip steps keep their names and commands but now judge through holdline against the committed baselines.",
+      "binding": "indicative",
+      "before": "      - name: Typecheck\n        run: pnpm typecheck\n\n      - name: Lint\n        run: pnpm lint\n\n      - name: Format check\n        run: pnpm format:check\n\n      - name: Knip\n        run: pnpm knip",
+      "after": "      - name: Typecheck\n        run: pnpm typecheck\n\n      - name: Compiler options\n        run: pnpm tsconfig:check  # ✓ tsconfig.json: at the strictest (3 exceptions, 3 debt)\n\n      - name: Lint\n        run: pnpm lint          # ✓ oxlint: nothing past the baseline (0 entries, 0 debt)\n\n      - name: Format check\n        run: pnpm format:check  # also checks the three baselines' formatting\n\n      - name: Knip\n        run: pnpm knip          # ✓ knip: nothing past the baseline (0 entries, 0 debt)"
     },
     {
       "surface": "config: phax.json gateProfiles.standard",
-      "summary": "A phax run prunes each baseline before the gate and checks lint and dead code through holdline, with the pipes spelled out in the protected `phax.json`.",
+      "summary": "A phax run prunes each baseline before the gate and checks compiler options, lint and dead code through holdline, with the pipes spelled out in the protected `phax.json`.",
       "binding": "normative",
       "before": "\"beforeGate\": [{ \"id\": \"format\", \"command\": \"pnpm format\" }],\n\"gateProfiles\": {\n  \"standard\": {\n    \"protectedPaths\": [],\n    \"beforeGate\": [],\n    \"steps\": [\n      { \"command\": \"pnpm typecheck\", \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": \"pnpm lint\", \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": \"pnpm format:check\", \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": \"pnpm test\", \"surface\": \"local\", \"firing\": \"every-phase\", \"partial\": { … } },\n      { \"command\": \"pnpm knip\", \"surface\": \"structural\", \"firing\": \"every-phase\" },\n      { \"command\": \"steme audit --format phax\", \"surface\": \"structural\", \"firing\": \"every-phase\", \"output\": \"gate-report\" }\n    ]\n  }\n}",
-      "after": "\"beforeGate\": [{ \"id\": \"format\", \"command\": \"pnpm format\" }],\n\"gateProfiles\": {\n  \"standard\": {\n    \"protectedPaths\": [],\n    \"beforeGate\": [\n      {\n        \"id\": \"prune-lint\",\n        \"command\": [\n          { \"pipe\": [\"pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .\", \"pnpm holdline oxlint prune\"], \"exit\": \"last\" },\n          \"pnpm exec oxfmt oxlint-baseline.json\"\n        ],\n        \"protectedWrites\": [\"oxlint-baseline.json\"],\n        \"runsFrom\": [\".oxlintrc.json\"]\n      },\n      {\n        \"id\": \"prune-dead-code\",\n        \"command\": [\n          \"rm -f reports/knip-default.json\",\n          \"pnpm exec knip --no-exit-code --reporter ./src/cli/knipReporter.composition.ts --output-file reports/knip-default.json\",\n          { \"pipe\": [\"pnpm exec knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts\", \"pnpm holdline knip prune --report reports/knip-default.json --report -\"], \"exit\": \"first-failure\" },\n          \"pnpm exec oxfmt knip-baseline.json\"\n        ],\n        \"protectedWrites\": [\"knip-baseline.json\"],\n        \"runsFrom\": [\"knip.json\"]\n      }\n    ],\n    \"steps\": [\n      { \"command\": \"pnpm typecheck\", \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": { \"pipe\": [\"pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .\", \"pnpm holdline oxlint check\"], \"exit\": \"last\" }, \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": \"pnpm format:check\", \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": \"pnpm test\", \"surface\": \"local\", \"firing\": \"every-phase\", \"partial\": { … } },\n      { \"command\": { \"pipe\": [\"pnpm exec knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts\", \"pnpm holdline knip check --report reports/knip-default.json --report -\"], \"exit\": \"first-failure\" }, \"surface\": \"structural\", \"firing\": \"every-phase\" },\n      { \"command\": \"steme audit --format phax\", \"surface\": \"structural\", \"firing\": \"every-phase\", \"output\": \"gate-report\" }\n    ]\n  }\n}"
+      "after": "\"beforeGate\": [{ \"id\": \"format\", \"command\": \"pnpm format\" }],\n\"gateProfiles\": {\n  \"standard\": {\n    \"protectedPaths\": [],\n    \"beforeGate\": [\n      {\n        \"id\": \"prune-tsconfig\",\n        \"command\": [\n          { \"pipe\": [\"pnpm exec tsc --showConfig -p tsconfig.json\", \"pnpm holdline tsconfig prune\"], \"exit\": \"last\" },\n          { \"pipe\": [\"pnpm exec tsc --showConfig -p tsconfig.test.json\", \"pnpm holdline tsconfig prune --project tsconfig.test.json\"], \"exit\": \"last\" },\n          \"pnpm exec oxfmt tsconfig-baseline.json\"\n        ],\n        \"protectedWrites\": [\"tsconfig-baseline.json\"],\n        \"runsFrom\": [\"tsconfig.json\", \"tsconfig.test.json\"]\n      },\n      {\n        \"id\": \"prune-lint\",\n        \"command\": [\n          { \"pipe\": [\"pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .\", \"pnpm holdline oxlint prune\"], \"exit\": \"last\" },\n          \"pnpm exec oxfmt oxlint-baseline.json\"\n        ],\n        \"protectedWrites\": [\"oxlint-baseline.json\"],\n        \"runsFrom\": [\".oxlintrc.json\"]\n      },\n      {\n        \"id\": \"prune-dead-code\",\n        \"command\": [\n          \"rm -f reports/knip-default.json\",\n          \"pnpm exec knip --no-exit-code --reporter ./src/cli/knipReporter.composition.ts --output-file reports/knip-default.json\",\n          { \"pipe\": [\"pnpm exec knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts\", \"pnpm holdline knip prune --report reports/knip-default.json --report -\"], \"exit\": \"first-failure\" },\n          \"pnpm exec oxfmt knip-baseline.json\"\n        ],\n        \"protectedWrites\": [\"knip-baseline.json\"],\n        \"runsFrom\": [\"knip.json\"]\n      }\n    ],\n    \"steps\": [\n      { \"command\": \"pnpm typecheck\", \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": { \"pipe\": [\"pnpm exec tsc --showConfig -p tsconfig.json\", \"pnpm holdline tsconfig check\"], \"exit\": \"last\" }, \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": { \"pipe\": [\"pnpm exec tsc --showConfig -p tsconfig.test.json\", \"pnpm holdline tsconfig check --project tsconfig.test.json\"], \"exit\": \"last\" }, \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": { \"pipe\": [\"pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error -f json .\", \"pnpm holdline oxlint check\"], \"exit\": \"last\" }, \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": \"pnpm format:check\", \"surface\": \"local\", \"firing\": \"every-phase\" },\n      { \"command\": \"pnpm test\", \"surface\": \"local\", \"firing\": \"every-phase\", \"partial\": { … } },\n      { \"command\": { \"pipe\": [\"pnpm exec knip --production --strict --no-exit-code --reporter ./src/cli/knipReporter.composition.ts\", \"pnpm holdline knip check --report reports/knip-default.json --report -\"], \"exit\": \"first-failure\" }, \"surface\": \"structural\", \"firing\": \"every-phase\" },\n      { \"command\": \"steme audit --format phax\", \"surface\": \"structural\", \"firing\": \"every-phase\", \"output\": \"gate-report\" }\n    ]\n  }\n}"
     },
     {
       "surface": "file: AGENTS.md, Commands",
-      "summary": "An agent reads that `pnpm lint` and `pnpm knip` judge through holdline's empty baselines, and which script prunes them.",
+      "summary": "An agent reads that `pnpm lint`, `pnpm knip` and `pnpm tsconfig:check` judge through holdline's baselines, and which script prunes each.",
       "binding": "indicative",
       "before": "- `pnpm lint`: **Oxlint** (not ESLint), type-aware, every category but `nursery`, as errors.\n- `pnpm knip`: dead code and unused dependencies, in default and `--production --strict` mode.",
-      "after": "- `pnpm lint`: **Oxlint** (not ESLint), type-aware, every category but `nursery`, as errors, judged by\n  `holdline oxlint check` against `oxlint-baseline.json`. `pnpm lint:prune` lowers the baseline after a fix.\n- `pnpm knip`: dead code and unused dependencies, in default and `--production --strict` mode, judged by\n  `holdline knip check` against `knip-baseline.json`. `pnpm knip:prune` lowers the baseline after a fix."
+      "after": "- `pnpm lint`: **Oxlint** (not ESLint), type-aware, every category but `nursery`, as errors, judged by\n  `holdline oxlint check` against `oxlint-baseline.json`. `pnpm lint:prune` lowers the baseline after a fix.\n- `pnpm knip`: dead code and unused dependencies, in default and `--production --strict` mode, judged by\n  `holdline knip check` against `knip-baseline.json`. `pnpm knip:prune` lowers the baseline after a fix.\n- `pnpm tsconfig:check`: the compiler options of `tsconfig.json` and `tsconfig.test.json` held to the strictest set by\n  `holdline tsconfig check`, against `tsconfig-baseline.json`. `pnpm tsconfig:prune` lowers the baseline after an option is turned on."
     }
   ],
   "nonGoals": [
@@ -266,16 +329,18 @@
     "`prune`'s report: what `prune` says it dropped stays as the docs state it today.",
     "The npm release, running a published holdline, and building `dist/` for the gates.",
     "phax using holdline.",
-    "Accepting any finding: this item lands with both baselines empty.",
-    "Any change to holdline's commands, formats or reporter: this item writes no code under `src/`.",
-    "Changing which rules `.oxlintrc.json` or `knip.json` turn on, or any other tool's configuration beyond comments that become false.",
+    "Accepting any new finding: the Oxlint and Knip baselines land empty, and the only entries are the tsconfig baseline's debt, which records today's compiler options and nothing else.",
+    "Paying off the tsconfig debt: turning `erasableSyntaxOnly`, `isolatedDeclarations` or `skipLibCheck` on and fixing what they reveal is one later item each. This item changes no code under `src/`.",
+    "Holding `tsconfig.build.json`, which extends `tsconfig.json` and only sets paths.",
+    "Any change to holdline's commands, formats or reporter.",
+    "Changing which rules `.oxlintrc.json` or `knip.json` turn on, or any other tool's configuration beyond comments that become false and the two explicit options `tsconfig.json` gains.",
     "Guarding holdline's own source from the phase under review. Until the first release, the gate runs the judge from the code being changed, and holdline's tests and the code review are what guard it.",
     "The typecheck, format, test, steme and security gates, which stay as they are."
   ],
   "acceptanceCriteria": [
     {
       "id": "ac-empty-baselines-committed",
-      "name": "Empty baselines at the root",
+      "name": "Empty Oxlint and Knip baselines at the root",
       "given": "the change has landed",
       "when": "`oxlint-baseline.json` and `knip-baseline.json` are read at the repository root",
       "then": "each has its format's 0.1.0 `$schema`, holdline's `$comment` as its second key and `\"entries\": []`, and `pnpm format:check` passes on both",
@@ -284,16 +349,28 @@
       ]
     },
     {
+      "id": "ac-tsconfig-baseline-committed",
+      "name": "The tsconfig baseline holds today's debt",
+      "given": "the change has landed",
+      "when": "`tsconfig.json` and `tsconfig-baseline.json` are read",
+      "then": "`tsconfig.json` sets `erasableSyntaxOnly` and `isolatedDeclarations` to `false` explicitly, the baseline lists `tsconfig.json` and `tsconfig.test.json` and no other configuration, every entry has the reason `debt`, the entries are exactly the options each of the two configurations keeps looser than the strictest set (`erasableSyntaxOnly`, `isolatedDeclarations` and `skipLibCheck` today), and `pnpm format:check` passes on the file",
+      "refs": [
+        "tsconfig-explicit",
+        "tsconfig-debt"
+      ]
+    },
+    {
       "id": "ac-today-passes",
       "name": "Today's code passes every gate",
-      "given": "main with the empty baselines",
+      "given": "main with the committed baselines",
       "when": "`pnpm check:full` runs",
-      "then": "it runs typecheck, test, lint, format:check and knip in that order, `pnpm lint` prints `✓ oxlint: nothing past the baseline (0 entries, 0 debt)`, `pnpm knip` prints `✓ knip: nothing past the baseline (0 entries, 0 debt)`, and it exits 0",
+      "then": "it runs typecheck, `pnpm tsconfig:check`, test, lint, format:check and knip in that order, `pnpm tsconfig:check` prints one `✓ … at the strictest` line per configuration, `pnpm lint` prints `✓ oxlint: nothing past the baseline (0 entries, 0 debt)`, `pnpm knip` prints `✓ knip: nothing past the baseline (0 entries, 0 debt)`, and it exits 0",
       "refs": [
         "today-passes",
         "check-full-order",
         "lint-through-holdline",
-        "knip-through-holdline"
+        "knip-through-holdline",
+        "tsconfig-through-holdline"
       ]
     },
     {
@@ -309,7 +386,7 @@
     {
       "id": "ac-new-diagnostic-fails",
       "name": "A new Oxlint diagnostic fails lint",
-      "given": "the empty baselines and a `debugger;` statement added to a file under `src/`",
+      "given": "the empty Oxlint baseline and a `debugger;` statement added to a file under `src/`",
       "when": "`pnpm lint` runs",
       "then": "it exits 1 and lists that file with `no-debugger`, kind `diagnostic`, `0 → 1`, under 'past the baseline'",
       "refs": [
@@ -320,7 +397,7 @@
     {
       "id": "ac-new-directive-fails",
       "name": "A new disable directive fails lint",
-      "given": "the empty baselines and an `// oxlint-disable-next-line no-console` comment added to a file under `src/`",
+      "given": "the empty Oxlint baseline and an `// oxlint-disable-next-line no-console` comment added to a file under `src/`",
       "when": "`pnpm lint` runs",
       "then": "it exits 1 and lists that file with `no-console`, kind `line`, under 'past the baseline'",
       "refs": [
@@ -330,7 +407,7 @@
     {
       "id": "ac-warning-fails",
       "name": "A warning fails lint",
-      "given": "the empty baselines and a code change that makes Oxlint report a diagnostic at warning severity (a rule set to `warn` in a scratch copy of the configuration)",
+      "given": "the empty Oxlint baseline and a code change that makes Oxlint report a diagnostic at warning severity (a rule set to `warn` in a scratch copy of the configuration)",
       "when": "the lint gate's pipe runs",
       "then": "it exits 1 and lists the diagnostic under 'past the baseline', as it would for an error",
       "refs": [
@@ -340,7 +417,7 @@
     {
       "id": "ac-new-dead-code-fails",
       "name": "A production-only finding fails knip",
-      "given": "the empty baselines and an export under `src/` that only a test imports",
+      "given": "the empty Knip baseline and an export under `src/` that only a test imports",
       "when": "`pnpm knip` runs",
       "then": "it exits 1 and lists the file, `exports` and the export's name under 'past the baseline'",
       "refs": [
@@ -379,6 +456,26 @@
       ]
     },
     {
+      "id": "ac-tsconfig-looser-fails",
+      "name": "A newly loosened option fails the compiler-option gate",
+      "given": "the committed tsconfig baseline and `\"noUnusedLocals\": false` set in `tsconfig.json`",
+      "when": "`pnpm tsconfig:check` runs",
+      "then": "it exits 1 and lists `tsconfig.json`, `noUnusedLocals`, `false` and `strictest: true` under 'looser than the strictest'",
+      "refs": [
+        "tsconfig-looser-fails"
+      ]
+    },
+    {
+      "id": "ac-tsconfig-stale-fails",
+      "name": "A stale tsconfig entry fails check",
+      "given": "the committed tsconfig baseline and `\"skipLibCheck\": false` set in `tsconfig.json`",
+      "when": "`pnpm tsconfig:check` runs",
+      "then": "it exits 1 and lists `tsconfig.json` and `skipLibCheck` under 'no longer needed — run `holdline tsconfig prune`'",
+      "refs": [
+        "tsconfig-stale-fails"
+      ]
+    },
+    {
       "id": "ac-knip-failure-fails",
       "name": "A failed Knip run fails without a stale verdict",
       "given": "a `reports/knip-default.json` left by an earlier passing run, and a `knip.json` that Knip cannot load",
@@ -399,11 +496,21 @@
       ]
     },
     {
+      "id": "ac-tsc-failure-fails",
+      "name": "A failed tsc run fails the compiler-option gate",
+      "given": "a `tsconfig.json` that `tsc --showConfig` cannot read",
+      "when": "`pnpm tsconfig:check` runs",
+      "then": "holdline exits 2 on the text that is not a configuration and the gate fails",
+      "refs": [
+        "tool-failure-fails"
+      ]
+    },
+    {
       "id": "ac-local-prune",
       "name": "Pruning locally drops a fixed entry",
       "given": "an `oxlint-baseline.json` committed at HEAD with an entry the code no longer has",
       "when": "`pnpm lint:prune` runs, and then `pnpm lint` and `pnpm format:check` run",
-      "then": "the entry is gone from the file, no other entry changed, and both later commands exit 0; the same holds for `pnpm knip:prune` with `knip-baseline.json`",
+      "then": "the entry is gone from the file, no other entry changed, and both later commands exit 0; the same holds for `pnpm knip:prune` with `knip-baseline.json`, and for `pnpm tsconfig:prune` with `tsconfig-baseline.json` after an option is turned on in `tsconfig.json`",
       "refs": [
         "local-prune"
       ]
@@ -413,7 +520,7 @@
       "name": "One gate in three places",
       "given": "`package.json`, `.github/workflows/ci.yml` and `phax.json` after the change",
       "when": "they are compared",
-      "then": "CI runs `pnpm lint` and `pnpm knip`; every producer command of the `standard` profile's lint and dead-code steps, read without its `pnpm exec ` prefix, appears in the `lint` or `knip` script; and every `pnpm holdline …` command of those steps appears in the matching script",
+      "then": "CI runs `pnpm tsconfig:check`, `pnpm lint` and `pnpm knip`; every producer command of the `standard` profile's compiler-option, lint and dead-code steps, read without its `pnpm exec ` prefix, appears in the `tsconfig:check`, `lint` or `knip` script; and every `pnpm holdline …` command of those steps appears in the matching script",
       "refs": [
         "one-gate"
       ]
@@ -434,7 +541,7 @@
       "name": "phax prunes before the gate and checks in it",
       "given": "`phax.json` after the change",
       "when": "the `standard` profile is read",
-      "then": "its `beforeGate` holds `prune-lint` with `protectedWrites: [\"oxlint-baseline.json\"]` and `prune-dead-code` with `protectedWrites: [\"knip-baseline.json\"]`, and its `steps` hold a pipe ending in `pnpm holdline oxlint check` with `\"exit\": \"last\"` and a pipe ending in `pnpm holdline knip check --report reports/knip-default.json --report -` with `\"exit\": \"first-failure\"`",
+      "then": "its `beforeGate` holds `prune-tsconfig` with `protectedWrites: [\"tsconfig-baseline.json\"]`, `prune-lint` with `protectedWrites: [\"oxlint-baseline.json\"]` and `prune-dead-code` with `protectedWrites: [\"knip-baseline.json\"]`, and its `steps` hold one pipe ending in `pnpm holdline tsconfig check` and one ending in `pnpm holdline tsconfig check --project tsconfig.test.json`, each with `\"exit\": \"last\"`, a pipe ending in `pnpm holdline oxlint check` with `\"exit\": \"last\"`, and a pipe ending in `pnpm holdline knip check --report reports/knip-default.json --report -` with `\"exit\": \"first-failure\"`",
       "refs": [
         "phax-prune-before-gate",
         "phax-check-in-gate"
@@ -452,7 +559,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-tools",
       "question": "Which tools go through holdline in this item: Oxlint and Knip only, or also `holdline tsconfig`, and if so on which configurations?",
@@ -469,7 +577,36 @@
         }
       ],
       "recommendation": "oxlint-knip",
-      "rationale": "Settled 2 says no finding is accepted when this lands, and `tsconfig.json` today fails `holdline tsconfig check`. Bringing tsconfig in means accepting debt or doing a code clean-up, and neither belongs in this item. A later item can tighten the configuration first, then hold all three configurations with an empty baseline."
+      "rationale": "Settled 2 says no finding is accepted when this lands, and `tsconfig.json` today fails `holdline tsconfig check`. Bringing tsconfig in means accepting debt or doing a code clean-up, and neither belongs in this item. A later item can tighten the configuration first, then hold all three configurations with an empty baseline.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "with-tsconfig",
+        "abandoned": [
+          "oxlint-knip"
+        ],
+        "why": "The maintainer takes tsconfig in now, and accepts its loose options as debt: `tsconfig-baseline.json` is the one baseline that does not start empty, an exception to Settled 2 the maintainer decides (Oxlint's and Knip's baselines still start empty). `holdline tsconfig check` holds `tsconfig.json` and `tsconfig.test.json`, each listed once, as `docs/tsconfig.md` lists them; `tsconfig.build.json` extends `tsconfig.json` and only sets paths, so it is not listed. The options the configuration leaves unset (`erasableSyntaxOnly`, `isolatedDeclarations`, and any other of the strictest set whose effective value is looser) are first set explicitly to their current, looser value in `tsconfig.json`, so that `holdline tsconfig init` records them with `skipLibCheck: true` as `debt` entries instead of adding them; no code changes in this item. Each later item that pays one off turns the option on, fixes what it reveals, and prunes its entry. Revise the requirements, the surface (the baseline's content, the scripts and the gates for tsconfig) and the criteria to match.",
+        "advocate": "The strongest case for Oxlint and Knip only: Settled 2 stays whole, every baseline starts empty and no debt is written into the first self-hosted gate, while a later item tightens the configuration and then holds it with nothing to accept.",
+        "principles": [
+          "S2"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T09:10:35.280Z",
+        "revised": [
+          "context",
+          "productGoal",
+          "terminology",
+          "requirements",
+          "surface",
+          "nonGoals",
+          "acceptanceCriteria",
+          "planningNote"
+        ]
+      },
+      "history": []
     },
     {
       "id": "q-scripts",
@@ -487,7 +624,28 @@
         }
       ],
       "recommendation": "replace",
-      "rationale": "Settled 3 asks for one gate everywhere. Keeping a raw script under the gate's name turns into a trap on the day the first exception is accepted. holdline's verdict already names the file and rule, and `pnpm exec oxlint` stays available for the line."
+      "rationale": "Settled 3 asks for one gate everywhere. Keeping a raw script under the gate's name turns into a trap on the day the first exception is accepted. holdline's verdict already names the file and rule, and `pnpm exec oxlint` stays available for the line.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "replace",
+        "abandoned": [
+          "alongside"
+        ],
+        "why": "Settled 3 asks for one gate everywhere. Keeping a raw script under the gate's name turns into a trap on the day the first exception is accepted. holdline's verdict already names the file and rule, and `pnpm exec oxlint` stays available for the line.",
+        "advocate": "The strongest case for alongside: the raw scripts keep Oxlint's and Knip's own line-and-column output under the familiar names, and a contributor loses nothing they rely on.",
+        "principles": [
+          "S1",
+          "S4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T09:10:35.280Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-warnings",
@@ -505,7 +663,28 @@
         }
       ],
       "recommendation": "drop-flag",
-      "rationale": "The flag only changes Oxlint's exit code, which the pipe ignores. holdline already fails on a warning the baseline does not hold, so dropping the flag loses no enforcement. The configuration's own rule ('A rule is an error or it is off') keeps severity from mattering."
+      "rationale": "The flag only changes Oxlint's exit code, which the pipe ignores. holdline already fails on a warning the baseline does not hold, so dropping the flag loses no enforcement. The configuration's own rule ('A rule is an error or it is off') keeps severity from mattering.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "drop-flag",
+        "abandoned": [
+          "keep-flag"
+        ],
+        "why": "The flag only changes Oxlint's exit code, which the pipe ignores. holdline already fails on a warning the baseline does not hold, so dropping the flag loses no enforcement. The configuration's own rule ('A rule is an error or it is off') keeps severity from mattering.",
+        "advocate": "The strongest case for keeping the flag: it states the repository's intent that warnings are not tolerated, and it would still bite if the pipe were ever run bare.",
+        "principles": [
+          "S1",
+          "S3"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T09:10:35.280Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-reporter",
@@ -523,7 +702,27 @@
         }
       ],
       "recommendation": "by-path",
-      "rationale": "Settled 1 runs holdline from source, and the measurement shows the path works. The export's correctness belongs to `npm-release`, which will check the built package. After the release, switching to `holdline/knip-reporter` is a one-word change."
+      "rationale": "Settled 1 runs holdline from source, and the measurement shows the path works. The export's correctness belongs to `npm-release`, which will check the built package. After the release, switching to `holdline/knip-reporter` is a one-word change.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "by-path",
+        "abandoned": [
+          "build-first"
+        ],
+        "why": "Settled 1 runs holdline from source, and the measurement shows the path works. The export's correctness belongs to `npm-release`, which will check the built package. After the release, switching to `holdline/knip-reporter` is a one-word change.",
+        "advocate": "The strongest case for building first: the gate would run the documented specifier exactly, so a broken `./knip-reporter` export fails here and not on a user's machine.",
+        "principles": [
+          "S1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T09:10:35.280Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-phax-wiring",
@@ -541,7 +740,28 @@
         }
       ],
       "recommendation": "docs-as-written",
-      "rationale": "The point of this item is to run the wiring holdline tells its users to run. The silent removal is a removal, never a growth, and it still shows in the phase's diff for review. A stuck run on every fix is the worse loss once entries exist."
+      "rationale": "The point of this item is to run the wiring holdline tells its users to run. The silent removal is a removal, never a growth, and it still shows in the phase's diff for review. A stuck run on every fix is the worse loss once entries exist.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "docs-as-written",
+        "abandoned": [
+          "check-only"
+        ],
+        "why": "The point of this item is to run the wiring holdline tells its users to run. The silent removal is a removal, never a growth, and it still shows in the phase's diff for review. A stuck run on every fix is the worse loss once entries exist.",
+        "advocate": "The strongest case for check-only: a stale entry fails loudly instead of vanishing, so every obsolete exception is seen by the maintainer rather than pruned without a word.",
+        "principles": [
+          "S1",
+          "S4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T09:10:35.280Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-landing",
@@ -564,35 +784,59 @@
         }
       ],
       "recommendation": "direct",
-      "rationale": "Nearly every byte of this change is a protected file the maintainer reviews anyway, and the unprotected part is a few script lines. A run adds ceremony without adding a guard. The acceptance criteria stay the contract, and the next phax run exercises the new wiring."
+      "rationale": "Nearly every byte of this change is a protected file the maintainer reviews anyway, and the unprotected part is a few script lines. A run adds ceremony without adding a guard. The acceptance criteria stay the contract, and the next phax run exercises the new wiring.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "direct",
+        "abandoned": [
+          "split",
+          "phax-run"
+        ],
+        "why": "Nearly every byte of this change is a protected file the maintainer reviews anyway, and the unprotected part is a few script lines. A run adds ceremony without adding a guard. The acceptance criteria stay the contract, and the next phax run exercises the new wiring.",
+        "advocate": "The strongest case for a phax run: the change would get phax's compliance and code review and its records, so the first self-hosted gate is itself reviewed by the pipeline it wires.",
+        "principles": [
+          "S1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-08T09:10:35.280Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
-      "The brief's settled points: from source until the first release (`pnpm holdline`, no build, no install); baselines start empty; one gate everywhere; baselines stay the maintainer's, lowered in a run only by `prune`.",
-      "The baselines are written by `holdline oxlint init` and `holdline knip init` on today's code, formatted with oxfmt and committed. Nobody writes them by hand.",
-      "phax's lint and dead-code gate steps spell out their pipes in `phax.json`, a protected file, instead of calling `pnpm lint` or `pnpm knip`, so a phase cannot change the gate by editing an unprotected script.",
-      "The §6 'after' blocks follow the recommended option of each §9 question. A different verdict changes the matching block."
+      "The brief's settled points: from source until the first release (`pnpm holdline`, no build, no install); one gate everywhere; baselines stay the maintainer's, lowered in a run only by `prune`. Settled 2 holds for the Oxlint and Knip baselines, which start empty; the maintainer decided that the tsconfig baseline starts with today's looser options as `debt` entries.",
+      "The baselines are written by `holdline oxlint init`, `holdline knip init` and `holdline tsconfig init` on today's code, formatted with oxfmt and committed. Nobody writes them by hand. For tsconfig, `tsconfig.json` first sets `erasableSyntaxOnly` and `isolatedDeclarations` explicitly to `false` (and any other option of the strictest set that is unset and looser), so `init` records them as debt and adds no option; no code changes.",
+      "The tsconfig baseline lists `tsconfig.json` and `tsconfig.test.json`, each once, as `docs/tsconfig.md` lists them; `tsconfig.build.json` only sets paths and is not listed.",
+      "phax's compiler-option, lint and dead-code gate steps spell out their pipes in `phax.json`, a protected file, instead of calling the package scripts, so a phase cannot change the gate by editing an unprotected script.",
+      "The change lands directly: the maintainer makes it in one session with this spec as its contract.",
+      "The six questions are decided: Oxlint, Knip and tsconfig are held; `lint` and `knip` become the pipes with `lint:prune` and `knip:prune` added; `--deny-warnings` is dropped; Knip loads the reporter by path; phax takes the docs' wiring as written."
     ],
     "open": [
-      "The six §9 questions.",
       "Whether Knip's `--output-file` creates `reports/` in a fresh phax workspace. If it does not, `prune-dead-code` starts with `mkdir -p reports`, a departure from `docs/knip.md` to report back to the docs.",
-      "Whether the queue's 'one tool per pull request' rule applies here, splitting the change into an Oxlint part and a Knip part. Every criterion holds either way.",
+      "Whether the queue's 'one tool per pull request' rule applies here, splitting the change by tool. Every criterion holds either way.",
+      "Whether two successive `holdline tsconfig prune` runs, one per configuration, each reading the baseline committed at HEAD, keep the first run's result. The docs wire it so, and this gate is the first real use; if the second run restores what the first dropped, report it as a defect in holdline.",
+      "The exact shape `holdline tsconfig init` writes for `tsconfig-baseline.json` (the `configs` list, the entry order, the `$comment`) and the exact set of options it records as debt: the §6 block is indicative, and the plan takes both from `init`'s output on today's code.",
+      "The names of the new scripts (`tsconfig:check`, `tsconfig:prune`) and the position of the compiler-option check in `check:full`, which the surface marks indicative.",
       "The wording of comments and docs that become false: `knip.json`'s 'until holdline holds itself, any finding fails' and `AGENTS.md`'s 'Once holdline holds itself…'.",
-      "Where the comparison of the three gate spellings (ac-one-gate) is asserted. If it goes in `guardrails.test.ts`, that is a protected file and the maintainer's to change."
+      "Where the comparison of the gate spellings (ac-one-gate) is asserted. If it goes in `guardrails.test.ts`, that is a protected file and the maintainer's to change."
     ],
     "constraints": [
-      "phax runs a step's command without a shell: no `|`, `||`, `&&` or `>` in a step's string. Pipes are `{ \"pipe\": [producer, consumer], \"exit\": … }` objects, with `\"exit\": \"last\"` for Oxlint and `\"exit\": \"first-failure\"` for Knip, as the docs write them.",
+      "phax runs a step's command without a shell: no `|`, `||`, `&&` or `>` in a step's string. Pipes are `{ \"pipe\": [producer, consumer], \"exit\": … }` objects, with `\"exit\": \"last\"` for Oxlint and `tsc` and `\"exit\": \"first-failure\"` for Knip, as the docs write them.",
       "In phax steps, every tool runs through `pnpm exec`, and holdline through the `pnpm holdline` script (`pnpm exec holdline` does not resolve before a build).",
-      "Every Oxlint invocation of the gate (check, prune, init) uses the same flags with `-f json .`, never `--quiet`. Every Knip invocation passes the same two reports to `check`, `prune` and `init`.",
-      "No disable comment, no `@ts-expect-error`, no loosened rule: today's code passes with empty baselines, or the code is fixed.",
-      "`pnpm check:full` keeps its order: typecheck, test, lint, format:check, knip.",
+      "Every Oxlint invocation of the gate (check, prune, init) uses the same flags with `-f json .`, never `--quiet`. Every Knip invocation passes the same two reports to `check`, `prune` and `init`. Every `tsc --showConfig` is piped with the matching `--project` name.",
+      "No disable comment, no `@ts-expect-error`, no loosened rule: today's code passes, or the code is fixed. The only accepted exceptions are the tsconfig baseline's debt entries.",
+      "`pnpm check:full` keeps typecheck, test, lint, format:check and knip in their order, with the compiler-option check added after typecheck.",
       "The protected paths and the tools' configurations are the maintainer's; no phase edits them."
     ]
   },
   "docsPage": {
     "kind": "none",
-    "why": "This changes holdline's own repository, not what its users run. The wiring it adopts is already documented for users in `docs/oxlint.md` and `docs/knip.md` ('In a phax run'), and the contributor's part goes in `AGENTS.md`'s Commands section."
+    "why": "This changes holdline's own repository, not what its users run. The wiring it adopts is already documented for users in `docs/oxlint.md`, `docs/knip.md` and `docs/tsconfig.md` ('In a phax run'), and the contributor's part goes in `AGENTS.md`'s Commands section."
   }
 }
