@@ -1,9 +1,9 @@
 // The project the Knip tests run Knip on, the reporter that records what Knip hands a reporter, and
 // that recording. The project is written byte for byte from here into a temporary folder: an
-// unused file, export, enum member and dependency, an unlisted and an unresolved import, an export
-// under a second name (`export { a as b }`, which Knip 6.53.0 reports as the unused export `b`, not
-// as a duplicate), an unused type rated `warn` that is never a finding, and an entry that matches
-// no file, for the `entry-empty` hint.
+// unused file, export, enum member and dependency, an unlisted and an unresolved import, a value
+// exported twice (`export const b = a;`, which Knip 6.53.0 reports as the duplicate `a|b` and as
+// the unused export `b`), an unused type rated `warn` that is never a finding, and an entry that
+// matches no file, for the `entry-empty` hint.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Schema } from "effect";
@@ -40,7 +40,7 @@ export const KNIP_FIXTURE: Readonly<Record<string, string>> = {
     "",
   ].join("\n"),
   "src/b.ts": "export const usedB = 1;\nexport const unusedB = 2;\n",
-  "src/dup.ts": "export const a = 1;\nexport { a as b };\n",
+  "src/dup.ts": "export const a = 1;\nexport const b = a;\n",
   "src/shapes.ts": 'export enum Color {\n  Red = "red",\n  Teal = "teal",\n}\n',
   "src/types.ts": "export type Kept = string;\nexport type UnusedType = number;\n",
   "src/orphan.ts": "export const orphan = 1;\n",

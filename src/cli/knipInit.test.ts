@@ -85,6 +85,18 @@ describe("holdline knip init on a project without a baseline", () => {
     );
   });
 
+  test("writes a duplicate export named by its names joined with |, which check then holds", () => {
+    const duplicate = reportText(["src/dup.ts duplicates a|b"]);
+    expect(init([], duplicate).code).toBe(0);
+    expect(repository.read(BASELINE)).toBe(baselineOf(["src/dup.ts duplicates a|b"]));
+    const checked = runHoldline(["knip", "check"], { cwd: repository.dir, input: duplicate });
+    expect(checked).toStrictEqual({
+      code: 0,
+      stdout: "✓ knip: nothing past the baseline (1 entry, 1 debt)\n",
+      stderr: "",
+    });
+  });
+
   test("orders the entries by file, type and name, by code point", () => {
     repository.write({
       "a.json": reportText(["src/a.ts exports a", "src/B.ts exports b"]),

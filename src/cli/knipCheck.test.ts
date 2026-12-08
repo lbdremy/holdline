@@ -78,6 +78,16 @@ describe("holdline knip check fails", () => {
     expect(ran.stderr).toBe("");
   });
 
+  test("on a duplicate export past the baseline, named by its names joined with |", () => {
+    repository.write({ [BASELINE]: baselineOf([]) });
+    const ran = check([], reportText(["src/dup.ts duplicates a|b"]));
+    expect(ran).toStrictEqual({
+      code: 1,
+      stdout: ["✗ past the baseline", "  src/dup.ts  duplicates  a|b", ""].join("\n"),
+      stderr: "",
+    });
+  });
+
   test("on an entry no longer found, naming holdline knip prune", () => {
     repository.write({
       [BASELINE]: baselineOf([
