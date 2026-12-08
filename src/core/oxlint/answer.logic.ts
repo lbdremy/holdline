@@ -9,12 +9,14 @@ export type OxlintCommand = CheckAnswer["command"];
 export type Refusal = SharedRefusal<RefusalReasonName>;
 
 /** The answer of a run, `ok` derived here and nowhere else: not refused, and nothing past, stale,
- *  without a reason or ruleless. */
+ *  without a reason, ruleless or grown since the base. */
 export function answerWith(body: Omit<CheckAnswer, "ok">): CheckAnswer {
   const { tool, command, ...rest } = body;
   const ok =
     body.refused === undefined &&
-    [body.past, body.stale, body.unreasoned, body.ruleless].every((list) => list.length === 0);
+    [body.past, body.stale, body.unreasoned, body.ruleless, body.grown ?? []].every(
+      (list) => list.length === 0,
+    );
   return { tool, command, ok, ...rest };
 }
 

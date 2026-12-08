@@ -1,6 +1,69 @@
 // The text of an answer: its columns aligned on the widest cell.
 import { expect, test } from "vitest";
+import type { CheckAnswer } from "../contracts/checkAnswer.js";
 import { renderAnswer } from "./oxlint.render.js";
+
+const BASE = { ref: "origin/main", commit: "3f2a1c9e7b0d4a51c2f8e6d93b7a0c1e5f4d2b88" };
+
+/** A check's answer with nothing failing, that read `baseline` and compared with `BASE`. */
+const checked = (body: Partial<CheckAnswer>): CheckAnswer => ({
+  tool: "oxlint",
+  command: "check",
+  ok: true,
+  past: [],
+  stale: [],
+  unreasoned: [],
+  ruleless: [],
+  baseline: { entries: 42, debt: 30 },
+  base: BASE,
+  ...body,
+});
+
+test("says on the passing line that nothing grew since the base, with its short commit", () => {
+  expect(renderAnswer(checked({ grown: [] }), "oxlint-baseline.json")).toBe(
+    "✓ oxlint: nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)",
+  );
+});
+
+test("lists what grew under its heading, its rows aligned, after every other failure", () => {
+  const grown = [
+    {
+      file: "src/cli/run.ts",
+      rule: "no-console",
+      kind: "line",
+      growth: "new-entry",
+      base: 0,
+      count: 1,
+    },
+    {
+      file: "src/core/parse.ts",
+      rule: "typescript/no-explicit-any",
+      kind: "diagnostic",
+      growth: "higher-count",
+      base: 2,
+      count: 3,
+    },
+    {
+      file: "src/legacy/old.ts",
+      rule: "unicorn/no-process-exit",
+      kind: "line",
+      growth: "debt-relabelled",
+      base: 1,
+      count: 1,
+    },
+  ] as const;
+  const ruleless = [{ file: "a.ts", line: 3, directive: "eslint-disable" }];
+  expect(renderAnswer(checked({ ok: false, grown, ruleless }), "oxlint-baseline.json")).toBe(
+    [
+      "✗ a directive that names no rule",
+      "  a.ts:3  eslint-disable",
+      "✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline",
+      "  src/cli/run.ts     no-console                  line        0 → 1, new",
+      "  src/core/parse.ts  typescript/no-explicit-any  diagnostic  2 → 3",
+      "  src/legacy/old.ts  unicorn/no-process-exit     line        debt → exception",
+    ].join("\n"),
+  );
+});
 
 test("aligns the columns of the lines under a heading", () => {
   expect(

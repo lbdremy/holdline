@@ -1,9 +1,11 @@
 // `holdline oxlint check`: what the code has against oxlint-baseline.json, every failure in one
 // answer. It refuses, in order, a report it cannot trust, a missing baseline, one it cannot read and
 // one with two entries for a file, rule and kind, then a base that names no commit and a baseline
-// committed there that it cannot read, and reads the comments only after. It writes nothing.
+// committed there that it cannot read, and reads the comments only after. What grew since that
+// base is listed beside every other failure. It writes nothing.
 import { Effect } from "effect";
-import { baseOf, compare } from "../baseline/index.js";
+import { baseOf, compare, growthSince, ordered, textOf } from "../baseline/index.js";
+import type { CheckAnswer } from "../../contracts/checkAnswer.js";
 import type { BaselineAtBase, Entry } from "../baseline/index.js";
 import { answerWith, pipeInto, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
@@ -58,6 +60,27 @@ function readBase(inputs: CheckInputs): Effect.Effect<BaseRead> {
   });
 }
 
+/** What grew in the working copy's entries since the base's, as the answer lists it: ordered by
+ *  file, rule and kind like every list, an entry that grew two ways keeping `higher-count` first. */
+const grownSince = (
+  base: readonly Entry<OxlintKind>[],
+  now: readonly Entry<OxlintKind>[],
+): NonNullable<CheckAnswer["grown"]> =>
+  ordered(
+    growthSince(base, now, {
+      key: textOf,
+      reason: ({ reason }) => reason,
+      count: ({ count }) => count,
+    }).map(({ entry: { file, rule, kind, count }, growth, base: before }) => ({
+      file,
+      rule,
+      kind,
+      growth,
+      base: before,
+      count,
+    })),
+  );
+
 /** Decides `check`: the answer; nothing is ever written. */
 export function check(inputs: CheckInputs): Effect.Effect<Decision> {
   return Effect.gen(function* () {
@@ -83,6 +106,7 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
         ruleless,
         baseline: sizeOf(entries),
         base: atBase.base,
+        grown: grownSince(atBase.entries, entries),
       }),
       write: null,
     } satisfies Decision;

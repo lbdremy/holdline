@@ -64,9 +64,11 @@ function check(input: string, args: readonly string[] = [], terminal = false): R
 describe("holdline oxlint check judges the project", () => {
   test("passes a baseline that matches, with 0", () => {
     project();
-    expect(check(CLEAN)).toStrictEqual({
+    const ran = check(CLEAN);
+    const head = git(repository.dir, ["rev-parse", "--short=7", "HEAD"]).trim();
+    expect(ran).toStrictEqual({
       code: 0,
-      stdout: "✓ oxlint: nothing past the baseline (1 entry, 1 debt)\n",
+      stdout: `✓ oxlint: nothing past the baseline (1 entry, 1 debt), nothing grown since HEAD (${head})\n`,
       stderr: "",
     });
   });

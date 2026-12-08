@@ -21,7 +21,7 @@ const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 interface Project {
   readonly stdin?: Stdin;
   readonly baseline: string | null;
-  /** The baseline at the base `main`: none at that commit unless given. */
+  /** The baseline at the base `main`: the working one, committed there, unless given. */
   readonly atBase?: BaselineAtBase;
   readonly comments?: readonly FileComments[];
 }
@@ -48,6 +48,10 @@ const entry = (rule: string, count: number, reason = "debt"): Entry => ({
 const baselineOf = (...entries: readonly Entry[]): string =>
   holdline.write("oxlint-baseline", { entries });
 
+/** The base `main` holding `text` as its baseline, or none. */
+const committedWith = (text: string | null): BaselineAtBase =>
+  text === null ? { kind: "missing", commit: COMMIT } : { kind: "text", commit: COMMIT, text };
+
 /** `check` run on `project`, and what it asked. */
 function run(project: Project): Decision & { readonly asked: readonly Asked[] } {
   const asked: Asked[] = [];
@@ -62,7 +66,7 @@ function run(project: Project): Decision & { readonly asked: readonly Asked[] } 
     baselineText: () => answer("baselineText", project.baseline),
     base: "main",
     baselineAtBase: () =>
-      answer("baselineAtBase", project.atBase ?? { kind: "missing", commit: COMMIT }),
+      answer("baselineAtBase", project.atBase ?? committedWith(project.baseline)),
     comments: () => answer("comments", project.comments ?? []),
   };
   return { ...Effect.runSync(check(inputs)), asked };
@@ -209,5 +213,76 @@ describe("check compares", () => {
       }),
       { seed: 20_261_204 },
     );
+  });
+});
+
+describe("check lists what grew since the base", () => {
+  const base = baselineOf(entry("no-alert", 2), entry("no-eval", 1), entry("no-var", 1, "kept"));
+  const runWith = (...working: readonly Entry[]): Decision["answer"] =>
+    run({
+      stdin: report([diagnostic("eslint(no-alert)")]),
+      baseline: baselineOf(...working),
+      atBase: committedWith(base),
+    }).answer;
+
+  test("a higher count, relabelled debt and a new entry, ordered, each with the base's count", () => {
+    const answer = runWith(
+      entry("no-var", 1, "kept"),
+      entry("no-eval", 1, "kept on purpose"),
+      entry("no-alert", 3),
+      entry("no-await", 1),
+    );
+    expect(answer.ok).toBe(false);
+    expect(answer.grown).toStrictEqual([
+      {
+        file: "src/a.ts",
+        rule: "no-alert",
+        kind: "diagnostic",
+        growth: "higher-count",
+        base: 2,
+        count: 3,
+      },
+      {
+        file: "src/a.ts",
+        rule: "no-await",
+        kind: "diagnostic",
+        growth: "new-entry",
+        base: 0,
+        count: 1,
+      },
+      {
+        file: "src/a.ts",
+        rule: "no-eval",
+        kind: "diagnostic",
+        growth: "debt-relabelled",
+        base: 1,
+        count: 1,
+      },
+    ]);
+  });
+
+  test("a count raised and debt relabelled on one entry is listed twice, higher-count first", () => {
+    const answer = runWith(entry("no-eval", 2, "kept"));
+    expect(answer.grown?.map(({ growth }) => growth)).toStrictEqual([
+      "higher-count",
+      "debt-relabelled",
+    ]);
+  });
+
+  test("lowering is free: a count lowered, an entry removed, a reason set to debt or reworded", () => {
+    const answer = runWith(entry("no-alert", 1), entry("no-var", 1, "reworded"));
+    expect(answer.grown).toStrictEqual([]);
+    expect(answer.past).toStrictEqual([]);
+  });
+
+  test("a base without a baseline holds every entry as new", () => {
+    const answer = run({
+      baseline: baselineOf(entry("no-alert", 1)),
+      atBase: committedWith(null),
+    }).answer;
+    expect(answer.grown).toMatchObject([
+      { rule: "no-alert", growth: "new-entry", base: 0, count: 1 },
+    ]);
+    expect(answer.ok).toBe(false);
   });
 });

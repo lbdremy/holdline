@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { fixtureRepository } from "../adapters/testing/fixtureRepository.js";
+import { fixtureRepository, git } from "../adapters/testing/fixtureRepository.js";
 import type { FixtureRepository } from "../adapters/testing/fixtureRepository.js";
 import { holdline } from "../contracts/holdline.js";
 import { runHoldline } from "./testing/runHoldline.js";
@@ -94,15 +94,17 @@ describe("holdline on the installed Oxlint's report", () => {
     const report = oxlintReport();
     expect(holdlineOxlint("init", report).code).toBe(0);
     expect(repository.read(BASELINE)).toBe(HELD);
+    repository.commit();
     expect(holdlineOxlint("check", oxlintReport()).code).toBe(0);
   });
 
   test("a baseline matching the project passes check and keeps its bytes", () => {
     repository.write({ ...PROJECT, [BASELINE]: HELD });
     repository.commit();
+    const head = git(repository.dir, ["rev-parse", "--short=7", "HEAD"]).trim();
     expect(holdlineOxlint("check", oxlintReport())).toStrictEqual({
       code: 0,
-      stdout: "✓ oxlint: nothing past the baseline (3 entries, 2 debt)\n",
+      stdout: `✓ oxlint: nothing past the baseline (3 entries, 2 debt), nothing grown since HEAD (${head})\n`,
       stderr: "",
     });
     expect(repository.read(BASELINE)).toBe(HELD);
@@ -182,6 +184,7 @@ describe("hidden files and folders", () => {
         entry(".storybook/main.ts", "no-console", "line"),
       ),
     );
+    repository.commit();
     expect(holdlineOxlint("check", oxlintReport()).code).toBe(0);
   });
 });
