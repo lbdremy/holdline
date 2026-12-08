@@ -50,7 +50,7 @@ function nothingAt(base: string, kind: "missing" | "unresolved"): Refusal {
 /** Why there is no baseline at HEAD to cap the result with. */
 const nothingAtHead = (base: string): Refusal => ({
   reason: "no-baseline",
-  message: `no ${BASELINE_FILE} committed at \`${HEAD}\`, which caps what \`prune\` writes: commit one at \`${HEAD}\` first, then prune from \`${base}\`.`,
+  message: `no ${BASELINE_FILE} committed at \`${HEAD}\`, which caps what \`prune\` writes: ${WRITE_FIRST} at \`${HEAD}\` first, then prune from \`${base}\`.`,
 });
 
 /** The refusal of an entry the base and HEAD both hold whose issue type no report reports. */
