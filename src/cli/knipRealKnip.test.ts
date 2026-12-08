@@ -70,7 +70,9 @@ function productionRun(cwd: string): Printed {
   return knip(cwd, ["--production", "--strict", ...REPORTER]);
 }
 
-describe("holdline knip on the reports of the installed Knip", () => {
+// Each case runs Knip and holdline several times (up to four Knip runs and three holdline runs, 5.6s on
+// CI): every case gets the time `oxlintRealOxlint.test.ts` gives its runs of the real tool.
+describe("holdline knip on the reports of the installed Knip", { timeout: 30_000 }, () => {
   const folders: string[] = [];
   const built = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-knip-e2e-built-")));
 
