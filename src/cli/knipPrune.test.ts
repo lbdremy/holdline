@@ -165,6 +165,8 @@ describe("holdline knip prune refuses, writing nothing", () => {
     const ran = prune(REPORT, ["--base", "main"]);
     expect(ran).toMatchObject({ code: 2, stdout: "" });
     expect(ran.stderr).toContain("no knip-baseline.json committed at `HEAD`");
+    expect(ran.stderr).toContain("`holdline knip init`");
+    expect(ran.stderr).toContain("then prune from `main`");
   });
 
   test.each([
