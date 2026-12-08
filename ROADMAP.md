@@ -98,9 +98,15 @@ maintainer, 2026-12-03). The rules of the queue:
 
 ### Then — what phax does not have
 
-- [ ] **`shrink-against-base`** — `docs/briefs/shrink-against-base.md` (2026-12-02), spec. `check` fails
+- [x] **`shrink-against-base`** — `docs/briefs/shrink-against-base.md` (2026-12-02), spec. `check` fails
       when the baseline grew against the base branch: a new entry, a higher count, `debt` relabelled as an
       exception. An agent may then prune in the same change. Open: which base, no base, renamed files.
+      Landed 2026-12-08: `holdline <tool> check --base <ref>` on Oxlint, Knip and TypeScript (TypeScript judged on
+      the whole file), `--base` required on every `check` and `prune` (exit 64 without it), Oxlint's and Knip's
+      renamed files followed through git, the answers' `base`, `grown`, `grownConfigs` and `renamedFrom`, and the
+      wirings (`package.json`, CI's `fetch-depth: 0`, phax's `standard` profile) held by `wirings.test.ts`; the guide
+      is `docs/against-the-base.md`. One run and one pull request carried all three tools, a departure from 'one
+      tool per pull request' the spec allows, since `--base` is required on all six commands.
 
 - [ ] **`prune`'s report** — raised by the code review of `strictest-tsconfig` (F4, deferred 2026-12-06).
       `prune --base` reports against the base, not the file it overwrites, for Oxlint and TypeScript alike:
