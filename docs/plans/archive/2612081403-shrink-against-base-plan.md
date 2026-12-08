@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612080937-shrink-against-base.md
 completes-spec: true
 approved:
