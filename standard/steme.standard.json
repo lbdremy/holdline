@@ -7,6 +7,10 @@
     "scopes": {
       "contracts": {
         "what": "holdline's formats and the tools' reports, as schemas: what the @lbdremy/holdline/schemas door exports, which loads without the command line, its parser or its runner.",
+        "imports": ["frozen", "npm:effect"]
+      },
+      "frozen": {
+        "what": "The shapes holdline released, one module per format and stamp, whose text the history lock pins: each imports only Effect, so that nothing outside its text can change the shape.",
         "imports": ["npm:effect"]
       },
       "core": {

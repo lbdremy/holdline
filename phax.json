@@ -19,6 +19,7 @@
     "src/contracts/history.modules.test.ts",
     "src/contracts/testing/history.ts",
     "src/contracts/testing/fixtureModules.ts",
+    "src/contracts/frozen/**",
     "mise.toml",
     "mise.lock",
     ".gitleaks.toml",

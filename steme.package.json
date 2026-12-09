@@ -3,6 +3,7 @@
   "standard": "@holdline/standard",
   "scopes": {
     "contracts": "src/contracts/**",
+    "frozen": "src/contracts/frozen/**/*.ts",
     "core": "src/core/**",
     "adapters": "src/adapters/**",
     "commands": "src/commands/**",

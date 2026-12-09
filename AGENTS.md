@@ -36,7 +36,8 @@ baselines at the root. No lint or dead-code finding is accepted; the only debt i
 
 - A failing check is fixed in the code. The files that hold the checks are protected paths of `phax.json` (the
   tools' configurations, the tsconfigs, `vitest.config.ts`, `guardrails.test.ts`, `wirings.test.ts`,
-  `release.test.ts`, `mise.*`, the security scripts, the boundaries, `.github/`); loosening one is the maintainer's
+  `release.test.ts`, `mise.*`, the security scripts, the boundaries, `.github/`, the history lock `history.lock.json`
+  and its check, the shapes released and frozen under `src/contracts/frozen/`); loosening one is the maintainer's
   decision, never a phase's.
 - No comment that silences a checker: no `oxlint-disable`, no `@ts-expect-error` or `@ts-ignore`. An accepted
   exception is an entry of a baseline, with its reason, which only the maintainer adds; `*-baseline.json` are
