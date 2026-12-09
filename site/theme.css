@@ -1,11 +1,12 @@
 /*
   The docs site keeps the colours of Le secrétaire de Fernand (louloupapers, apps/le-secretaire-de-fernand,
   src/web/styles/theme.css): a light-first, paper-blue field, near-ink text, one electric-blue accent whose gradient
-  runs from 225 90% 58% to 234 95% 42%, borders before shadows. The type is a tool's, not an editorial site's: Silkscreen,
-  a pixel face, for the wordmark and the buttons; JetBrains Mono, a code editor's face, for the text, the headings
-  larger and bold. Buttons are retro pixel: square, a hard border and a hard offset shadow they sink into when pressed.
+  runs from 225 90% 58% to 234 95% 42%, borders before shadows. The type is a tool's documentation: Silkscreen, a pixel
+  face, for the wordmark and the buttons; Inter, a face made for reading on screens, for the text, the headings larger
+  and bold; JetBrains Mono, a code editor's face, for the code only. Buttons are retro pixel: square, a hard border and a hard offset shadow they sink into when pressed.
 */
 @import "@fontsource/silkscreen/400.css";
+@import "@fontsource-variable/inter/wght.css";
 @import "@fontsource-variable/jetbrains-mono/wght.css";
 
 :root {
@@ -31,7 +32,8 @@
 
   --hl-font-pixel: "Silkscreen", ui-monospace, monospace;
   --hl-font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
-  --rp-font-family-base: var(--hl-font-mono);
+  --hl-font-text: "Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --rp-font-family-base: var(--hl-font-text);
   --rp-font-family-mono: var(--hl-font-mono);
 }
 
@@ -100,13 +102,8 @@ html.rp-dark {
   --rp-home-feature-bg: hsl(var(--hl-card));
 }
 
-/* A mono text reads best a little smaller and airier than a proportional one. */
-body {
-  font-size: 15px;
-}
-
 .rp-doc {
-  line-height: 1.75;
+  line-height: 1.7;
 }
 
 /* The wordmark: the pixel face. */
@@ -121,7 +118,7 @@ body {
 .rp-doc :is(h1, h2, h3, h4, h5, h6),
 .rp-home-hero__subtitle,
 .rp-home-feature__title {
-  font-family: var(--hl-font-mono);
+  font-family: var(--hl-font-text);
   font-weight: 700 !important;
   letter-spacing: -0.02em;
 }
