@@ -7,12 +7,30 @@ import { terminal } from "./terminal.js";
 
 const REPOSITORY = "https://github.com/lbdremy/holdline";
 
+/** Where the site is served (ROADMAP, the docs site's hosting). */
+const ORIGIN = "https://holdline.lesecretairedefernand.co";
+
+const DESCRIPTION =
+  "Hold a linter's or a dead-code finder's accepted findings in a committed file, each with its reason, and fail when the code goes past it.";
+
 export default defineConfig({
   root: path.resolve(import.meta.dirname, "../docs"),
   outDir: path.resolve(import.meta.dirname, "doc_build"),
   title: "holdline",
-  description:
-    "Hold a linter's or a dead-code finder's accepted findings in a committed file, each with its reason, and fail when the code goes past it.",
+  description: DESCRIPTION,
+  siteOrigin: ORIGIN,
+  // The card a link to the site shows in a chat or a feed: docs/public/og.png, the giant and his pipe.
+  head: [
+    ["meta", { property: "og:type", content: "website" }],
+    ["meta", { property: "og:site_name", content: "holdline" }],
+    ["meta", { property: "og:title", content: "holdline — a baseline an agent cannot grow" }],
+    ["meta", { property: "og:description", content: DESCRIPTION }],
+    ["meta", { property: "og:image", content: `${ORIGIN}/og.png` }],
+    ["meta", { property: "og:image:width", content: "1200" }],
+    ["meta", { property: "og:image:height", content: "630" }],
+    ["meta", { name: "twitter:card", content: "summary_large_image" }],
+    ["meta", { name: "twitter:image", content: `${ORIGIN}/og.png` }],
+  ],
   lang: "en",
   // holdline's pixel mark (docs/public): a giant, his back to the pipe the report comes through, holding it.
   logo: { light: "/logo-light.svg", dark: "/logo-dark.svg" },
@@ -33,11 +51,16 @@ export default defineConfig({
   },
   themeConfig: {
     nav: [
+      { text: "Why", link: "/why" },
       { text: "Guide", link: "/oxlint" },
       { text: "Reference", link: "/cli/reference" },
     ],
     sidebar: {
       "/": [
+        {
+          text: "Start",
+          items: [{ text: "Why holdline", link: "/why" }],
+        },
         {
           text: "The tools",
           items: [
