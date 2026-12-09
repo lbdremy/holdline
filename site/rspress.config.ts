@@ -3,6 +3,7 @@
 // `pnpm site:dev` serves it while the pages are edited. Local search only; no analytics, edit links or remote resource.
 import path from "node:path";
 import { defineConfig } from "@rspress/core";
+import { terminal } from "./terminal.js";
 
 const REPOSITORY = "https://github.com/lbdremy/holdline";
 
@@ -13,6 +14,10 @@ export default defineConfig({
   description:
     "Hold a linter's or a dead-code finder's accepted findings in a committed file, each with its reason, and fail when the code goes past it.",
   lang: "en",
+  // holdline's pixel mark (docs/public): the line the baseline holds, three counts under it that only shrink.
+  logo: { light: "/logo-light.svg", dark: "/logo-dark.svg" },
+  logoText: "holdline",
+  icon: "/favicon.svg",
   // The design of Le secrétaire de Fernand, the blog whose domain serves the site: site/theme.css.
   globalStyles: path.resolve(import.meta.dirname, "theme.css"),
   // One URL per page: /oxlint, never /oxlint.html.
@@ -23,6 +28,8 @@ export default defineConfig({
   search: { codeBlocks: true },
   markdown: {
     link: { checkDeadLinks: true },
+    // Commands with a `$`, holdline's `✓` and `✗` marked: site/terminal.ts.
+    shiki: { transformers: [terminal] },
   },
   themeConfig: {
     nav: [
