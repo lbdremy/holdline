@@ -13,6 +13,8 @@ export default defineConfig({
   description:
     "Hold a linter's or a dead-code finder's accepted findings in a committed file, each with its reason, and fail when the code goes past it.",
   lang: "en",
+  // The design of Le secrétaire de Fernand, the blog whose domain serves the site: site/theme.css.
+  globalStyles: path.resolve(import.meta.dirname, "theme.css"),
   // One URL per page: /oxlint, never /oxlint.html.
   route: {
     cleanUrls: true,

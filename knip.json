@@ -24,7 +24,12 @@
   "rspress": { "config": ["site/rspress.config.ts"], "entry": [] },
   // The usage CLI, pinned by mise, generates the command reference.
   "ignoreBinaries": ["usage"],
-  // The boundaries' standard, which steme reads from node_modules; no code imports it.
-  "ignoreDependencies": ["@holdline/standard"],
+  // The boundaries' standard, which steme reads from node_modules; no code imports it. The docs
+  // site's fonts, which site/theme.css imports and Knip does not read.
+  "ignoreDependencies": [
+    "@holdline/standard",
+    "@fontsource-variable/source-serif-4",
+    "@fontsource-variable/space-grotesk"
+  ],
   "treatConfigHintsAsErrors": true
 }
