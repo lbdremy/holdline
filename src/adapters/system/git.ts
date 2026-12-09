@@ -91,13 +91,14 @@ export const baselineAt = (
 
 /** The files git renamed between the commit `commit` (a resolved hash) and the working tree, for
  *  the files it tracks, staged or committed, with paths relative to `cwd`; or why it could not list
- *  them. A move git does not see yet (not added) is not one. git takes no optional lock here, so
- *  the index is not refreshed on disk. */
+ *  them. A move git does not see yet (not added) is not one. It asks `diff-index`, the plumbing,
+ *  which never writes the index: `git diff` rewrites it when a file's stat data is stale but its
+ *  content is not, whatever `--no-optional-locks` says (git 2.41). */
 export const renamesSince = (commit: string, cwd: string = process.cwd()): Effect.Effect<Renames> =>
   Effect.sync((): Renames => {
     const { status, stdout, stderr, error } = run(cwd, [
       "--no-optional-locks",
-      "diff",
+      "diff-index",
       "--name-status",
       "-z",
       "-M",
