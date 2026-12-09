@@ -1,0 +1,617 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-document/0.32.0.json",
+  "kind": "spec",
+  "title": "Prune reports against the file it overwrites",
+  "ground": [
+    {
+      "path": "src/core/oxlint/prune.command.ts",
+      "note": "Reads the baselines committed at the base and at HEAD, never the working copy; answers `baseline: sizeOf(base's entries)` and `pruned: { base, lowered, dropped }` computed against the base."
+    },
+    {
+      "path": "src/core/knip/prune.command.ts",
+      "note": "Same reading; answers `pruned: { base, dropped }` and the base's size; refuses an entry the base and HEAD both hold whose issue type no report covers."
+    },
+    {
+      "path": "src/core/tsconfig/prune.command.ts",
+      "note": "Same reading; `baseline` is the base's entries for the checked configuration, `dropped` only covers that configuration."
+    },
+    {
+      "path": "src/core/baseline/prune.logic.ts",
+      "note": "`prune` lowers the base's entries to the found counts, `cappedBy` caps those counts by HEAD's; `lowered`/`dropped` are measured against the base's counts."
+    },
+    {
+      "path": "src/core/knip/prune.logic.ts",
+      "note": "Written entries are the base's that HEAD holds, minus the stale ones; `dropped` lists only the stale ones."
+    },
+    {
+      "path": "src/core/tsconfig/baseline.logic.ts",
+      "note": "`prunedBaseline` keeps the base's entries and configurations HEAD holds, for the whole file; `dropped` lists only the checked configuration's base entries the written file lacks."
+    },
+    {
+      "path": "src/contracts/checkAnswer.ts",
+      "note": "`pruned: { base, lowered: Counted[], dropped: Counted[] }`, `Counted` = `{ file, rule, kind, baseline, found }`; `written: { file, entries, debt }` used by init."
+    },
+    {
+      "path": "src/contracts/knipAnswer.ts",
+      "note": "`pruned: { base, dropped: Reasoned[] }`; its comment says an entry HEAD holds and the base does not is erased without being listed."
+    },
+    {
+      "path": "src/contracts/tsconfigAnswer.ts",
+      "note": "`pruned: { base, dropped: { option, reason }[] }`; `baseline` documented as the base's entries before pruning; `written` carries init's `added` and `accepted`."
+    },
+    {
+      "path": "src/cli/oxlint.render.ts",
+      "note": "Header `✓ pruned <file> from <base>: N lowered, M dropped`, then one aligned row per entry, `a → b` or `a → 0, dropped`."
+    },
+    {
+      "path": "src/cli/knip.render.ts",
+      "note": "Header `✓ pruned knip-baseline.json from <base>: N dropped`, one row per dropped entry."
+    },
+    {
+      "path": "src/cli/tsconfig.render.ts",
+      "note": "Header `✓ pruned tsconfig-baseline.json from <base>: <config>, N dropped`, one row per dropped option."
+    },
+    {
+      "path": "src/adapters/system/baselineFile.ts",
+      "note": "`readBaseline` reads the working copy's baseline text, or null when it is missing; used by `check` and `init`, not by `prune`."
+    },
+    {
+      "path": "docs/oxlint.md",
+      "note": "\"Prune after fixing code\": prune reads the committed baseline, never the working copy, so an uncommitted entry is erased: commit it first."
+    },
+    {
+      "path": "docs/knip.md",
+      "note": "\"Prune after removing dead code\": same statement for Knip."
+    },
+    {
+      "path": "docs/tsconfig.md",
+      "note": "\"Prune after turning an option on\" states today's meaning: dropped is measured against the base, an entry HEAD holds and the base does not is erased unlisted, `baseline` counts the base's entries."
+    },
+    {
+      "path": "docs/against-the-base.md",
+      "note": "`prune --base HEAD` runs before the gate in phax; `check --base` compares the working copy with the base."
+    },
+    {
+      "path": "docs/formats.md",
+      "note": "The answers' keys that `check --base` adds, changed in place at 0.1.0 before the first release."
+    }
+  ],
+  "context": "`holdline <tool> prune --base <ref>` exists for Oxlint, Knip and TypeScript (tsconfig). Each one reads the baseline committed at the base and the one committed at `HEAD`. It never reads the baseline file in the working copy. It writes the base's entries, capped by `HEAD`'s and lowered to what the code has, over that working-copy file, whatever the file holds. For Oxlint, each count written is the least of the base's count, `HEAD`'s count and the count found. For Knip and tsconfig, an entry is written when the base holds it, `HEAD` holds it and the code still needs it. tsconfig applies the cap to the whole file, including other configurations and the list of configurations. Only the checked configuration is lowered to the code.\n\nThe answer is computed against the base. `pruned.lowered` and `pruned.dropped` (Oxlint) and `pruned.dropped` (Knip, tsconfig) list the base's entries whose count went down or that the written file lacks. `baseline` gives the base's size before pruning (for tsconfig, the base's entries for the checked configuration). The text prints `✓ pruned <file> from <base>: N lowered, M dropped`, then one aligned row per entry. The Knip and tsconfig contracts, and docs/tsconfig.md, already admit that an entry `HEAD` holds and the base does not is erased without being listed. Each tool's docs tell the user to commit an entry before running `prune`, because an uncommitted entry is erased.\n\n`prune --base HEAD` is the usual call. It runs as a protected writer before every gate in a phax run, so its output is the record of what happened to the baseline in that step. The answer formats are stamped 0.1.0 and not yet published, so they change in place.",
+  "problem": "The report describes a file nobody holds: the base's baseline. The reader cares about the file `prune` just overwrote. The answer misleads in three ways, for all three tools:\n\n- `dropped` can name an entry `HEAD` had already removed. Nothing left the file, yet the answer says something did.\n- An entry the overwritten file holds and the base does not is erased silently. This covers an entry committed since the base and an entry added in the working copy and not committed. It is the one change a maintainer most needs to see, and in a phax run it happens before every gate. The same silence covers a count raised since the base (Oxlint), an entry of another configuration (tsconfig), a configuration listed since the base (tsconfig), and an uncommitted reason edit that the base's reason overwrites.\n- `baseline` under `--json` counts the base's entries before pruning, not what the written file holds.\n\nThe reverse case is also silent. If the overwritten file lacks an entry, or holds a lower count, than what is written, `prune` puts the entry back and says nothing. With `--base HEAD` only the working copy can differ from the base. With `--base origin/main`, the base, `HEAD` and the working copy can all differ. Because of this mismatch, the report cannot be trusted as an account of what `prune` did.",
+  "productGoal": {
+    "statement": "After `holdline <tool> prune`, the reader learns from the answer and the text what changed in the baseline file `prune` overwrote. That means every entry that left it or was lowered, each with one cause (fixed in the code, or capped by the base or by `HEAD`), every entry or reason the write put back, and how many entries the written file holds. The written file stays exactly what it is today, and the three tools report it the same way.",
+    "guidingRule": "Every difference between the file `prune` overwrites and the file it writes is listed, with its cause, and nothing else is."
+  },
+  "terminology": [
+    {
+      "term": "overwritten file",
+      "definition": "The baseline file (`oxlint-baseline.json`, `knip-baseline.json`, `tsconfig-baseline.json`) as it stands in the working copy when `prune` starts. `prune` replaces this file, and the report is measured against it."
+    },
+    {
+      "term": "written file",
+      "definition": "The baseline `prune` writes: the base's entries, capped by `HEAD`'s, lowered to what the code has. This is unchanged by this spec."
+    },
+    {
+      "term": "base",
+      "definition": "The commit `--base <ref>` names. `prune` starts from the baseline committed there."
+    },
+    {
+      "term": "cap",
+      "definition": "For an entry's key, one of the three counts the written count is the least of: the base's (`base`), `HEAD`'s (`head`) and the code's (`code`). A count is 0 where that side holds no such entry. For Knip and tsconfig, a side's count is 1 when it holds or still needs the entry and 0 otherwise. For tsconfig, `code` means the checked configuration still needs the entry. Entries of other configurations have no `code` cap."
+    },
+    {
+      "term": "cause",
+      "definition": "Why an entry left the overwritten file or was lowered: the first cap, in the order `base`, `head`, `code`, whose count equals the count written."
+    },
+    {
+      "term": "dropped",
+      "definition": "An entry the overwritten file holds that the written file does not."
+    },
+    {
+      "term": "lowered",
+      "definition": "Oxlint only: an entry whose count in the written file is above 0 and below its count in the overwritten file."
+    },
+    {
+      "term": "restored",
+      "definition": "An entry the written file holds that the overwritten file lacks, or (Oxlint) holds with a lower count. This is what the base, `HEAD` and the code all hold back from the overwritten file's edit."
+    },
+    {
+      "term": "reverted",
+      "definition": "An entry both files hold whose reason in the written file (the base's) differs from its reason in the overwritten file."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "r-written-unchanged",
+      "title": "What prune writes does not change",
+      "pattern": "ubiquitous",
+      "statement": "The system shall write, for each tool, the same baseline file `prune` writes today from the same report, base and `HEAD`, whatever the overwritten file holds."
+    },
+    {
+      "id": "r-reference",
+      "title": "The report is measured against the overwritten file",
+      "pattern": "ubiquitous",
+      "statement": "The system shall measure every entry `prune` reports as dropped, lowered, restored or reverted against the overwritten file, never against the base's baseline."
+    },
+    {
+      "id": "r-dropped",
+      "title": "What left the file is listed",
+      "pattern": "event",
+      "statement": "WHEN the overwritten file holds an entry the written file does not THE system SHALL list it under `dropped` with its count or reason in the overwritten file and its cause."
+    },
+    {
+      "id": "r-lowered",
+      "title": "What was lowered is listed (Oxlint)",
+      "pattern": "event",
+      "statement": "WHEN the written file holds an Oxlint entry with a count above 0 and below its count in the overwritten file THE system SHALL list it under `lowered` with both counts and its cause."
+    },
+    {
+      "id": "r-cause",
+      "title": "One cause per item",
+      "pattern": "ubiquitous",
+      "statement": "The system shall give each dropped or lowered item exactly one cause, `base`, `head` or `code`: the first of the base's, `HEAD`'s and the code's caps, in that order, whose count equals the count written."
+    },
+    {
+      "id": "r-unchanged-silent",
+      "title": "What did not change is not listed",
+      "pattern": "unwanted",
+      "statement": "IF an entry is in the overwritten file and in the written file with the same count and reason THEN the system SHALL NOT list it in any of the report's lists, even when the base held it differently."
+    },
+    {
+      "id": "r-restored",
+      "title": "What came back is listed",
+      "pattern": "event",
+      "statement": "WHEN the written file holds an entry the overwritten file lacks, or (Oxlint) holds it with a higher count THE system SHALL list it under `restored` with its count in each file."
+    },
+    {
+      "id": "r-reverted",
+      "title": "Reasons put back are listed",
+      "pattern": "event",
+      "statement": "WHEN an entry both files hold has a different reason in the written file than in the overwritten file THE system SHALL list it under `reverted` with both reasons."
+    },
+    {
+      "id": "r-tsconfig-whole-file",
+      "title": "tsconfig reports the whole file",
+      "pattern": "ubiquitous",
+      "statement": "The system shall cover every configuration of `tsconfig-baseline.json` in `tsconfig prune`'s report, with each item naming its configuration. Configurations the overwritten file lists and the written file does not go under `droppedConfigs` with their cause. Configurations the written file lists and the overwritten file does not go under `restoredConfigs`."
+    },
+    {
+      "id": "r-size",
+      "title": "The answer gives both files' sizes",
+      "pattern": "event",
+      "statement": "WHEN `prune` writes THE system SHALL answer the written file's entries and `debt` count under `written`, and the overwritten file's under `baseline`. For tsconfig, both counts are the checked configuration's entries."
+    },
+    {
+      "id": "r-missing",
+      "title": "No file to overwrite",
+      "pattern": "unwanted",
+      "statement": "IF the working copy holds no baseline file THEN the system SHALL write the file, exit 0, answer `overwrote: \"missing\"` with empty lists and no `baseline`, and say on its header line that there was none."
+    },
+    {
+      "id": "r-unreadable",
+      "title": "A file that cannot be read as a baseline",
+      "pattern": "unwanted",
+      "statement": "IF the overwritten file is not JSON, does not match the baseline format, or holds two entries for one key THEN the system SHALL still write the file and exit 0. It SHALL answer `overwrote: \"unreadable\"` or `overwrote: \"duplicate-entries\"` with empty lists and no `baseline`, and name the reason on a line of its text."
+    },
+    {
+      "id": "r-text",
+      "title": "The text, the same for the three tools",
+      "pattern": "event",
+      "statement": "WHEN `prune` writes without `--json` THE system SHALL print a header line giving the base, how many entries were lowered, dropped, restored and reverted, and the written file's size. Under it, the system SHALL print one heading per cause or kind of change that has items, in the same order and wording for the three tools, each followed by its aligned rows."
+    },
+    {
+      "id": "r-nothing-changed",
+      "title": "Nothing changed",
+      "pattern": "event",
+      "statement": "WHEN the written file equals the overwritten file, entry for entry, THE system SHALL print only the header line, saying nothing changed and giving the written file's size."
+    }
+  ],
+  "surface": [
+    {
+      "surface": "cli: holdline oxlint prune",
+      "summary": "Running `holdline oxlint prune` now lists every entry that left or was lowered in oxlint-baseline.json, grouped by why, plus anything put back, and says how many entries the file now holds.",
+      "binding": "indicative",
+      "before": "$ { oxlint -f json . || true; } | holdline oxlint prune --base HEAD\n✓ pruned oxlint-baseline.json from HEAD: 1 lowered, 1 dropped\n  src/legacy/old.ts  unicorn/no-process-exit     line        2 → 1\n  src/core/parse.ts  typescript/no-explicit-any  diagnostic  1 → 0, dropped",
+      "after": "$ { oxlint -f json . || true; } | holdline oxlint prune --base HEAD\n✓ pruned oxlint-baseline.json from HEAD: 1 lowered, 2 dropped; it holds 13 entries, 2 debt\n– lowered to what the code has\n  src/legacy/old.ts  unicorn/no-process-exit     line        2 → 1\n  src/core/parse.ts  typescript/no-explicit-any  diagnostic  1 → 0, dropped\n– not in the baseline committed at HEAD: prune adds nothing\n  src/cli/main.ts    no-console                  diagnostic  1 → 0, dropped\n\n$ { oxlint -f json . || true; } | holdline oxlint prune --base origin/main\n✓ pruned oxlint-baseline.json from origin/main: 1 dropped, 1 restored; it holds 12 entries, 2 debt\n– not in the baseline committed at HEAD: prune never restores what HEAD removed\n  src/a.ts  no-console  diagnostic  1 → 0, dropped\n– put back: the file held less than the base, HEAD and the code\n  src/b.ts  no-alert    diagnostic  0 → 1, restored\n\n$ { oxlint -f json . || true; } | holdline oxlint prune --base HEAD\n✓ pruned oxlint-baseline.json from HEAD: nothing changed; it holds 13 entries, 2 debt"
+    },
+    {
+      "surface": "cli: holdline knip prune",
+      "summary": "Running `holdline knip prune` now lists every entry that left knip-baseline.json, grouped by why, plus anything put back, and says how many entries the file now holds.",
+      "binding": "indicative",
+      "before": "$ … | holdline knip prune --report reports/knip-default.json --report - --base HEAD\n✓ pruned knip-baseline.json from HEAD: 1 dropped\n  src/legacy/old.ts  files  src/legacy/old.ts",
+      "after": "$ … | holdline knip prune --report reports/knip-default.json --report - --base HEAD\n✓ pruned knip-baseline.json from HEAD: 2 dropped; it holds 9 entries, 1 debt\n– no longer found\n  src/legacy/old.ts  files    src/legacy/old.ts\n– not in the baseline committed at HEAD: prune adds nothing\n  src/cli/main.ts    exports  helper"
+    },
+    {
+      "surface": "cli: holdline tsconfig prune",
+      "summary": "Running `holdline tsconfig prune` now lists every entry and configuration that left tsconfig-baseline.json, whichever configuration it belongs to, grouped by why, and says how many entries the checked configuration now holds.",
+      "binding": "indicative",
+      "before": "$ tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD\n✓ pruned tsconfig-baseline.json from HEAD: tsconfig.json, 1 dropped\n  tsconfig.json  skipLibCheck",
+      "after": "$ tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD\n✓ pruned tsconfig-baseline.json from HEAD: 2 dropped; tsconfig.json holds 2 entries, 2 debt\n– no longer needed\n  tsconfig.json       skipLibCheck\n– not in the baseline committed at HEAD: prune adds nothing\n  tsconfig.test.json  noUncheckedIndexedAccess"
+    },
+    {
+      "surface": "cli: holdline <tool> prune over a missing or unreadable baseline",
+      "summary": "When the baseline in the working copy is missing or cannot be read, `prune` still writes it, but now says so instead of overwriting it silently.",
+      "binding": "indicative",
+      "before": "$ { oxlint -f json . || true; } | holdline oxlint prune --base HEAD\n✓ pruned oxlint-baseline.json from HEAD: 0 lowered, 0 dropped",
+      "after": "$ { oxlint -f json . || true; } | holdline oxlint prune --base HEAD\n✓ pruned oxlint-baseline.json from HEAD: there was none; it holds 13 entries, 2 debt\n\n$ { oxlint -f json . || true; } | holdline oxlint prune --base HEAD\n✓ pruned oxlint-baseline.json from HEAD: it holds 13 entries, 2 debt\n– the file it overwrote could not be read: two entries for src/a.ts no-console diagnostic"
+    },
+    {
+      "surface": "file: check-answer pruned (holdline oxlint prune --json)",
+      "summary": "A tool reading `holdline oxlint prune --json` gets each lowered or dropped entry with its count before and after and its cause, plus the entries and reasons put back and the sizes of the file before and after.",
+      "binding": "indicative",
+      "before": "\"baseline\": { \"entries\": 14, \"debt\": 2 },\n\"pruned\": {\n  \"base\": \"HEAD\",\n  \"lowered\": [{ \"file\": \"src/legacy/old.ts\", \"rule\": \"unicorn/no-process-exit\", \"kind\": \"line\", \"baseline\": 2, \"found\": 1 }],\n  \"dropped\": [{ \"file\": \"src/core/parse.ts\", \"rule\": \"typescript/no-explicit-any\", \"kind\": \"diagnostic\", \"baseline\": 1, \"found\": 0 }]\n}",
+      "after": "\"baseline\": { \"entries\": 15, \"debt\": 2 },\n\"written\": { \"file\": \"oxlint-baseline.json\", \"entries\": 13, \"debt\": 2 },\n\"pruned\": {\n  \"base\": \"HEAD\",\n  \"overwrote\": \"read\",\n  \"lowered\": [{ \"file\": \"src/legacy/old.ts\", \"rule\": \"unicorn/no-process-exit\", \"kind\": \"line\", \"before\": 2, \"after\": 1, \"cause\": \"code\" }],\n  \"dropped\": [\n    { \"file\": \"src/core/parse.ts\", \"rule\": \"typescript/no-explicit-any\", \"kind\": \"diagnostic\", \"before\": 1, \"after\": 0, \"cause\": \"code\" },\n    { \"file\": \"src/cli/main.ts\", \"rule\": \"no-console\", \"kind\": \"diagnostic\", \"before\": 1, \"after\": 0, \"cause\": \"base\" }\n  ],\n  \"restored\": [],\n  \"reverted\": []\n}"
+    },
+    {
+      "surface": "file: knip-answer pruned (holdline knip prune --json)",
+      "summary": "A tool reading `holdline knip prune --json` gets each dropped entry with its reason and cause, plus the entries and reasons put back and the sizes of the file before and after.",
+      "binding": "indicative",
+      "before": "\"baseline\": { \"entries\": 10, \"debt\": 1 },\n\"pruned\": {\n  \"base\": \"HEAD\",\n  \"dropped\": [{ \"file\": \"src/legacy/old.ts\", \"type\": \"files\", \"name\": \"src/legacy/old.ts\", \"reason\": \"debt\" }]\n}",
+      "after": "\"baseline\": { \"entries\": 11, \"debt\": 2 },\n\"written\": { \"file\": \"knip-baseline.json\", \"entries\": 9, \"debt\": 1 },\n\"pruned\": {\n  \"base\": \"HEAD\",\n  \"overwrote\": \"read\",\n  \"dropped\": [\n    { \"file\": \"src/legacy/old.ts\", \"type\": \"files\", \"name\": \"src/legacy/old.ts\", \"reason\": \"debt\", \"cause\": \"code\" },\n    { \"file\": \"src/cli/main.ts\", \"type\": \"exports\", \"name\": \"helper\", \"reason\": \"Kept for the plugin API.\", \"cause\": \"base\" }\n  ],\n  \"restored\": [],\n  \"reverted\": []\n}"
+    },
+    {
+      "surface": "file: tsconfig-answer pruned (holdline tsconfig prune --json)",
+      "summary": "A tool reading `holdline tsconfig prune --json` gets every dropped entry and configuration across the whole file, each with its cause, plus the size of the checked configuration before and after.",
+      "binding": "indicative",
+      "before": "\"baseline\": { \"entries\": 3, \"debt\": 3 },\n\"pruned\": {\n  \"base\": \"HEAD\",\n  \"dropped\": [{ \"option\": \"skipLibCheck\", \"reason\": \"debt\" }]\n}",
+      "after": "\"baseline\": { \"entries\": 3, \"debt\": 3 },\n\"written\": { \"file\": \"tsconfig-baseline.json\", \"entries\": 2, \"debt\": 2 },\n\"pruned\": {\n  \"base\": \"HEAD\",\n  \"overwrote\": \"read\",\n  \"dropped\": [\n    { \"config\": \"tsconfig.json\", \"option\": \"skipLibCheck\", \"reason\": \"debt\", \"cause\": \"code\" },\n    { \"config\": \"tsconfig.test.json\", \"option\": \"noUncheckedIndexedAccess\", \"reason\": \"debt\", \"cause\": \"base\" }\n  ],\n  \"droppedConfigs\": [],\n  \"restored\": [],\n  \"restoredConfigs\": [],\n  \"reverted\": []\n}"
+    }
+  ],
+  "nonGoals": [
+    "Changing what `prune` writes, how it caps and lowers, or its existing refusals and their order. Reading the overwritten file adds no refusal.",
+    "`check`'s answer and text, and the growth comparison of `shrink-against-base`.",
+    "Warning about, or refusing, a working-copy edit before overwriting it. The report says what was erased; it does not protect it.",
+    "Reporting formatting-only differences between the two files (key order, whitespace, entry order).",
+    "The npm release, and any stamp other than 0.1.0 for the three answer formats."
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "ac-written-unchanged",
+      "name": "The written file is today's",
+      "given": "a report, a base and `HEAD` for each tool, run once over a working-copy baseline that matches `HEAD`'s and once over one with an entry added, a count raised, an entry removed and a reason edited",
+      "when": "`holdline <tool> prune --base <ref>` runs in each case",
+      "then": "both runs write byte-for-byte the same baseline file, identical to what `prune` writes today from the same report, base and `HEAD`",
+      "refs": [
+        "r-written-unchanged"
+      ]
+    },
+    {
+      "id": "ac-uncommitted-addition",
+      "name": "An uncommitted entry is listed as dropped by the base",
+      "given": "`oxlint-baseline.json` committed at `HEAD`, and a working copy that adds an entry for `src/cli/main.ts` `no-console` `diagnostic` the code still has",
+      "when": "`holdline oxlint prune --base HEAD --json` runs",
+      "then": "`pruned.dropped` holds that entry with `before` 1, `after` 0 and `cause` `base`, and the text lists it under `– not in the baseline committed at HEAD: prune adds nothing`",
+      "refs": [
+        "r-reference",
+        "r-dropped",
+        "r-cause"
+      ]
+    },
+    {
+      "id": "ac-already-removed",
+      "name": "An entry HEAD already removed is not listed",
+      "given": "a base (`origin/main`) whose baseline holds an entry that `HEAD` and the working copy no longer hold, and code that still has the finding",
+      "when": "`holdline oxlint prune --base origin/main --json` runs",
+      "then": "none of the report's lists names that entry",
+      "refs": [
+        "r-reference",
+        "r-unchanged-silent"
+      ]
+    },
+    {
+      "id": "ac-fixed",
+      "name": "A fix is caused by the code",
+      "given": "a working copy equal to `HEAD`'s baseline and the base's, with one Oxlint entry at count 2 the code now has once and one at count 1 the code no longer has",
+      "when": "`holdline oxlint prune --base HEAD --json` runs",
+      "then": "the first is in `pruned.lowered` with `before` 2, `after` 1, `cause` `code`, the second is in `pruned.dropped` with `cause` `code`, and the text lists both under `– lowered to what the code has`",
+      "refs": [
+        "r-lowered",
+        "r-dropped",
+        "r-cause"
+      ]
+    },
+    {
+      "id": "ac-raised-count",
+      "name": "A count raised since the base is lowered by the base",
+      "given": "a base holding an entry at count 1, `HEAD` and the working copy holding it at count 3, and code that has it 3 times",
+      "when": "`holdline oxlint prune --base origin/main --json` runs",
+      "then": "`pruned.lowered` holds it with `before` 3, `after` 1 and `cause` `base`",
+      "refs": [
+        "r-lowered",
+        "r-cause"
+      ]
+    },
+    {
+      "id": "ac-head-cap",
+      "name": "An entry HEAD removed and the working copy re-added is dropped by HEAD",
+      "given": "a base holding an entry, `HEAD` not holding it, and a working copy holding it again",
+      "when": "`holdline knip prune --report … --base origin/main --json` runs",
+      "then": "`pruned.dropped` holds it with `cause` `head`, and the text lists it under `– not in the baseline committed at HEAD: prune never restores what HEAD removed`",
+      "refs": [
+        "r-dropped",
+        "r-cause"
+      ]
+    },
+    {
+      "id": "ac-restored",
+      "name": "An entry removed by hand is listed as restored",
+      "given": "the base and `HEAD` holding an entry the code still has, and a working copy without it",
+      "when": "`holdline oxlint prune --base HEAD --json` runs",
+      "then": "`pruned.restored` holds it with `before` 0 and `after` its written count, and the text lists it under `– put back: the file held less than the base, HEAD and the code`",
+      "refs": [
+        "r-restored"
+      ]
+    },
+    {
+      "id": "ac-reverted",
+      "name": "A reason edited by hand is listed as reverted",
+      "given": "a working copy whose entry has a reason different from the one the base holds for the same key",
+      "when": "`holdline knip prune --report … --base HEAD --json` runs",
+      "then": "`pruned.reverted` holds the entry with the working copy's reason and the base's reason, and the written file holds the base's reason",
+      "refs": [
+        "r-reverted"
+      ]
+    },
+    {
+      "id": "ac-tsconfig-other-config",
+      "name": "tsconfig lists another configuration's erased entry and configuration",
+      "given": "a working-copy `tsconfig-baseline.json` that adds an entry under `tsconfig.test.json` and lists a configuration `tsconfig.build.json` that neither the base nor `HEAD` holds",
+      "when": "`tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD --json` runs",
+      "then": "`pruned.dropped` holds the entry with `config` `tsconfig.test.json` and `cause` `base`, and `pruned.droppedConfigs` holds `tsconfig.build.json` with `cause` `base`",
+      "refs": [
+        "r-tsconfig-whole-file",
+        "r-cause"
+      ]
+    },
+    {
+      "id": "ac-tsconfig-restored-config",
+      "name": "tsconfig lists a configuration put back",
+      "given": "a working copy that no longer lists a configuration the base and `HEAD` both list",
+      "when": "`holdline tsconfig prune --base HEAD --json` runs",
+      "then": "`pruned.restoredConfigs` names that configuration",
+      "refs": [
+        "r-tsconfig-whole-file"
+      ]
+    },
+    {
+      "id": "ac-sizes",
+      "name": "The answer gives both files' sizes",
+      "given": "a working-copy baseline of 15 entries (2 `debt`) that `prune` writes as 13 entries (2 `debt`)",
+      "when": "`holdline oxlint prune --base HEAD --json` runs",
+      "then": "`baseline` is `{ entries: 15, debt: 2 }`, `written` is `{ file: \"oxlint-baseline.json\", entries: 13, debt: 2 }`, and the header line ends with `it holds 13 entries, 2 debt`",
+      "refs": [
+        "r-size",
+        "r-text"
+      ]
+    },
+    {
+      "id": "ac-missing",
+      "name": "A missing working copy is written and said",
+      "given": "a base and `HEAD` that hold a baseline, and a working copy without the file",
+      "when": "`holdline oxlint prune --base HEAD --json` runs",
+      "then": "it exits 0, writes the file, answers `pruned.overwrote` `missing` with every list empty and no `baseline`, and the text header says `there was none`",
+      "refs": [
+        "r-missing"
+      ]
+    },
+    {
+      "id": "ac-unreadable",
+      "name": "An unreadable working copy is written and said",
+      "given": "a working-copy baseline that holds two entries for one key, and, separately, one that is not JSON",
+      "when": "`holdline knip prune --report … --base HEAD --json` runs on each",
+      "then": "each run exits 0 and writes the file. The first answers `pruned.overwrote` `duplicate-entries` and the second `unreadable`, both with every list empty and no `baseline`. The text has a line beginning `– the file it overwrote could not be read` naming the reason",
+      "refs": [
+        "r-unreadable"
+      ]
+    },
+    {
+      "id": "ac-nothing-changed",
+      "name": "Nothing changed",
+      "given": "a working copy equal to the file `prune` would write",
+      "when": "`holdline tsconfig prune --base HEAD` runs",
+      "then": "stdout is the single header line, saying `nothing changed` and the checked configuration's size",
+      "refs": [
+        "r-nothing-changed",
+        "r-unchanged-silent"
+      ]
+    },
+    {
+      "id": "ac-same-text",
+      "name": "The three tools share the text's structure",
+      "given": "for each tool, a working copy with one entry fixed in the code and one uncommitted addition",
+      "when": "`holdline oxlint prune`, `holdline knip prune` and `holdline tsconfig prune` each run with `--base HEAD`",
+      "then": "each prints the header line, then the code cause's heading with its row, then `– not in the baseline committed at HEAD: prune adds nothing` with its row, in that order. The rows under both headings are aligned together",
+      "refs": [
+        "r-text"
+      ]
+    }
+  ],
+  "openQuestions": [
+    {
+      "id": "q-reference",
+      "question": "Which file is \"the file it overwrites\": the working copy's baseline, or the one committed at `HEAD`?",
+      "options": [
+        {
+          "id": "working-copy",
+          "label": "The working copy's baseline, read as `check` reads it",
+          "abandons": "prune's property of reading only committed, trustworthy inputs: it gains an input that can be missing, broken or hand-edited"
+        },
+        {
+          "id": "head",
+          "label": "The baseline committed at `HEAD`",
+          "abandons": "the usual call: with `--base HEAD` the base and `HEAD` are the same commit, so an uncommitted addition, the one erasure a maintainer most needs to see, stays unreported"
+        }
+      ],
+      "recommendation": "working-copy",
+      "rationale": "The working copy is the file actually overwritten. With `--base HEAD` it is the only thing that can differ from the base, so measuring against `HEAD` would leave the report silent in exactly the call phax makes before every gate. The new input changes nothing `prune` writes, so its failures can be reported rather than refused (see q-unreadable)."
+    },
+    {
+      "id": "q-unreadable",
+      "question": "When the overwritten file is missing, not a baseline, or holds two entries for one key, should `prune` refuse or still write?",
+      "options": [
+        {
+          "id": "write-and-say",
+          "label": "Write as today, exit 0, and say on the answer (`overwrote`) and in the text that the file was missing or unreadable, with no per-entry lists",
+          "abandons": "a per-entry account of what an unreadable file held: the report can only say it could not read it"
+        },
+        {
+          "id": "refuse",
+          "label": "Refuse with exit 2 (`baseline-unreadable`, `duplicate-entries`) and write nothing, as `check` does; write a missing file",
+          "abandons": "settled point 1: a file prune overwrites today would be left broken, and phax's before-gate step would fail on an input that has no bearing on what is written"
+        }
+      ],
+      "recommendation": "write-and-say",
+      "rationale": "What `prune` writes must not depend on the working copy (settled 1), and `prune` is the command that repairs the file. Losing the detailed list for a file nobody can read is the smaller loss, and the report still says what happened."
+    },
+    {
+      "id": "q-causes",
+      "question": "Which causes, exactly, and does a lowered Oxlint count use the same ones?",
+      "options": [
+        {
+          "id": "three-caps",
+          "label": "Three causes, `base`, `head` and `code`, one per item, the first cap in that order equal to the written count; the same for dropped and lowered",
+          "abandons": "listing every cap that applies: an entry added since the base and also fixed in the code is reported only as `base`"
+        },
+        {
+          "id": "two-causes",
+          "label": "Two causes: `code`, and one `not-held` covering the base and `HEAD`",
+          "abandons": "telling an entry added since the base from one `HEAD` removed and the working copy brought back, which differ when the base is not `HEAD`"
+        },
+        {
+          "id": "all-causes",
+          "label": "Each item lists every cap that holds it at the written count",
+          "abandons": "one heading per item in the text: an item would appear under several headings, or rows would carry a list"
+        }
+      ],
+      "recommendation": "three-caps",
+      "rationale": "Settled point 3 already names the base and `HEAD` separately. Putting structural caps first means an addition the code also fixed is still shown as an addition, which is the case the maintainer needs to see. With `--base HEAD`, `head` never occurs, so the usual output stays two headings at most."
+    },
+    {
+      "id": "q-restored",
+      "question": "Does the report also list what the write puts back: entries or counts the overwritten file lacked, and reasons the base's overwrite?",
+      "options": [
+        {
+          "id": "every-difference",
+          "label": "Yes: `restored` (entries, counts, and for tsconfig `restoredConfigs`) and `reverted` (reasons)",
+          "abandons": "a smaller change: two more lists in each answer and two more headings in the text"
+        },
+        {
+          "id": "gone-only",
+          "label": "No: only dropped and lowered, as the brief's settled points name",
+          "abandons": "the guiding rule: a hand-removed entry put back, or a reason the maintainer wrote and lost, changes the file without a word, the same flaw this spec fixes"
+        }
+      ],
+      "recommendation": "every-difference",
+      "rationale": "Once the overwritten file is the reference, a restored entry or a reverted reason is a difference in that file, and silence about it repeats the defect. Both lists are empty in the usual case and cost nothing to read."
+    },
+    {
+      "id": "q-keys",
+      "question": "How does `pruned` carry the causes?",
+      "options": [
+        {
+          "id": "lists-with-cause",
+          "label": "Keep `lowered` and `dropped`, each item with `before`, `after` and a `cause`; add `restored`, `reverted` (and for tsconfig `droppedConfigs`, `restoredConfigs`) and `overwrote`",
+          "abandons": "reading one cause's items without filtering: a consumer groups by `cause` itself"
+        },
+        {
+          "id": "list-per-cause",
+          "label": "One list per cause (`fixed`, `notAtBase`, `notAtHead`), each item lowered or dropped",
+          "abandons": "the split between an entry lowered and one removed, which the text and today's consumers rely on"
+        },
+        {
+          "id": "one-list",
+          "label": "One `changes` list, each item with a `change` and a `cause`, like `check`'s `grown` with its `growth`",
+          "abandons": "the item shapes per change: a restored item and a reverted reason would share one permissive shape with optional fields"
+        }
+      ],
+      "recommendation": "lists-with-cause",
+      "rationale": "It keeps the keys a reader already knows, gives each list one exact item shape (explicit over permissive), and makes the cause a closed enum on each item. `before`/`after` replace `baseline`/`found`, whose meaning was the base's count and the count written."
+    },
+    {
+      "id": "q-size",
+      "question": "Where does the written file's size go?",
+      "options": [
+        {
+          "id": "baseline-and-written",
+          "label": "`written: { file, entries, debt }` for the written file, as `init` answers it, and `baseline` for the overwritten file (absent when it is missing or unreadable); tsconfig's `written` keeps `added` and `accepted` for `init` only",
+          "abandons": "one fixed `written` shape in `tsconfig-answer`: it becomes a per-command variant"
+        },
+        {
+          "id": "baseline-redefined",
+          "label": "`baseline` gives the written file's size; the overwritten file's size is not given",
+          "abandons": "the before size, and `baseline`'s single meaning across commands (the file the run read)"
+        },
+        {
+          "id": "inside-pruned",
+          "label": "`pruned.entries` and `pruned.debt`",
+          "abandons": "the reading that `written` always means what the run wrote, which `init` already answers"
+        }
+      ],
+      "recommendation": "baseline-and-written",
+      "rationale": "`baseline` keeps its meaning, the file the run read, which is now the overwritten file, and `written` keeps its meaning, the file the run wrote. The tsconfig variant is the only cost, and the format is not yet published."
+    },
+    {
+      "id": "q-text",
+      "question": "How does the text show the cause?",
+      "options": [
+        {
+          "id": "headings",
+          "label": "A header line with the counts and the written size, then one `–` heading per cause or change with its aligned rows, the same headings for the three tools apart from the code cause's wording (`lowered to what the code has`, `no longer found`, `no longer needed`)",
+          "abandons": "one row per line with everything on it: a row's cause is read from the heading above it"
+        },
+        {
+          "id": "trailing-cell",
+          "label": "Today's single block of rows, each ending with its cause (`1 → 0, dropped: not at HEAD`)",
+          "abandons": "scanning by cause: an uncommitted addition hides among the fixes"
+        }
+      ],
+      "recommendation": "headings",
+      "rationale": "The addition erased since the base is the line the maintainer must not miss, and a heading of its own makes it stand out. Headings match how `check` already groups its failures. The code cause reuses each tool's existing `check` wording."
+    },
+    {
+      "id": "q-prs",
+      "question": "One pull request for the three tools, or one per tool?",
+      "options": [
+        {
+          "id": "one-pr",
+          "label": "One pull request for Oxlint, Knip and tsconfig",
+          "abandons": "the ROADMAP's one-tool-per-pull-request rule, which keeps each review small"
+        },
+        {
+          "id": "three-prs",
+          "label": "Three pull requests, one per tool",
+          "abandons": "one vocabulary shipped at once: between merges, two tools would report against different files with different keys and text"
+        }
+      ],
+      "recommendation": "one-pr",
+      "rationale": "The change is one report shared by three commands, with shared causes, keys and headings, as `shrink-against-base` was, and that spec departed from the rule for the same reason. The plan can still split it into one phase per tool."
+    }
+  ],
+  "arbitratedQuestions": [],
+  "planningNote": {
+    "settled": [
+      "What `prune` writes, how it caps and lowers, and its refusals and their order do not change; the overwritten file is read only for the report.",
+      "The reference is the overwritten file (pending q-reference). Gone and lowered are split by cause `base`, `head`, `code`, first match in that order (pending q-causes).",
+      "The answers change in place at stamp 0.1.0: `check-answer`, `knip-answer` and `tsconfig-answer`. No back-compat: `pruned.lowered`/`dropped` items lose `baseline`/`found` for `before`/`after`, and the contracts' comments saying an entry is erased without being listed are removed.",
+      "tsconfig's report covers the whole file, while `baseline` and `written` count the checked configuration's entries, as `check` does.",
+      "`prune` still exits 0 once it has written, in every case this spec adds."
+    ],
+    "open": [
+      "The exact header and heading wording, within the indicative sketches of §6.",
+      "How the shared comparison of the overwritten and written files is factored across the three tools.",
+      "Whether `overwrote` names the unreadable cases with the existing refusal reasons or its own values."
+    ],
+    "constraints": [
+      "Decode the overwritten file with the same readers `check` uses. No `as`, `!` or `any`.",
+      "Keep each tool's existing refusal messages and the order in which they are checked. Reading the working copy comes after them, so it cannot preempt one.",
+      "Update docs/oxlint.md, docs/knip.md and docs/tsconfig.md (\"Prune after …\", removing \"commit it first\" as the only warning and tsconfig's paragraph on today's meaning), and docs/formats.md for the `pruned` keys.",
+      "The JSON Schemas shipped under `json/` follow the changed shapes."
+    ]
+  },
+  "docsPage": {
+    "kind": "page",
+    "page": "docs/oxlint.md, docs/knip.md and docs/tsconfig.md, each tool's \"Prune after …\" section (with the `pruned` keys in docs/formats.md)",
+    "reader": "A maintainer who ran `prune` by hand or read its output in a phax run's before-gate step, and wants to know what left the baseline, why, and what it holds now.",
+    "example": "✓ pruned oxlint-baseline.json from HEAD: 1 lowered, 2 dropped; it holds 13 entries, 2 debt\n– lowered to what the code has\n  src/legacy/old.ts  unicorn/no-process-exit     line        2 → 1\n  src/core/parse.ts  typescript/no-explicit-any  diagnostic  1 → 0, dropped\n– not in the baseline committed at HEAD: prune adds nothing\n  src/cli/main.ts    no-console                  diagnostic  1 → 0, dropped"
+  }
+}
