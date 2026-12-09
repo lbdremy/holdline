@@ -111,16 +111,13 @@ maintainer, 2026-12-03). The rules of the queue:
 ### Then — the first release
 
 - [x] **docs site** — (the maintainer, 2026-12-09), direct. Rspress renders `docs/` as it is, without the briefs,
-      specs and plans: `pnpm site:dev`, `pnpm site:build` (`site/rspress.config.ts`, built in CI, its links checked).
-- [ ] **The docs site's hosting** — at `holdline.lesecretairedefernand.co` (the maintainer, 2026-12-09), the
-      blog's domain, whose DNS is at Cloudflare: an assets-only Worker serving `site/doc_build`, as phax serves
-      `docs.phax.run`, deployed by the release; the custom domain attached once by hand. With `npm-release`, whose
-      `homepage` points there.
-
-- [ ] **`npm-release`** — `docs/briefs/npm-release.md` (2026-12-02, revised 2026-12-09), spec. `@lbdremy/holdline`
-      on npm (the name `holdline` was taken on 2026-12-04), compiled ESM, `bin` `holdline` and its exports, published
-      from CI with provenance, the docs site deployed by the same release; the formats stamped at 0.1.0. Open: where a
-      stamp points, the Node floor.
+      specs and plans, in holdline's pixel identity (the giant holding the pipe): `pnpm site:dev`, `pnpm site:build`.
+- [x] **`npm-release`** — `docs/briefs/npm-release.md` (2026-12-02, revised 2026-12-09), spec, carried out directly.
+      Released 2026-12-09: `@lbdremy/holdline@0.1.0` on npm (the name `holdline` was taken on 2026-12-04), compiled
+      ESM with declarations, from a tag through the trusted publisher with provenance; Node 22.12.0 and later, checked
+      in CI on the packed tarball; the site served at https://holdline.lesecretairedefernand.co by the same release
+      (an assets-only Cloudflare Worker); the release process in `docs/release.md`.
+- [ ] **What makes 1.0** — decided once holdline has users (spec `npm-release`, q-one-zero).
 - [ ] **phax uses holdline** — phax's `scripts/lint-baseline.ts` and `scripts/knip-baseline.ts` replaced by the
       published package; phax's baselines read as they are or upgraded once. After the first release.
 
