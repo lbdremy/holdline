@@ -209,6 +209,24 @@ describe("holdline oxlint check refuses with 2, the baseline unchanged", () => {
       expect(ran.stderr).toContain(name);
     }
   });
+
+  /** The exit code and --json answer of `check` on a baseline whose $schema is `schema`. */
+  const refusalWith = (schema: string): unknown => {
+    project(SOURCE, HELD.replace(/"\$schema": "[^"]*"/u, `"$schema": "${schema}"`));
+    const ran = check(CLEAN, ["--json"]);
+    const answer: unknown = JSON.parse(ran.stdout);
+    return { code: ran.code, answer };
+  };
+
+  test("a baseline stamped with the unscoped name, exactly as one with a foreign $schema", () => {
+    const unscoped = refusalWith(
+      "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json",
+    );
+    const foreign = refusalWith("https://example.com/oxlint-baseline.schema.json");
+    const refused = { code: 2, answer: { refused: { reason: "baseline-unreadable" } } };
+    expect(unscoped).toMatchObject(refused);
+    expect(foreign).toMatchObject(refused);
+  });
 });
 
 describe("holdline oxlint check --json", () => {
