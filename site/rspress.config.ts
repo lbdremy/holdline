@@ -14,7 +14,7 @@ export default defineConfig({
   description:
     "Hold a linter's or a dead-code finder's accepted findings in a committed file, each with its reason, and fail when the code goes past it.",
   lang: "en",
-  // holdline's pixel mark (docs/public): a giant braced against the pipe the report comes through.
+  // holdline's pixel mark (docs/public): a giant, his back to the pipe the report comes through, holding it.
   logo: { light: "/logo-light.svg", dark: "/logo-dark.svg" },
   logoText: "holdline",
   icon: "/favicon.svg",
