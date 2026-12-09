@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // The holdline command line: its program, declared on the command library, and its entry. The
 // program holds the `oxlint` group (src/cli/oxlint.command.ts, wired in oxlint.composition.ts),
 // the `tsconfig` group (src/cli/tsconfig.command.ts, wired in tsconfig.composition.ts) and the
