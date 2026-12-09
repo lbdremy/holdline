@@ -25,10 +25,12 @@ cat > "$PLACEHOLDER/package.json" <<'JSON'
 JSON
 (cd "$PLACEHOLDER" && npm publish --access public)
 npm deprecate @lbdremy/holdline@0.0.0 "placeholder: install a release of @lbdremy/holdline"
-npm trust github @lbdremy/holdline --file release.yml --repo lbdremy/holdline
+npm trust github @lbdremy/holdline --file release.yml --repo lbdremy/holdline --allow-publish
 ```
 
-The first real version still comes from the tag, with provenance. No npm token is stored anywhere.
+Each command asks for a one-time password (`--otp=<code>`), or run them in a terminal where npm can open the browser to
+authenticate. `--allow-publish` lets the workflow run `npm publish`. The first real version still comes from the tag,
+with provenance. No npm token is stored anywhere.
 
 ### Cloudflare: the docs site
 
