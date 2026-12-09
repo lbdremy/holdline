@@ -3,8 +3,11 @@
 // an editor opens the file with its JSON Schema. A stamp is X.Y.Z, with no pre-release suffix, and,
 // as in semver, no part has a leading zero: one text per stamp, so 0.03.0 is no stamp, not 0.3.0.
 
+// Transitional: the unscoped `holdline@` is still read, so that `check --base origin/main` reads the
+// baselines `main` committed before the rename (npm-release, the package's scope). The next change drops
+// `(?:@lbdremy\/)?` for `@lbdremy\/`, and a file stamped with the unscoped name is refused (spec §5.9).
 const STAMP_URL =
-  /^https:\/\/unpkg\.com\/holdline@(?<stamp>(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\/json\/(?<format>[a-z][a-z0-9-]*)\.schema\.json$/u;
+  /^https:\/\/unpkg\.com\/(?:@lbdremy\/)?holdline@(?<stamp>(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\/json\/(?<format>[a-z][a-z0-9-]*)\.schema\.json$/u;
 
 const STAMP = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
 
@@ -19,7 +22,7 @@ export interface StampReading {
 
 /** The stamp URL of `format` at `stamp`. */
 export function stampUrl(format: string, stamp: string): string {
-  return `https://unpkg.com/holdline@${stamp}/json/${format}.schema.json`;
+  return `https://unpkg.com/@lbdremy/holdline@${stamp}/json/${format}.schema.json`;
 }
 
 /** The format and stamp a stamp URL names, or `null` when `text` is not a holdline stamp URL. */

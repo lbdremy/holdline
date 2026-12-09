@@ -81,7 +81,7 @@ $? = 1
 ```
 
 ```
-$ knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+$ knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter |
     holdline knip check --report reports/knip-default.json --report - --base origin/main
 ✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline
   src/cli/run.ts     exports  runLegacy         new

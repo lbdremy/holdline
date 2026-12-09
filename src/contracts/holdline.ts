@@ -1,4 +1,4 @@
-// holdline's own formats, the ones the holdline/schemas door exposes and the command line writes and
+// holdline's own formats, the ones the @lbdremy/holdline/schemas door exposes and the command line writes and
 // reads. Written and stamped: the Oxlint baseline and the Oxlint commands' answer, the TypeScript
 // configuration's baseline and the tsconfig commands' answer, then the report holdline's Knip
 // reporter prints, the Knip baseline and the Knip commands' answer. Read: Oxlint's report, and the

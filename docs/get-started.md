@@ -7,7 +7,7 @@ way.
 ## 1. Install
 
 ```sh
-npm install --save-dev holdline
+npm install --save-dev @lbdremy/holdline
 ```
 
 holdline reads a tool's JSON report on stdin and never runs the tool: keep running Oxlint, Knip or `tsc` as you do, and

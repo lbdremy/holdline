@@ -58,7 +58,7 @@ describe("holdline knip check refuses", () => {
     expect(ran.stdout).toBe("");
     expect(ran.stderr).toContain("✗ no report given had Knip's configuration hints");
     expect(ran.stderr).toContain(
-      "knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json",
+      "knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json",
     );
     expect(answerOf(check(["--json"], PRODUCTION).stdout).refused?.reason).toBe("hints-unseen");
     expect(repository.read(BASELINE)).toBe(THREE);
@@ -93,7 +93,7 @@ describe("holdline knip check refuses", () => {
   test("a baseline stamped 0.5.0, one with a number for a name, and one with a repeated entry", () => {
     const stamped = (entries: unknown, version = "0.1.0"): string =>
       JSON.stringify({
-        $schema: `https://unpkg.com/holdline@${version}/json/knip-baseline.schema.json`,
+        $schema: `https://unpkg.com/@lbdremy/holdline@${version}/json/knip-baseline.schema.json`,
         entries,
       });
     const entry = { ...finding("src/b.ts exports unusedB"), reason: "debt" };

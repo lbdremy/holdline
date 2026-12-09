@@ -179,7 +179,7 @@ code:
 
 ```json
 {
-  "$schema": "https://unpkg.com/holdline@0.1.0/json/check-answer.schema.json",
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/check-answer.schema.json",
   "tool": "oxlint",
   "command": "check",
   "ok": false,

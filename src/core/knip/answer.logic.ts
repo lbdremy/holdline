@@ -9,7 +9,7 @@ export type KnipCommand = KnipAnswer["command"];
 export type Refusal = SharedRefusal<KnipRefusalReasonName>;
 
 /** The invocation of holdline's reporter every refusal of a report names. */
-export const REPORTER = "knip --no-exit-code --reporter holdline/knip-reporter";
+export const REPORTER = "knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter";
 
 /** The answer of a run, `ok` derived here and nowhere else: not refused, and nothing past, stale,
  *  without a reason, hinted or grown since the base. */

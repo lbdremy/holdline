@@ -96,7 +96,7 @@ describe("check", () => {
       asked: ["stdin"],
     });
     expect(decision.answer.refused?.message).toContain(
-      "knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json",
+      "knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json",
     );
   });
 

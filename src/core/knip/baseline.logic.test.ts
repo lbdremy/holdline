@@ -29,7 +29,7 @@ describe("entriesOf", () => {
     {
       label: "a newer release",
       text: JSON.stringify({
-        $schema: "https://unpkg.com/holdline@0.5.0/json/knip-baseline.schema.json",
+        $schema: "https://unpkg.com/@lbdremy/holdline@0.5.0/json/knip-baseline.schema.json",
         entries: [],
       }),
       says: "Upgrade holdline",
@@ -51,7 +51,7 @@ describe("entriesOf", () => {
 
   test("asks once to upgrade holdline for a baseline a newer release wrote", () => {
     const text = JSON.stringify({
-      $schema: "https://unpkg.com/holdline@0.5.0/json/knip-baseline.schema.json",
+      $schema: "https://unpkg.com/@lbdremy/holdline@0.5.0/json/knip-baseline.schema.json",
       entries: [],
     });
     expect(entriesOf(text, "b.json")).toStrictEqual({

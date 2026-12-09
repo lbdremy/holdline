@@ -1,4 +1,4 @@
-// The holdline/schemas door as a dependent tool meets it: the compiled build, imported by its name in
+// The @lbdremy/holdline/schemas door as a dependent tool meets it: the compiled build, imported by its name in
 // a fresh Node process, with every module that process resolves recorded. The build goes to a
 // temporary package (testing/builtPackage.ts) carrying this package.json's name, type and exports,
 // so the name resolves by self-reference through the real `exports`, to the JavaScript a release
@@ -30,7 +30,7 @@ process.on("exit", () => {
 });
 `;
 
-/** The formats whose JSON Schema a dependent resolves by name, as `holdline/json/<format>.schema.json`. */
+/** The formats whose JSON Schema a dependent resolves by name, as `@lbdremy/holdline/json/<format>.schema.json`. */
 const FORMATS = [
   "oxlint-baseline",
   "check-answer",
@@ -46,9 +46,9 @@ const FORMATS = [
 /** What a dependent tool does: it imports the door by its name, reads a broken document, and
  *  resolves each format's JSON Schema by name. */
 const DEPENDENT = `
-const { parseDocument, formats } = await import("holdline/schemas");
+const { parseDocument, formats } = await import("@lbdremy/holdline/schemas");
 const schemas = ${JSON.stringify(FORMATS)}.map((format) =>
-  import.meta.resolve("holdline/json/" + format + ".schema.json"),
+  import.meta.resolve("@lbdremy/holdline/json/" + format + ".schema.json"),
 );
 console.log(JSON.stringify({
   type: typeof parseDocument,
@@ -110,7 +110,7 @@ function offendingModules(urls: readonly string[] = [], contracts = ""): readonl
   });
 }
 
-describe("the holdline/schemas door in a fresh Node process", () => {
+describe("the @lbdremy/holdline/schemas door in a fresh Node process", () => {
   // Real, since Node resolves a module to its real path and the temporary folder may be a link.
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-door-")));
   const contracts = path.join(dir, "dist/contracts") + path.sep;

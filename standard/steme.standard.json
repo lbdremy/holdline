@@ -6,7 +6,7 @@
   "vocabulary": {
     "scopes": {
       "contracts": {
-        "what": "holdline's formats and the tools' reports, as schemas: what the holdline/schemas door exports, which loads without the command line, its parser or its runner.",
+        "what": "holdline's formats and the tools' reports, as schemas: what the @lbdremy/holdline/schemas door exports, which loads without the command line, its parser or its runner.",
         "imports": ["npm:effect"]
       },
       "core": {

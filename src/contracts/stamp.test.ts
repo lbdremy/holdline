@@ -4,7 +4,7 @@ import { compareStamps, isFormatName, isStamp, readStampUrl, stampUrl } from "./
 describe("stampUrl", () => {
   test("names the format's JSON Schema in the package published at the stamp", () => {
     expect(stampUrl("oxlint-baseline", "0.1.0")).toBe(
-      "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json",
+      "https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json",
     );
   });
 
@@ -19,18 +19,22 @@ describe("stampUrl", () => {
 describe("readStampUrl", () => {
   test.each([
     [
-      "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json",
+      "https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json",
       "oxlint-baseline",
       "0.1.0",
     ],
-    ["https://unpkg.com/holdline@0.10.0/json/knip-baseline.schema.json", "knip-baseline", "0.10.0"],
-    ["https://unpkg.com/holdline@1.2.3/json/a.schema.json", "a", "1.2.3"],
     [
-      "https://unpkg.com/holdline@0.1.0/json/eslint-baseline.schema.json",
+      "https://unpkg.com/@lbdremy/holdline@0.10.0/json/knip-baseline.schema.json",
+      "knip-baseline",
+      "0.10.0",
+    ],
+    ["https://unpkg.com/@lbdremy/holdline@1.2.3/json/a.schema.json", "a", "1.2.3"],
+    [
+      "https://unpkg.com/@lbdremy/holdline@0.1.0/json/eslint-baseline.schema.json",
       "eslint-baseline",
       "0.1.0",
     ],
-    ["https://unpkg.com/holdline@0.1.0/json/format2.schema.json", "format2", "0.1.0"],
+    ["https://unpkg.com/@lbdremy/holdline@0.1.0/json/format2.schema.json", "format2", "0.1.0"],
   ])("reads %s as %s at %s", (url, format, stamp) => {
     expect(readStampUrl(url)).toStrictEqual({ format, stamp });
   });
@@ -38,39 +42,58 @@ describe("readStampUrl", () => {
   test.each([
     [
       "a pre-release stamp",
-      "https://unpkg.com/holdline@0.1.0-rc.1/json/oxlint-baseline.schema.json",
+      "https://unpkg.com/@lbdremy/holdline@0.1.0-rc.1/json/oxlint-baseline.schema.json",
     ],
-    ["a stamp of two parts", "https://unpkg.com/holdline@0.1/json/oxlint-baseline.schema.json"],
-    ["a stamp with a v", "https://unpkg.com/holdline@v0.1.0/json/oxlint-baseline.schema.json"],
+    [
+      "a stamp of two parts",
+      "https://unpkg.com/@lbdremy/holdline@0.1/json/oxlint-baseline.schema.json",
+    ],
+    [
+      "a stamp with a v",
+      "https://unpkg.com/@lbdremy/holdline@v0.1.0/json/oxlint-baseline.schema.json",
+    ],
     [
       "a leading zero in the minor part",
-      "https://unpkg.com/holdline@0.01.0/json/oxlint-baseline.schema.json",
+      "https://unpkg.com/@lbdremy/holdline@0.01.0/json/oxlint-baseline.schema.json",
     ],
     [
       "a leading zero in the major part",
-      "https://unpkg.com/holdline@00.1.0/json/oxlint-baseline.schema.json",
+      "https://unpkg.com/@lbdremy/holdline@00.1.0/json/oxlint-baseline.schema.json",
     ],
     [
       "another host",
-      "https://cdn.jsdelivr.net/npm/holdline@0.1.0/json/oxlint-baseline.schema.json",
+      "https://cdn.jsdelivr.net/npm/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json",
     ],
-    ["plain http", "http://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json"],
-    ["another package", "https://unpkg.com/holdline-x@0.1.0/json/oxlint-baseline.schema.json"],
-    ["another folder", "https://unpkg.com/holdline@0.1.0/schemas/oxlint-baseline.schema.json"],
-    ["no folder", "https://unpkg.com/holdline@0.1.0/oxlint-baseline.schema.json"],
-    ["another extension", "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.json"],
-    ["an upper-case format", "https://unpkg.com/holdline@0.1.0/json/Oxlint-Baseline.schema.json"],
+    ["plain http", "http://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json"],
+    ["another scope", "https://unpkg.com/@other/holdline@0.1.0/json/oxlint-baseline.schema.json"],
+    [
+      "another package",
+      "https://unpkg.com/@lbdremy/holdline-x@0.1.0/json/oxlint-baseline.schema.json",
+    ],
+    [
+      "another folder",
+      "https://unpkg.com/@lbdremy/holdline@0.1.0/schemas/oxlint-baseline.schema.json",
+    ],
+    ["no folder", "https://unpkg.com/@lbdremy/holdline@0.1.0/oxlint-baseline.schema.json"],
+    ["another extension", "https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.json"],
+    [
+      "an upper-case format",
+      "https://unpkg.com/@lbdremy/holdline@0.1.0/json/Oxlint-Baseline.schema.json",
+    ],
     [
       "a format starting with a digit",
-      "https://unpkg.com/holdline@0.1.0/json/1baseline.schema.json",
+      "https://unpkg.com/@lbdremy/holdline@0.1.0/json/1baseline.schema.json",
     ],
     [
       "a format with an underscore",
-      "https://unpkg.com/holdline@0.1.0/json/oxlint_baseline.schema.json",
+      "https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint_baseline.schema.json",
     ],
-    ["text before", " https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json"],
-    ["text after", "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json#"],
-    ["an upper-case host", "https://UNPKG.com/holdline@0.1.0/json/oxlint-baseline.schema.json"],
+    ["text before", " https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json"],
+    ["text after", "https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json#"],
+    [
+      "an upper-case host",
+      "https://UNPKG.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json",
+    ],
     ["the empty string", ""],
   ])("refuses %s", (_case, url) => {
     expect(readStampUrl(url)).toBeNull();

@@ -1,5 +1,5 @@
-// holdline knip as a project runs it with the installed Knip: Knip run with holdline/knip-reporter
-// from a built install (`node_modules/holdline`), its stdout piped into holdline, in both modes.
+// holdline knip as a project runs it with the installed Knip: Knip run with @lbdremy/holdline/knip-reporter
+// from a built install (`node_modules/@lbdremy/holdline`), its stdout piped into holdline, in both modes.
 // Knip runs with an argument list and no shell, and its exit is never read: `--no-exit-code`.
 import { spawnSync } from "node:child_process";
 import {
@@ -32,7 +32,7 @@ import type { Ran } from "./testing/runHoldline.js";
 const KNIP = path.join(ROOT, "node_modules/.bin/knip");
 const BASELINE = "knip-baseline.json";
 const DEFAULT_REPORT = "reports/knip-default.json";
-const REPORTER = ["--no-exit-code", "--reporter", "holdline/knip-reporter"];
+const REPORTER = ["--no-exit-code", "--reporter", "@lbdremy/holdline/knip-reporter"];
 
 const PARSE_LEGACY = {
   file: "src/core/parse.ts",
@@ -76,13 +76,14 @@ describe("holdline knip on the reports of the installed Knip", () => {
   const folders: string[] = [];
   const built = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-knip-e2e-built-")));
 
-  /** A fresh folder holding `files`, with the built package linked as `node_modules/holdline`. */
+  /** A fresh folder holding `files`, with the built package linked as `node_modules/@lbdremy/holdline`. */
   function project(files: Readonly<Record<string, string>>): string {
     const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-knip-e2e-")));
     folders.push(dir);
     writeFiles(dir, files);
     mkdirSync(path.join(dir, "node_modules"));
-    symlinkSync(built, path.join(dir, "node_modules/holdline"), "dir");
+    mkdirSync(path.join(dir, "node_modules/@lbdremy"), { recursive: true });
+    symlinkSync(built, path.join(dir, "node_modules/@lbdremy/holdline"), "dir");
     return dir;
   }
 
@@ -219,7 +220,7 @@ describe("holdline knip on the reports of the installed Knip", () => {
     const dir = project(KNIP_FIXTURE);
     const input = recordedInput();
     const caller = `
-const { default: knipReporter } = await import("holdline/knip-reporter");
+const { default: knipReporter } = await import("@lbdremy/holdline/knip-reporter");
 const input = ${JSON.stringify(input)};
 delete input.issues.exports;
 await knipReporter({ ...input, write: (text) => { process.stdout.write(text); } });
@@ -245,12 +246,12 @@ await knipReporter({ ...input, write: (text) => { process.stdout.write(text); } 
     expect(init.code).toBe(0);
     const caller = `
 import { readFileSync } from "node:fs";
-const { parseDocument, formats } = await import("holdline/schemas");
+const { parseDocument, formats } = await import("@lbdremy/holdline/schemas");
 const read = parseDocument(readFileSync(${JSON.stringify(BASELINE)}, "utf8"));
 console.log(JSON.stringify({
   formats: formats.map((format) => format.name),
   schemas: ${JSON.stringify(NAMES)}.map((name) =>
-    import.meta.resolve("holdline/json/" + name + ".schema.json")),
+    import.meta.resolve("@lbdremy/holdline/json/" + name + ".schema.json")),
   read: { ok: read.ok, format: read.format, stamp: read.stamp },
 }));
 `;

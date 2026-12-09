@@ -22,7 +22,7 @@ describe("holdline's json/ folder", () => {
 
 describe("a registry's JSON Schemas", () => {
   test("describe a written format at its stamp URL, with $schema and a baseline's $comment", () => {
-    const url = "https://unpkg.com/holdline@0.3.0/json/fixture-renamed.schema.json";
+    const url = "https://unpkg.com/@lbdremy/holdline@0.3.0/json/fixture-renamed.schema.json";
     expect(fixtures.jsonSchemas["fixture-renamed"]).toStrictEqual({
       $schema: DRAFT_07,
       $id: url,

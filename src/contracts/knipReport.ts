@@ -1,5 +1,5 @@
 // The format `knip-report`, at its current stamp 0.1.0: what holdline's Knip reporter
-// (`knip --no-exit-code --reporter holdline/knip-reporter`) prints for one Knip run, and what every
+// (`knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter`) prints for one Knip run, and what every
 // `holdline knip` command reads. A finding is named by its file, its issue type and its name, never
 // by its line, which moves with every edit. Before the first release the shape may change in place.
 import { Schema } from "effect";

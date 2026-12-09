@@ -14,7 +14,7 @@ Only the latest release. A fix ships in the next release, with no backport to ol
 
 ## Scope
 
-In scope: the `holdline` npm package (its command line and the `holdline/schemas` library) and the release workflow that publishes it.
+In scope: the `holdline` npm package (its command line and the `@lbdremy/holdline/schemas` library) and the release workflow that publishes it.
 
 Out of scope: a vulnerability in Oxlint or Knip themselves. Report it to their maintainers.
 

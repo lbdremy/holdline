@@ -1,12 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://unpkg.com/holdline@0.1.0/json/knip-baseline.schema.json",
+  "$id": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-baseline.schema.json",
   "title": "holdline knip-baseline",
   "type": "object",
   "properties": {
     "$schema": {
       "type": "string",
-      "const": "https://unpkg.com/holdline@0.1.0/json/knip-baseline.schema.json"
+      "const": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-baseline.schema.json"
     },
     "$comment": {
       "type": "string"

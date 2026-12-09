@@ -120,7 +120,7 @@ describe("holdline tsconfig init on the spec's configuration", () => {
     const text = textOf(project, BASELINE);
     expect(keysOf(text).slice(0, 2)).toStrictEqual(["$schema", "$comment"]);
     expect(text).toContain(
-      '"$schema": "https://unpkg.com/holdline@0.1.0/json/tsconfig-baseline.schema.json"',
+      '"$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/tsconfig-baseline.schema.json"',
     );
     expect(holdline.parseDocument(text)).toStrictEqual({
       ok: true,

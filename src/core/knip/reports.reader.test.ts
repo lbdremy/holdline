@@ -110,7 +110,7 @@ describe("readReports", () => {
       refusal: {
         reason: "hints-unseen",
         message:
-          "no report given had Knip's configuration hints: Knip gives none in a `--production` run or with `--no-config-hints`, so a hint would pass unseen. Give the default run's report with `--report`: run `knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json`, then `holdline knip init --report reports/knip-default.json --report -`.",
+          "no report given had Knip's configuration hints: Knip gives none in a `--production` run or with `--no-config-hints`, so a hint would pass unseen. Give the default run's report with `--report`: run `knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json`, then `holdline knip init --report reports/knip-default.json --report -`.",
       },
     });
     const withDefault = run(["a.json", "-"], { files });

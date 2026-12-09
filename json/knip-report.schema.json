@@ -1,12 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://unpkg.com/holdline@0.1.0/json/knip-report.schema.json",
+  "$id": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-report.schema.json",
   "title": "holdline knip-report",
   "type": "object",
   "properties": {
     "$schema": {
       "type": "string",
-      "const": "https://unpkg.com/holdline@0.1.0/json/knip-report.schema.json"
+      "const": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-report.schema.json"
     },
     "reported": {
       "type": "array",

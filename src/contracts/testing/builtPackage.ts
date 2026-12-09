@@ -1,6 +1,6 @@
 // The package as a dependent installs it: src/ compiled by the build's configuration into a
 // temporary folder that carries this package.json's name, type and exports, beside json/ and the
-// dependencies. Its doors (`holdline/schemas`, `holdline/knip-reporter`) then resolve by name,
+// dependencies. Its doors (`@lbdremy/holdline/schemas`, `@lbdremy/holdline/knip-reporter`) then resolve by name,
 // through the real `exports`, to the JavaScript a release publishes.
 import { spawnSync } from "node:child_process";
 import { cpSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
