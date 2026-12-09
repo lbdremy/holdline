@@ -1,20 +1,6 @@
 ---
 pageType: custom
 
-hero:
-  name: holdline
-  text: A baseline an agent cannot grow
-  tagline: >-
-    Hold a linter's or a dead-code finder's accepted findings in a committed file, each with its reason, and fail when
-    the code goes past it. Checked against the git base, an agent may remove an entry and never add one.
-  actions:
-    - theme: brand
-      text: Start with Oxlint
-      link: /oxlint
-    - theme: alt
-      text: Against the base
-      link: /against-the-base
-
 features:
   - title: Oxlint
     details: >-
@@ -30,26 +16,74 @@ features:
     link: /tsconfig
 ---
 
-import { HomeFeature, HomeHero } from "@rspress/core/theme";
+import { CodeBlock, HomeFeature } from "@rspress/core/theme";
 
-<HomeHero />
+<section className="hl-hero" aria-labelledby="hl-hero-name">
+  <div className="hl-hero__text">
+    <h1 id="hl-hero-name" className="hl-hero__name"><span className="hl-hero__brand">holdline</span></h1>
+    <p className="hl-hero__title">A baseline an agent cannot grow</p>
+    <p className="hl-hero__tagline">
+      Hold a linter's or a dead-code finder's accepted findings in a committed file, each with its reason, and fail
+      when the code goes past it. Checked against the git base, an agent may remove an entry and never add one.
+    </p>
+    <div className="hl-hero__actions">
+      <a className="rp-button rp-button--brand rp-button--big" href="/oxlint">Start with Oxlint</a>
+      <a className="rp-button rp-button--alt rp-button--big" href="/against-the-base">Against the base</a>
+    </div>
+    <div className="hl-install">
+      <span className="hl-install__label">Install</span>
+      <CodeBlock lang="sh" codeButtonGroupProps={{ showWrapCodeButton: false }}>
 
-<div className="hl-home">
+```sh
+npm install --save-dev holdline
+```
+
+      </CodeBlock>
+    </div>
+    <button type="button" className="hl-prompt-button" popoverTarget="hl-agent-prompt">
+      <span aria-hidden="true">▸</span> Set it up with your agent: copy the prompt
+    </button>
+  </div>
   <figure className="hl-terminal" aria-label="An agent added an entry to the baseline; the check fails">
     <figcaption className="hl-terminal__bar">
       <span className="hl-terminal__dots" aria-hidden="true" />
       <span>agent/fix-parser — pnpm lint</span>
     </figcaption>
     <pre className="hl-terminal__screen">
-      <span className="hl-terminal__prompt">{"oxlint --type-aware -f json . | holdline oxlint check --base origin/main"}</span>
+      <span className="hl-terminal__prompt">{"oxlint --type-aware -f json . \\\n    | holdline oxlint check --base origin/main"}</span>
       {"\n"}
       <span className="hl-fail">✗</span>
-      {" grown since origin/main (3f2a1c9) — only the maintainer raises the baseline\n"}
-      {"  src/cli/run.ts     typescript/no-explicit-any  diagnostic  0 → 1, new\n"}
-      {"  src/core/parse.ts  eslint/no-console           diagnostic  2 → 3\n"}
+      {" grown since origin/main (3f2a1c9)\n  — only the maintainer raises the baseline\n"}
+      {"  src/cli/run.ts     no-explicit-any  0 → 1, new\n"}
+      {"  src/core/parse.ts  no-console       2 → 3\n"}
       <span className="hl-terminal__cursor" aria-hidden="true" />
     </pre>
   </figure>
+</section>
+
+<div id="hl-agent-prompt" popover="auto" className="hl-popover" role="dialog" aria-labelledby="hl-agent-prompt-title">
+  <div className="hl-popover__head">
+    <span id="hl-agent-prompt-title">Prompt for your agent</span>
+    <button type="button" className="hl-popover__close" popoverTarget="hl-agent-prompt" popoverTargetAction="hide" aria-label="Close">×</button>
+  </div>
+  <p className="hl-popover__hint">Paste it into Claude Code, Codex or any coding agent, at the root of your project.</p>
+  <CodeBlock lang="text" wrapCode codeButtonGroupProps={{ showWrapCodeButton: false }}>
+
+```text
+Set up holdline in this repository.
+
+holdline holds the findings a project accepts (Oxlint's diagnostics, Knip's dead code, the TypeScript compiler options left off) in a committed baseline file, each with its reason, and fails when the code goes past it or when the file grows against the git base. It reads each tool's JSON report on stdin; it never runs the tool. Docs: https://holdline.lesecretairedefernand.co/llms.txt
+
+1. Install holdline as a dev dependency, with the project's package manager.
+2. For each tool the project already uses (Oxlint, Knip, TypeScript), follow its page: write the baseline once with `holdline <tool> init`, piping the tool's JSON report into it, and commit the baseline file.
+3. Add package scripts: a check that pipes the report into `holdline <tool> check --base origin/main`, and a prune that pipes it into `holdline <tool> prune --base HEAD`.
+4. Run the check in CI with the full git history (actions/checkout with fetch-depth: 0), so that origin/main resolves.
+5. Never add or raise a baseline entry to make a check pass: fix the code. Only the maintainer accepts an exception, with its reason.
+
+Ask me before changing any tool's configuration.
+```
+
+  </CodeBlock>
 </div>
 
 <HomeFeature />
