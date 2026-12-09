@@ -52,14 +52,17 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: "Why", link: "/why" },
-      { text: "Guide", link: "/oxlint" },
+      { text: "Guide", link: "/get-started" },
       { text: "Reference", link: "/cli/reference" },
     ],
     sidebar: {
       "/": [
         {
           text: "Start",
-          items: [{ text: "Why holdline", link: "/why" }],
+          items: [
+            { text: "Get started", link: "/get-started" },
+            { text: "Why holdline", link: "/why" },
+          ],
         },
         {
           text: "The tools",
