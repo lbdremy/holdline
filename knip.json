@@ -28,6 +28,7 @@
   // site's fonts, which site/theme.css imports and Knip does not read.
   "ignoreDependencies": [
     "@holdline/standard",
+    "@fontsource-variable/inter",
     "@fontsource-variable/jetbrains-mono",
     "@fontsource/silkscreen"
   ],
