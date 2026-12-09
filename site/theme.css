@@ -192,10 +192,9 @@ html.rp-dark .rp-button.rp-button--brand {
 }
 
 /* The mark beside the wordmark, alive: violations fly in from the right and break on the door, which shakes a pixel
-   at each impact while the figure holds it. Its colours are tokens, so the figure can be repainted in one place.
+   at each impact while the figure holds it. The figure carries its own colours (docs/index.mdx); the door, the violations and the spark take these tokens.
    Still for whoever asks for less motion. */
 .hl-mark {
-  --hl-mark-figure: hsl(var(--hl-foreground));
   --hl-mark-door: hsl(var(--hl-primary));
   --hl-mark-knob: hsl(var(--hl-background));
   --hl-mark-violation: hsl(0 85% 58%);
@@ -208,10 +207,6 @@ html.rp-dark .rp-button.rp-button--brand {
 
 html.rp-dark .hl-mark {
   --hl-mark-door: hsl(var(--hl-primary-from));
-}
-
-.hl-mark__figure {
-  fill: var(--hl-mark-figure);
 }
 
 .hl-mark__panel {
