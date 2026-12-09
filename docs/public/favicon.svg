@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
   <!-- holdline's mark: a giant, his back to the pipe the report comes through, holding it; a violation breaks on it. -->
-  <rect width="16" height="16" fill="#0a0f1e"/>
-  <rect x="3" y="0" width="2" height="16" fill="#6e90f7"/>
+  <defs>
+    <linearGradient id="primary" gradientUnits="userSpaceOnUse" x1="3" y1="0" x2="5" y2="16">
+      <stop offset="0" stop-color="#3464f4"/>
+      <stop offset="1" stop-color="#051ad1"/>
+    </linearGradient>
+  </defs>
+  <rect width="16" height="16" fill="#ffffff"/>
+  <rect x="3" y="0" width="2" height="16" fill="url(#primary)"/>
   <rect x="5" y="0" width="3" height="1" fill="#8f918c"/>
   <rect x="5" y="1" width="4" height="1" fill="#8f918c"/>
   <rect x="5" y="2" width="3" height="1" fill="#8f918c"/>
