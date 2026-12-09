@@ -54,3 +54,7 @@ jobs:
 
       - name: Knip
         run: pnpm knip
+
+      # The docs site builds, its links between pages checked (site/rspress.config.ts).
+      - name: Docs site
+        run: pnpm site:build
