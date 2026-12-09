@@ -58,3 +58,19 @@ jobs:
       # The docs site builds, its links between pages checked (site/rspress.config.ts).
       - name: Docs site
         run: pnpm site:build
+
+      # The package as a dependent installs it, on the Node floor engines.node declares: packed, its
+      # file list and manifest checked, installed into an empty project, every door run from there
+      # (spec npm-release, §5.18, §5.23). The build runs on the pinned Node; the floor's Node runs
+      # the installed package.
+      - name: Build
+        run: pnpm build
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22.12.0"
+
+      - name: Package on the Node floor
+        env:
+          EXPECT_NODE: "22.12.0"
+        run: bash scripts/package/verify.sh

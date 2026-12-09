@@ -125,7 +125,8 @@ const Catalogue = Schema.Struct({
 
 describe("holdline's program", () => {
   test("prints package.json's version for --version and exits 0", () => {
-    expect(version).toBe("0.0.0");
+    // The version is package.json's, whatever it is: a release bumps it without touching this test.
+    expect(version).toMatch(/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u);
     expect(runHoldline(["--version"])).toStrictEqual({
       code: 0,
       stdout: `${version}\n`,

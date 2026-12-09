@@ -1,9 +1,26 @@
 {
   "name": "@lbdremy/holdline",
-  "version": "0.0.0",
-  "private": true,
-  "description": "A baseline for Oxlint and Knip that an agent cannot grow.",
+  "version": "0.1.0",
+  "description": "A baseline for Oxlint, Knip and TypeScript that an agent cannot grow.",
+  "keywords": [
+    "agents",
+    "baseline",
+    "ci",
+    "dead-code",
+    "knip",
+    "lint",
+    "oxlint",
+    "typescript"
+  ],
+  "homepage": "https://holdline.lesecretairedefernand.co",
+  "bugs": {
+    "url": "https://github.com/lbdremy/holdline/issues"
+  },
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lbdremy/holdline.git"
+  },
   "bin": {
     "holdline": "./dist/cli/main.js"
   },
@@ -17,8 +34,14 @@
     "./json/*": "./json/*",
     "./knip-reporter": "./dist/cli/knipReporter.composition.js"
   },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "package:verify": "bash scripts/package/verify.sh",
     "test": "vitest run",
     "lint": "{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | pnpm holdline oxlint check --base origin/main",
     "lint:prune": "{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | pnpm holdline oxlint prune --base HEAD && oxfmt oxlint-baseline.json",
@@ -60,6 +83,9 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   },
   "packageManager": "pnpm@12.18.0"
 }
