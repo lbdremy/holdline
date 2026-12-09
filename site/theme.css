@@ -191,12 +191,12 @@ html.rp-dark .rp-button.rp-button--brand {
   width: 24px !important;
 }
 
-/* The mark beside the wordmark, alive: the giant holds the line above him; violations rise from below and break
-   against it, and the line gives a pixel at each impact without letting one through. The figure carries its own
-   colours (docs/index.mdx); the line, the violations and the sparks take these tokens. Still for whoever asks for
-   less motion. */
+/* The mark beside the wordmark, alive: holdline reads the report on stdin, so its line is the shell's pipe and the giant
+   holds it. Violations fly in from the left, as the report flows into the pipe, and break on it; the pipe gives a
+   pixel at each impact and holds. The figure carries its own colours (docs/index.mdx); the pipe, the violations and
+   the sparks take these tokens. Still for whoever asks for less motion. */
 .hl-mark {
-  --hl-mark-line: hsl(var(--hl-primary));
+  --hl-mark-pipe: hsl(var(--hl-primary));
   --hl-mark-violation: hsl(0 85% 58%);
   --hl-mark-spark: hsl(45 95% 55%);
   height: 1.1em;
@@ -206,18 +206,18 @@ html.rp-dark .rp-button.rp-button--brand {
 }
 
 html.rp-dark .hl-mark {
-  --hl-mark-line: hsl(var(--hl-primary-from));
+  --hl-mark-pipe: hsl(var(--hl-primary-from));
 }
 
-.hl-mark__line {
-  fill: var(--hl-mark-line);
+.hl-mark__pipe {
+  fill: var(--hl-mark-pipe);
   animation: hl-give 1.2s steps(1, end) 1.08s infinite;
 }
 
 .hl-mark__hit {
   fill: var(--hl-mark-violation);
   opacity: 0;
-  animation: hl-rise 3.6s steps(12, end) infinite both;
+  animation: hl-fly 3.6s steps(14, end) infinite both;
 }
 
 .hl-mark__spark {
@@ -226,7 +226,7 @@ html.rp-dark .hl-mark {
   animation: hl-burst 3.6s steps(1, end) infinite both;
 }
 
-/* Three lanes, one violation every 1.2s; each lands 1.08s into its 3.6s cycle, when the line gives. */
+/* Three lanes, one violation every 1.2s; each lands 1.08s into its 3.6s cycle, when the pipe gives. */
 .hl-mark__hit:nth-child(2),
 .hl-mark__spark:nth-child(2) {
   animation-delay: 1.2s;
@@ -237,9 +237,9 @@ html.rp-dark .hl-mark {
   animation-delay: 2.4s;
 }
 
-@keyframes hl-rise {
+@keyframes hl-fly {
   0% {
-    transform: translateY(11px);
+    transform: translateX(-14px);
     opacity: 0;
   }
 
@@ -248,13 +248,13 @@ html.rp-dark .hl-mark {
   }
 
   30% {
-    transform: translateY(0);
+    transform: translateX(0);
     opacity: 1;
   }
 
   31%,
   100% {
-    transform: translateY(0);
+    transform: translateX(0);
     opacity: 0;
   }
 }
@@ -276,19 +276,19 @@ html.rp-dark .hl-mark {
 
 @keyframes hl-give {
   0% {
-    transform: translateY(-1px);
+    transform: translateX(1px);
   }
 
   10%,
   100% {
-    transform: translateY(0);
+    transform: translateX(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hl-mark__hit,
   .hl-mark__spark,
-  .hl-mark__line,
+  .hl-mark__pipe,
   .hl-terminal__cursor {
     animation: none;
   }
