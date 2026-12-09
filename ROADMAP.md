@@ -117,9 +117,10 @@ maintainer, 2026-12-03). The rules of the queue:
       `docs.phax.run`, deployed by the release; the custom domain attached once by hand. With `npm-release`, whose
       `homepage` points there.
 
-- [ ] **`npm-release`** — `docs/briefs/npm-release.md` (2026-12-02), spec. `holdline` on npm, compiled
-      ESM, `bin` and `holdline/schemas`, published from CI with provenance; the formats stamped at 0.1.0. Open: the
-      Node floor.
+- [ ] **`npm-release`** — `docs/briefs/npm-release.md` (2026-12-02, revised 2026-12-09), spec. `@lbdremy/holdline`
+      on npm (the name `holdline` was taken on 2026-12-04), compiled ESM, `bin` `holdline` and its exports, published
+      from CI with provenance, the docs site deployed by the same release; the formats stamped at 0.1.0. Open: where a
+      stamp points, the Node floor.
 - [ ] **phax uses holdline** — phax's `scripts/lint-baseline.ts` and `scripts/knip-baseline.ts` replaced by the
       published package; phax's baselines read as they are or upgraded once. After the first release.
 
