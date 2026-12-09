@@ -3,11 +3,10 @@
 // an editor opens the file with its JSON Schema. A stamp is X.Y.Z, with no pre-release suffix, and,
 // as in semver, no part has a leading zero: one text per stamp, so 0.03.0 is no stamp, not 0.3.0.
 
-// Transitional: the unscoped `holdline@` is still read, so that `check --base origin/main` reads the
-// baselines `main` committed before the rename (npm-release, the package's scope). The next change drops
-// `(?:@lbdremy\/)?` for `@lbdremy\/`, and a file stamped with the unscoped name is refused (spec §5.9).
+// The package is scoped (`@lbdremy/holdline`): the unscoped name belongs to another package since
+// 2026-12-04, nothing was stamped with it, and a file that carries it is no holdline file.
 const STAMP_URL =
-  /^https:\/\/unpkg\.com\/(?:@lbdremy\/)?holdline@(?<stamp>(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\/json\/(?<format>[a-z][a-z0-9-]*)\.schema\.json$/u;
+  /^https:\/\/unpkg\.com\/@lbdremy\/holdline@(?<stamp>(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\/json\/(?<format>[a-z][a-z0-9-]*)\.schema\.json$/u;
 
 const STAMP = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
 

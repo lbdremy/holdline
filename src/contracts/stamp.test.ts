@@ -65,6 +65,8 @@ describe("readStampUrl", () => {
       "https://cdn.jsdelivr.net/npm/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json",
     ],
     ["plain http", "http://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json"],
+    // The unscoped name belongs to another package since 2026-12-04; nothing was stamped with it.
+    ["the unscoped name", "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json"],
     ["another scope", "https://unpkg.com/@other/holdline@0.1.0/json/oxlint-baseline.schema.json"],
     [
       "another package",
