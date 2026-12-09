@@ -191,12 +191,12 @@ html.rp-dark .rp-button.rp-button--brand {
   width: 24px !important;
 }
 
-/* The mark beside the wordmark, alive: violations fly in from the right and break on the door, which shakes a pixel
-   at each impact while the figure holds it. The figure carries its own colours (docs/index.mdx); the door, the violations and the spark take these tokens.
-   Still for whoever asks for less motion. */
+/* The mark beside the wordmark, alive: the giant holds the line above him; violations rise from below and break
+   against it, and the line gives a pixel at each impact without letting one through. The figure carries its own
+   colours (docs/index.mdx); the line, the violations and the sparks take these tokens. Still for whoever asks for
+   less motion. */
 .hl-mark {
-  --hl-mark-door: hsl(var(--hl-primary));
-  --hl-mark-knob: hsl(var(--hl-background));
+  --hl-mark-line: hsl(var(--hl-primary));
   --hl-mark-violation: hsl(0 85% 58%);
   --hl-mark-spark: hsl(45 95% 55%);
   height: 1.1em;
@@ -206,45 +206,40 @@ html.rp-dark .rp-button.rp-button--brand {
 }
 
 html.rp-dark .hl-mark {
-  --hl-mark-door: hsl(var(--hl-primary-from));
+  --hl-mark-line: hsl(var(--hl-primary-from));
 }
 
-.hl-mark__panel {
-  fill: var(--hl-mark-door);
-}
-
-.hl-mark__knob {
-  fill: var(--hl-mark-knob);
+.hl-mark__line {
+  fill: var(--hl-mark-line);
+  animation: hl-give 1.2s steps(1, end) 1.08s infinite;
 }
 
 .hl-mark__hit {
   fill: var(--hl-mark-violation);
   opacity: 0;
-  animation: hl-hit 3.6s steps(15, end) infinite both;
-}
-
-.hl-mark__hit:nth-child(2) {
-  animation-delay: 1.2s;
-}
-
-.hl-mark__hit:nth-child(3) {
-  animation-delay: 2.4s;
-}
-
-/* Each violation lands 1.08s into its cycle; one lands every 1.2s, so the door and the spark beat at that rhythm. */
-.hl-mark__door {
-  animation: hl-shake 1.2s steps(1, end) 1.08s infinite;
+  animation: hl-rise 3.6s steps(12, end) infinite both;
 }
 
 .hl-mark__spark {
   fill: var(--hl-mark-spark);
   opacity: 0;
-  animation: hl-spark 1.2s steps(1, end) 1.08s infinite;
+  animation: hl-burst 3.6s steps(1, end) infinite both;
 }
 
-@keyframes hl-hit {
+/* Three lanes, one violation every 1.2s; each lands 1.08s into its 3.6s cycle, when the line gives. */
+.hl-mark__hit:nth-child(2),
+.hl-mark__spark:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+.hl-mark__hit:nth-child(3),
+.hl-mark__spark:nth-child(3) {
+  animation-delay: 2.4s;
+}
+
+@keyframes hl-rise {
   0% {
-    transform: translateX(31px);
+    transform: translateY(11px);
     opacity: 0;
   }
 
@@ -253,47 +248,47 @@ html.rp-dark .hl-mark {
   }
 
   30% {
-    transform: translateX(16px);
+    transform: translateY(0);
     opacity: 1;
   }
 
   31%,
   100% {
-    transform: translateX(16px);
+    transform: translateY(0);
     opacity: 0;
   }
 }
 
-@keyframes hl-shake {
+@keyframes hl-burst {
   0% {
-    transform: translateX(-1px);
+    opacity: 0;
   }
 
-  8% {
-    transform: translateX(1px);
-  }
-
-  16%,
-  100% {
-    transform: translateX(0);
-  }
-}
-
-@keyframes hl-spark {
-  0% {
+  30% {
     opacity: 1;
   }
 
-  12%,
+  34%,
   100% {
     opacity: 0;
+  }
+}
+
+@keyframes hl-give {
+  0% {
+    transform: translateY(-1px);
+  }
+
+  10%,
+  100% {
+    transform: translateY(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hl-mark__hit,
   .hl-mark__spark,
-  .hl-mark__door,
+  .hl-mark__line,
   .hl-terminal__cursor {
     animation: none;
   }
