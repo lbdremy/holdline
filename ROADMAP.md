@@ -117,6 +117,9 @@ maintainer, 2026-12-03). The rules of the queue:
       ESM with declarations, from a tag through the trusted publisher with provenance; Node 22.12.0 and later, checked
       in CI on the packed tarball; the site served at https://holdline.lesecretairedefernand.co by the same release
       (an assets-only Cloudflare Worker); the release process in `docs/release.md`.
+- [ ] **`release-cycle`** — `docs/briefs/release-cycle.md` (2026-12-09), spec. An opened version between releases;
+      `pnpm release:cut` freezes the cycle's shapes, writes the notes, checks, commits, tags and pushes, then opens the
+      next version; `pnpm release:open` re-opens by hand. As phax does, lighter.
 - [ ] **What makes 1.0** — decided once holdline has users (spec `npm-release`, q-one-zero).
 - [ ] **phax uses holdline** — phax's `scripts/lint-baseline.ts` and `scripts/knip-baseline.ts` replaced by the
       published package; phax's baselines read as they are or upgraded once. After the first release.
