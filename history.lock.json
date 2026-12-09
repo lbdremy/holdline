@@ -1,1 +1,25 @@
-{ "formats": {} }
+{
+  "formats": {
+    "oxlint-baseline": {
+      "0.1.0": "sha256-5+BWYovaLYl/MAlVXGGFBmngNrjDHZDZ4EVOACXKYF4="
+    },
+    "check-answer": {
+      "0.1.0": "sha256-UWfDho5zdbgYGUJFfYDbO6PFeEaRwNkhYdWCMNNUlwo="
+    },
+    "tsconfig-baseline": {
+      "0.1.0": "sha256-9QWtxAYdJ+PycaLpQZR0Y2FZtzoyFQ1TJoy+bOwZvXg="
+    },
+    "tsconfig-answer": {
+      "0.1.0": "sha256-3hKcUcNwlD3HDB3smgj/sRckYgJSsj3wWUmh+Ug0gus="
+    },
+    "knip-report": {
+      "0.1.0": "sha256-usufbOhvXIHqWy6o324Fev1Y0YAz7DD1ZgXc/jL/kEo="
+    },
+    "knip-baseline": {
+      "0.1.0": "sha256-UEQizBGYbRLwuTRIc2AmfjG3kXrO9jMcUM8/flhL0Vw="
+    },
+    "knip-answer": {
+      "0.1.0": "sha256-Rjep+tJ82nrC4xrCp3aGTgP1Hu1asPi4o0nfDUCJZXA="
+    }
+  }
+}
