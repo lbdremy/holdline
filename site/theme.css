@@ -141,9 +141,14 @@ body {
     box-shadow 0.08s steps(2);
 }
 
+/* The brand fill is the blog's primary gradient (its bg-primary-gradient), never the flat accent. */
 .rp-button--brand {
   color: hsl(220 100% 98%);
-  background: hsl(var(--hl-primary));
+  background: linear-gradient(
+    to bottom right,
+    hsl(var(--hl-primary-from)),
+    hsl(var(--hl-primary-to))
+  );
 }
 
 .rp-button--alt {
@@ -161,11 +166,6 @@ body {
 .rp-button:active {
   transform: translate(4px, 4px);
   box-shadow: 0 0 0 0 hsl(var(--hl-foreground));
-}
-
-html.rp-dark .rp-button--brand {
-  color: hsl(226 49% 8%);
-  background: hsl(225 90% 70%);
 }
 
 /* The home's cards: square, bordered, the same hard shadow at rest. */
