@@ -46,8 +46,8 @@
     "oxc-parser": "^0.156.0"
   },
   "devDependencies": {
-    "@fontsource-variable/source-serif-4": "5.2.9",
-    "@fontsource-variable/space-grotesk": "5.2.10",
+    "@fontsource-variable/jetbrains-mono": "5.2.8",
+    "@fontsource/silkscreen": "5.2.8",
     "@holdline/standard": "link:standard",
     "@rspress/core": "^2.1.4",
     "@types/node": "^26.6.6",
