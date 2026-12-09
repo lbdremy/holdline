@@ -1,0 +1,97 @@
+name: Release
+
+# Releases holdline when the maintainer pushes a tag v<X.Y.Z> on a reviewed commit (docs/release.md):
+# checks everything, publishes @lbdremy/holdline to npm through the trusted publisher with
+# provenance, then deploys the docs site and writes the GitHub Release. A failure before the publish
+# publishes and deploys nothing; a failed publish leaves the served site as it was (spec
+# npm-release, §5.14-§5.21, §5.24). No npm token: npm authenticates the workflow by OIDC.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    permissions:
+      # The GitHub Release.
+      contents: write
+      # npm's trusted publisher and the provenance statement.
+      id-token: write
+
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # The full history, so that origin/main exists for `check --base origin/main`.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          cache: true
+
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+        with:
+          version: "2026.11.1"
+          cache: false
+
+      # Before installing anything: the tag names the manifest's version, no format is stamped
+      # above it, and the version's upgrade notes exist.
+      - name: Preflight
+        run: bash scripts/release/preflight.sh "$RELEASE_TAG"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Checks
+        run: pnpm check:full
+
+      - name: Security audit
+        run: pnpm audit:security
+
+      - name: Docs site
+        run: pnpm site:build
+
+      - name: Build
+        run: pnpm build
+
+      # Packs the tarball, checks its files and manifest, installs it into an empty project and runs
+      # every door from there; the tarball is kept, and it is the one published.
+      - name: Package
+        env:
+          PACK_DIR: ${{ runner.temp }}/package
+        run: bash scripts/package/verify.sh
+
+      - name: Publish
+        env:
+          PACK_DIR: ${{ runner.temp }}/package
+        run: npm publish "$PACK_DIR"/lbdremy-holdline-"${RELEASE_TAG#v}".tgz --access public --provenance
+
+      - name: Deploy the docs site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm dlx wrangler@4.168.0 deploy --config site/wrangler.jsonc
+
+      - name: Write the GitHub Release's notes
+        run: |
+          {
+            cat "docs/releases/${RELEASE_TAG#v}.md"
+            printf '\n---\n\nnpm: https://www.npmjs.com/package/@lbdremy/holdline/v/%s\n' "${RELEASE_TAG#v}"
+          } > "$RUNNER_TEMP/release-notes.md"
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.md" --verify-tag

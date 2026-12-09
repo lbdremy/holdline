@@ -35,8 +35,9 @@ baselines at the root. No lint or dead-code finding is accepted; the only debt i
 `tsconfig-baseline.json` lists, each paid off by a later change.
 
 - A failing check is fixed in the code. The files that hold the checks are protected paths of `phax.json` (the
-  tools' configurations, the tsconfigs, `vitest.config.ts`, `guardrails.test.ts`, `wirings.test.ts`, `mise.*`, the
-  security scripts, the boundaries, `.github/`); loosening one is the maintainer's decision, never a phase's.
+  tools' configurations, the tsconfigs, `vitest.config.ts`, `guardrails.test.ts`, `wirings.test.ts`,
+  `release.test.ts`, `mise.*`, the security scripts, the boundaries, `.github/`); loosening one is the maintainer's
+  decision, never a phase's.
 - No comment that silences a checker: no `oxlint-disable`, no `@ts-expect-error` or `@ts-ignore`. An accepted
   exception is an entry of a baseline, with its reason, which only the maintainer adds; `*-baseline.json` are
   protected paths, and a phax run only prunes them.

@@ -1,0 +1,12 @@
+// holdline.lesecretairedefernand.co: an assets-only Worker serving the built site (site/doc_build),
+// as phax serves docs.phax.run. The release (.github/workflows/release.yml) deploys it after a
+// successful publish, and docs-deploy.yml redeploys a released tag by hand. The custom domain is
+// attached once by hand in the Cloudflare dashboard (docs/release.md), not declared here.
+{
+  "name": "holdline-docs",
+  "compatibility_date": "2026-11-24",
+  "assets": {
+    "directory": "./doc_build",
+    "not_found_handling": "404-page",
+  },
+}

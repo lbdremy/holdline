@@ -1,6 +1,7 @@
-// The docs site: Rspress renders the pages under docs/ as they are, and leaves out the briefs, specs and plans, which
-// are the repository's working notes, not the user's documentation. `pnpm site:build` writes it to site/doc_build;
-// `pnpm site:dev` serves it while the pages are edited. Local search only; no analytics, edit links or remote resource.
+// The docs site: Rspress renders the pages under docs/ as they are, and leaves out the briefs, specs and
+// plans, which are the repository's working notes, and the maintainer's release process and notes.
+// `pnpm site:build` writes it to site/doc_build; `pnpm site:dev` serves it while the pages are edited.
+// Local search only; no analytics, edit links or remote resource.
 import path from "node:path";
 import { defineConfig } from "@rspress/core";
 import { terminal } from "./terminal.js";
@@ -41,7 +42,7 @@ export default defineConfig({
   // One URL per page: /oxlint, never /oxlint.html.
   route: {
     cleanUrls: true,
-    exclude: ["briefs/**", "specs/**", "plans/**"],
+    exclude: ["briefs/**", "specs/**", "plans/**", "releases/**", "release.md"],
   },
   search: { codeBlocks: true },
   markdown: {
