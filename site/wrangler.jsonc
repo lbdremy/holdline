@@ -2,9 +2,13 @@
 // as phax serves docs.phax.run. The release (.github/workflows/release.yml) deploys it after a
 // successful publish, and docs-deploy.yml redeploys a released tag by hand. The custom domain is
 // attached once by hand in the Cloudflare dashboard (docs/release.md), not declared here.
+// The site is served on its custom domain only: no workers.dev address and no preview URLs, so the
+// release's token needs nothing but Workers Scripts: Edit on the account.
 {
   "name": "holdline-docs",
   "compatibility_date": "2026-11-24",
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./doc_build",
     "not_found_handling": "404-page",
