@@ -1,0 +1,110 @@
+/*
+  The docs site in the design of Le secrétaire de Fernand (louloupapers, apps/le-secretaire-de-fernand,
+  src/web/styles/theme.css): a light-first, paper-blue field, near-ink text, one electric-blue accent whose gradient
+  runs from 225 90% 58% to 234 95% 42%, Source Serif 4 for reading, Space Grotesk for the wordmark, a 0.75rem radius,
+  borders before shadows. Rspress's own variables are set from those tokens, in light and in dark.
+*/
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/space-grotesk";
+
+:root {
+  --hl-background: 220 100% 98%;
+  --hl-foreground: 226 49% 8%;
+  --hl-card: 220 60% 97%;
+  --hl-muted-foreground: 226 25% 42%;
+  --hl-border: 220 30% 88%;
+  --hl-primary: 228 95% 50%;
+  --hl-primary-from: 225 90% 58%;
+  --hl-primary-to: 234 95% 42%;
+
+  --rp-c-brand: hsl(var(--hl-primary));
+  --rp-c-brand-light: hsl(var(--hl-primary-from));
+  --rp-c-brand-lighter: hsl(225 90% 86%);
+  --rp-c-brand-dark: hsl(var(--hl-primary-to));
+  --rp-c-brand-darker: hsl(234 95% 34%);
+  --rp-c-brand-tint: hsl(var(--hl-primary) / 0.12);
+
+  --rp-radius: 0.75rem;
+  --rp-radius-small: 0.5rem;
+  --rp-radius-large: 1.5rem;
+
+  --rp-font-family-base: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+}
+
+html:not(.rp-dark) {
+  --rp-c-bg: hsl(var(--hl-background));
+  --rp-c-bg-soft: hsl(var(--hl-card));
+  --rp-c-bg-mute: hsl(220 45% 94%);
+  --rp-c-bg-alt: hsl(var(--hl-background));
+  --rp-c-divider: hsl(var(--hl-border));
+  --rp-c-divider-light: hsl(var(--hl-border) / 0.6);
+  --rp-c-text-0: hsl(var(--hl-foreground));
+  --rp-c-text-1: hsl(var(--hl-foreground));
+  --rp-c-text-2: hsl(var(--hl-muted-foreground));
+  --rp-c-text-3: hsl(226 20% 58%);
+  --rp-c-text-4: hsl(226 20% 75%);
+  --rp-c-text-code: hsl(var(--hl-foreground));
+  --rp-c-text-code-bg: hsl(var(--hl-card));
+  --rp-c-text-code-border: hsl(var(--hl-border));
+  --rp-c-link: hsl(var(--hl-primary));
+
+  --rp-home-hero-title-color: transparent;
+  --rp-home-hero-title-bg: linear-gradient(
+    to bottom right,
+    hsl(var(--hl-primary-from)),
+    hsl(var(--hl-primary-to))
+  );
+  --rp-home-background-bg: hsl(var(--hl-background));
+  --rp-home-feature-bg: hsl(var(--hl-card));
+}
+
+html.rp-dark {
+  --hl-background: 226 49% 8%;
+  --hl-foreground: 220 100% 98%;
+  --hl-card: 226 45% 11%;
+  --hl-muted-foreground: 220 50% 70%;
+  --hl-border: 226 35% 18%;
+
+  --rp-c-bg: hsl(var(--hl-background));
+  --rp-c-bg-soft: hsl(var(--hl-card));
+  --rp-c-bg-mute: hsl(226 40% 15%);
+  --rp-c-bg-alt: hsl(226 49% 6%);
+  --rp-c-divider: hsl(var(--hl-border));
+  --rp-c-divider-light: hsl(var(--hl-border) / 0.6);
+  --rp-c-text-0: hsl(var(--hl-foreground));
+  --rp-c-text-1: hsl(var(--hl-foreground));
+  --rp-c-text-2: hsl(var(--hl-muted-foreground));
+  --rp-c-text-3: hsl(220 30% 52%);
+  --rp-c-text-4: hsl(220 25% 35%);
+  --rp-c-text-code: hsl(var(--hl-foreground));
+  --rp-c-text-code-bg: hsl(var(--hl-card));
+  --rp-c-text-code-border: hsl(var(--hl-border));
+  /* The accent at 50% lightness is too dark to read on the near-ink field: links and active items take a light
+     blue of the same hue. */
+  --rp-c-brand: hsl(225 90% 70%);
+  --rp-c-brand-dark: hsl(225 90% 62%);
+  --rp-c-brand-tint: hsl(225 90% 70% / 0.14);
+  --rp-c-link: hsl(225 90% 70%);
+
+  --rp-home-hero-title-color: transparent;
+  --rp-home-hero-title-bg: linear-gradient(
+    to bottom right,
+    hsl(225 90% 70%),
+    hsl(var(--hl-primary-from))
+  );
+  --rp-home-background-bg: hsl(var(--hl-background));
+  --rp-home-feature-bg: hsl(var(--hl-card));
+}
+
+/* The wordmark, as the blog sets its own: Space Grotesk, semibold. */
+.rp-nav__title,
+.rp-home-hero__title {
+  font-family: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Headings semibold and size-driven, never heavier. */
+.rp-doc :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+}
