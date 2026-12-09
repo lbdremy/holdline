@@ -36,23 +36,31 @@ with provenance. No npm token is stored anywhere.
 
 The DNS of lesecretairedefernand.co is at Cloudflare. No workflow creates a Cloudflare resource or a DNS record.
 
-1. Create a custom API token with one permission, **Account › Workers Scripts › Edit**, its account resources limited
-   to the account that holds lesecretairedefernand.co, and no zone permission. It is all a deployment needs: the
-   Worker serves no `workers.dev` address and no preview URL (`site/wrangler.jsonc`), and the custom domain is attached
-   by hand. Store it as the GitHub secret `CLOUDFLARE_API_TOKEN`, and the account id as the secret
-   `CLOUDFLARE_ACCOUNT_ID`, from a terminal so neither passes through anything else:
+Creating a Worker needs the product-level Admin role, deploying an existing one only the Editor role for that Worker.
+So the Worker is created once with your own login, and the release's token can deploy that one Worker and nothing else.
+
+1. Create the `holdline-docs` Worker from a local checkout, logged in with your own account:
+
+   ```sh
+   pnpm dlx wrangler@4.168.0 login
+   pnpm site:build
+   pnpm dlx wrangler@4.168.0 deploy --config site/wrangler.jsonc
+   ```
+
+   It serves no `workers.dev` address and no preview URL (`site/wrangler.jsonc`): nothing answers until the domain is
+   attached.
+
+2. In the dashboard, attach the custom domain holdline.lesecretairedefernand.co to `holdline-docs` (Workers & Pages ›
+   holdline-docs › Settings › Domains & Routes › Add › Custom domain). Attaching it creates the DNS record and the
+   certificate.
+3. Create an account API token (Manage account › Account API tokens › Create token) with one permission, **Workers ›
+   Editor**, scoped to the Worker `holdline-docs`. Store it as the GitHub secret `CLOUDFLARE_API_TOKEN`, and the
+   account id as `CLOUDFLARE_ACCOUNT_ID`, from a terminal so neither passes through anything else:
 
    ```sh
    gh secret set CLOUDFLARE_API_TOKEN -R lbdremy/holdline
    gh secret set CLOUDFLARE_ACCOUNT_ID -R lbdremy/holdline
    ```
-
-2. Create the `holdline-docs` Worker from a local checkout, logged in with your own account
-   (`pnpm dlx wrangler@4.168.0 login`): `pnpm site:build`, then
-   `pnpm dlx wrangler@4.168.0 deploy --config site/wrangler.jsonc`.
-3. In the dashboard, attach the custom domain holdline.lesecretairedefernand.co to `holdline-docs` (Workers & Pages ›
-   holdline-docs › Settings › Domains & Routes › Add › Custom domain). Attaching it creates the DNS record and the
-   certificate.
 
 ## Release process
 
