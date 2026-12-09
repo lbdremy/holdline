@@ -1,13 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
-  <!-- holdline's mark: the line the baseline holds, and three counts under it that only shrink, never touching it. -->
-  <defs>
-    <linearGradient id="primary" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3464f4"/>
-      <stop offset="1" stop-color="#051ad1"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="2" width="14" height="2" fill="#6e90f7"/>
-  <rect x="2" y="6" width="3" height="9" fill="#f5f8ff"/>
-  <rect x="7" y="9" width="3" height="6" fill="#f5f8ff"/>
-  <rect x="12" y="12" width="3" height="3" fill="#f5f8ff"/>
+  <!-- holdline's mark: someone braced against a door, holding it shut, as the baseline holds the line. -->
+  <rect x="11" y="1" width="4" height="1" fill="#6e90f7"/>
+  <rect x="4" y="2" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="2" width="4" height="1" fill="#6e90f7"/>
+  <rect x="3" y="3" width="4" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="3" width="4" height="1" fill="#6e90f7"/>
+  <rect x="3" y="4" width="4" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="4" width="4" height="1" fill="#6e90f7"/>
+  <rect x="4" y="5" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="5" width="4" height="1" fill="#6e90f7"/>
+  <rect x="3" y="6" width="8" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="6" width="4" height="1" fill="#6e90f7"/>
+  <rect x="2" y="7" width="9" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="7" width="4" height="1" fill="#6e90f7"/>
+  <rect x="2" y="8" width="5" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="8" width="2" height="1" fill="#6e90f7"/>
+  <rect x="13" y="8" width="1" height="1" fill="#0a0f1e"/>
+  <rect x="14" y="8" width="1" height="1" fill="#6e90f7"/>
+  <rect x="2" y="9" width="5" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="9" width="4" height="1" fill="#6e90f7"/>
+  <rect x="2" y="10" width="5" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="10" width="4" height="1" fill="#6e90f7"/>
+  <rect x="2" y="11" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="5" y="11" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="11" width="4" height="1" fill="#6e90f7"/>
+  <rect x="1" y="12" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="6" y="12" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="12" width="4" height="1" fill="#6e90f7"/>
+  <rect x="1" y="13" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="7" y="13" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="13" width="4" height="1" fill="#6e90f7"/>
+  <rect x="0" y="14" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="8" y="14" width="1" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="14" width="4" height="1" fill="#6e90f7"/>
+  <rect x="0" y="15" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="8" y="15" width="2" height="1" fill="#f5f8ff"/>
+  <rect x="11" y="15" width="4" height="1" fill="#6e90f7"/>
 </svg>
