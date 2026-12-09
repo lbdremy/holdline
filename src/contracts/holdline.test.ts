@@ -29,7 +29,7 @@ describe("the @lbdremy/holdline/schemas door", () => {
     expect(Object.keys(door.parse)).toStrictEqual(Object.keys(holdline.parse));
   });
 
-  // The 0.1.0 stamp of an unreleased format depends on the history lock: history.test.ts holds it.
+  // Whether a released stamp is locked depends on the history lock: history.test.ts holds it.
   test("stamps every written format with its own name", () => {
     for (const format of written(door.formats)) {
       expect(stampedFormat(format.url)).toBe(format.name);

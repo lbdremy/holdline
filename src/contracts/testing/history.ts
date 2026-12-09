@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Predicate, Result, Schema } from "effect";
+import type { FormatDescriptor } from "../format.js";
 import { compareStamps } from "../stamp.js";
 
 const Lock = Schema.Struct({
@@ -38,9 +39,22 @@ export function readLock(text: string): Result.Result<HistoryLock, string> {
   return Result.mapError(decodeLock(text), String);
 }
 
-/** Whether the lock records no stamp: nothing is released, so shapes change in place. */
-export function recordsNoStamp(lock: HistoryLock): boolean {
-  return Object.values(lock.formats).every((stamps) => Object.keys(stamps).length === 0);
+/** The written formats of `registry`, as `<format> <stamp>`, whose current stamp is released (at or
+ *  below `version`, the holdline last released) and missing from `lock`: a released shape that
+ *  could still be edited in place. A stamp above `version` is not released yet, and changes in
+ *  place until the release records it. */
+export function releasedUnlocked(
+  registry: { readonly formats: readonly FormatDescriptor[] },
+  lock: HistoryLock,
+  version: string,
+): readonly string[] {
+  return registry.formats.flatMap((format) =>
+    format.kind === "written" &&
+    compareStamps(format.stamp, version) <= 0 &&
+    lock.formats[format.name]?.[format.stamp] === undefined
+      ? [`${format.name} ${format.stamp}`]
+      : [],
+  );
 }
 
 /** What the lock records of a module: the SHA-256 of its source text. */

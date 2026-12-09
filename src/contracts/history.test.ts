@@ -10,6 +10,7 @@ import {
   CURRENT_RENAMED_FILE,
   FIXTURE_LOCK,
   FROZEN_RENAMED_FILE,
+  RELEASED_LOCK,
   fixtureFailures,
   fixtureModules,
 } from "./testing/fixtureModules.js";
@@ -18,7 +19,7 @@ import {
   digestOf,
   frozenModulePath,
   readLock,
-  recordsNoStamp,
+  releasedUnlocked,
   repositoryModules,
 } from "./testing/history.js";
 
@@ -36,18 +37,30 @@ function editedSource(format: string, stamp: string): string | undefined {
     : source;
 }
 
-/** The written formats of `registry` that must still be stamped 0.1.0 and are not. */
-function stampedAheadOfRelease(
-  registry: Pick<typeof holdline, "formats">,
-  lock: Parameters<typeof recordsNoStamp>[0],
-): readonly string[] {
-  if (!recordsNoStamp(lock)) {
-    return [];
-  }
-  return registry.formats.flatMap((format) =>
-    format.kind === "written" && format.stamp !== "0.1.0" ? [format.name] : [],
-  );
+/** A field of the shape `oxlint-baseline` released at 0.1.0, as its frozen module's text has it. */
+const RELEASED_FIELD = "reason: Schema.String,";
+
+/** The sources `sourceOf` gives, with a field added to the text of `oxlint-baseline`'s module. */
+function withFieldAdded(
+  sourceOf: (format: string, stamp: string) => string | undefined,
+): (format: string, stamp: string) => string | undefined {
+  return (format, stamp) => {
+    const source = sourceOf(format, stamp);
+    return format === "oxlint-baseline"
+      ? source?.replace(RELEASED_FIELD, `${RELEASED_FIELD} owner: Schema.String,`)
+      : source;
+  };
 }
+
+/** holdline's written formats, as `<format> <stamp>`. */
+const WRITTEN = holdline.formats.flatMap((format) =>
+  format.kind === "written" ? [`${format.name} ${format.stamp}`] : [],
+);
+
+/** The version `package.json` names: the holdline last released, or the one a release commit sets. */
+const VERSION = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
+)(readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 
 describe("holdline's formats against the committed history.lock.json", () => {
   const committed = Result.getOrThrow(
@@ -59,17 +72,33 @@ describe("holdline's formats against the committed history.lock.json", () => {
     expect(checkHistory({ registry: holdline, lock: committed, ...modules })).toStrictEqual([]);
   });
 
-  test("stamps every written format at 0.1.0 while the lock records no stamp", () => {
-    expect(stampedAheadOfRelease(holdline, committed)).toStrictEqual([]);
+  test("an edit to the text of one frozen module fails, naming its format and stamp", async () => {
+    const modules = await repositoryModules(ROOT, committed);
+    expect(modules.sourceOf("oxlint-baseline", "0.1.0")).toContain(RELEASED_FIELD);
+    const sourceOf = withFieldAdded(modules.sourceOf);
+    const failures = checkHistory({ registry: holdline, lock: committed, ...modules, sourceOf });
+    expect(failures.map(({ message }) => message)).toStrictEqual([
+      "oxlint-baseline 0.1.0: the frozen shape differs from its locked digest.",
+    ]);
   });
 
-  test("the 0.1.0 rule holds exactly while no stamp is recorded", () => {
-    expect(stampedAheadOfRelease(fixtures, EMPTY_LOCK)).toStrictEqual([
-      "fixture-renamed",
-      "fixture-added",
+  test("locks the current stamp of every written format released at or below package.json's version", () => {
+    expect(releasedUnlocked(holdline, committed, VERSION)).toStrictEqual([]);
+  });
+
+  test("holds a released stamp to the lock and leaves a stamp not released yet free", () => {
+    expect(WRITTEN).toHaveLength(7);
+    // The gap this lock closes: 0.1.0 released with nothing locked.
+    expect(releasedUnlocked(holdline, EMPTY_LOCK, "0.1.0")).toStrictEqual(WRITTEN);
+    expect(releasedUnlocked(holdline, EMPTY_LOCK, "0.0.0")).toStrictEqual([]);
+    expect(releasedUnlocked(fixtures, FIXTURE_LOCK, "0.2.0")).toStrictEqual([]);
+    expect(releasedUnlocked(fixtures, FIXTURE_LOCK, "0.3.0")).toStrictEqual([
+      "fixture-renamed 0.3.0",
+      "fixture-added 0.3.0",
     ]);
-    expect(stampedAheadOfRelease(fixtures, { formats: { any: {} } })).toHaveLength(2);
-    expect(stampedAheadOfRelease(fixtures, FIXTURE_LOCK)).toStrictEqual([]);
+    expect(releasedUnlocked(fixtures, RELEASED_LOCK, "0.3.0")).toStrictEqual([
+      "fixture-added 0.3.0",
+    ]);
   });
 });
 
