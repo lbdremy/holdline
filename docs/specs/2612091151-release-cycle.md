@@ -403,12 +403,19 @@ Given the repository once this change lands, when `package.json` and `docs/relea
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-stamp — How does a changed shape get its stamp?
 
 - opened-stamp — The history check refuses until the format's stamp is the opened version, with a new shape in that stamp's module, the old one frozen and an upgrade written. The cut only locks digests. — abandons: A free re-open: `pnpm release:open` has to restamp every unreleased stamp, moving a module and rewriting a stamp literal in source.
 - next-shape — A format keeps a stampless `next` shape, whose stamp is read from package.json, and the cut renames it to the opened version's module and rewrites the definition's stamp and import, as phax's snapshots do. — abandons: A cut that touches no source: every release rewrites definitions on the release commit, and until then the source does not say which stamp a file will carry.
 
 Recommendation: opened-stamp — holdline pins a released shape by its module's text, so whichever option is chosen, the module must end up at its stamp's path. With `opened-stamp` it sits there from the start: the contributor reads the stamp their files will carry, and the history check already knows how to compare it. The source rewrite happens only on a re-open, which is rare and reviewed in a pull request, not on every release commit.
+
+Decision: opened-stamp — by operator (Rémy Loubradou), 2026-12-09
+Why: holdline pins a released shape by its module's text, so whichever option is chosen, the module must end up at its stamp's path. With `opened-stamp` it sits there from the start: the contributor reads the stamp their files will carry, and the history check already knows how to compare it. The source rewrite happens only on a re-open, which is rare and reviewed in a pull request, not on every release commit. Advocate: The strongest case for next-shape: the contributor never thinks about stamps while editing, and the cut alone assigns the stamp, so a re-open never has to move modules or rewrite stamp literals. Principles: S1, S5. Reversibility: costly. Revised: none.
 
 ### q-next-version — Which version does the cut open, and does a format change force a minor before 1.0?
 
@@ -418,6 +425,9 @@ Recommendation: opened-stamp — holdline pins a released shape by its module's 
 
 Recommendation: minor-guarded — A new stamp makes every older holdline refuse the files it writes. Users who share a baseline across machines should not get that from a patch. Opening a minor matches what most cycles ship, and the guard costs one small rule in the history check.
 
+Decision: minor-guarded — by operator (Rémy Loubradou), 2026-12-09
+Why: A new stamp makes every older holdline refuse the files it writes. Users who share a baseline across machines should not get that from a patch. Opening a minor matches what most cycles ship, and the guard costs one small rule in the history check. Advocate: The strongest case for patch: a patch is the lightest default, and a maintainer who ships a format fix urgently should not have to wait for a minor or fight a guard. Principles: S1, S3. Reversibility: cheap. Revised: none.
+
 ### q-notes — Where do the release notes come from?
 
 - skeleton-plus-formats — The opening writes a skeleton. Contributors and the maintainer fill it during the cycle, the cut refuses it while it holds only its title, and the cut appends a generated `## Formats` section. — abandons: Notes written for the maintainer: every release needs the maintainer's own words before the cut runs.
@@ -425,6 +435,9 @@ Recommendation: minor-guarded — A new stamp makes every older holdline refuse 
 - skeleton-only — A skeleton the maintainer completes, checked non-empty, with nothing generated. — abandons: A format change always listed: the one entry users most need depends on someone remembering it.
 
 Recommendation: skeleton-plus-formats — The 0.1.0 notes were written for a user, and the subjects in this repository are not. The one fact that must never be missing, which formats changed stamp, is mechanical, so the cut writes it.
+
+Decision: skeleton-plus-formats — by operator (Rémy Loubradou), 2026-12-09
+Why: The 0.1.0 notes were written for a user, and the subjects in this repository are not. The one fact that must never be missing, which formats changed stamp, is mechanical, so the cut writes it. Advocate: The strongest case for from-commits: the maintainer writes nothing on release day, and the notes can never be forgotten because the commit history always exists. Principles: S1, S10, S5. Reversibility: cheap. Revised: none.
 
 ### q-rehearsal — Does CI rehearse a cut and an opening, and when?
 
@@ -434,12 +447,18 @@ Recommendation: skeleton-plus-formats — The 0.1.0 notes were written for a use
 
 Recommendation: every-pr — The failure the rehearsal exists to catch can come from any test, so a path filter misses exactly the case it should catch. Running it as a parallel job keeps pull requests as fast as they are now.
 
+Decision: every-pr — by operator (Rémy Loubradou), 2026-12-09
+Why: The failure the rehearsal exists to catch can come from any test, so a path filter misses exactly the case it should catch. Running it as a parallel job keeps pull requests as fast as they are now. Advocate: The strongest case for none: CI minutes are spent on every change for a failure that appears once per release, and the maintainer can run the rehearsal by hand before cutting. Principles: S1, S2. Reversibility: cheap. Revised: none.
+
 ### q-push — How does the release commit reach `main`?
 
 - direct — The cut pushes the release commit and the tag straight to `main` in one atomic push, with the maintainer bypassing the ruleset as for doc commits. — abandons: A CI run on the release commit before it is on `main`: only the cut's local checks and the release workflow's checks guard it.
 - release-pr — The cut pushes a release branch and opens a pull request. The maintainer merges it, then tags and pushes the tag. — abandons: The one command: a release becomes two steps with a waiting state, and the tag goes on a merge commit that the cut did not check.
 
 Recommendation: direct — The cut already runs every check the release workflow runs, on exactly the commit it tags, and the workflow runs them again before publishing. A release pull request adds a wait, and it moves the tag onto a commit the cut never saw.
+
+Decision: direct — by operator (Rémy Loubradou), 2026-12-09
+Why: The maintainer wants the tests run inside the release:cut flow before the tag: the cut runs every check (pnpm check:full, the security audit, the docs site's build, the package's build and scripts/package/verify.sh) on the release commit, and only then commits, tags and pushes the commit and the tag to main in one atomic push. A failing check stops the cut with nothing committed, tagged or pushed. Advocate: The strongest case for release-pr: the release commit goes through the same CI and review as every other change before it is on main, so a mistake in the cut's own local run cannot reach main. Principles: S1, S4. Reversibility: cheap. Revised: none.
 
 ### q-010 — How is the already-published 0.1.0 recorded?
 
@@ -448,9 +467,8 @@ Recommendation: direct — The cut already runs every check the release workflow
 
 Recommendation: hand-fix — 0.1.0 needs recording once. A permanent mode for a one-time event is code with no second user. The rehearsal on every pull request exercises the freezing before 0.2.0's real cut.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: hand-fix — by operator (Rémy Loubradou), 2026-12-09
+Why: Done: holdline#35 (merged 2026-12-09) froze the seven 0.1.0 shapes under src/contracts/frozen/ and locked them in history.lock.json, with releasedUnlocked holding every released stamp locked. This change starts from there and opens 0.2.0. Advocate: The strongest case for cut-record: it would exercise the cut's freezing path on a real, published version before 0.2.0, instead of leaving the first real freeze to the 0.2.0 release day. Principles: S1, S5. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -486,3 +504,12 @@ Page: docs/release.md
 Reader: The maintainer cutting a release, and a contributor changing a format during a cycle.
 
 Example: Release process: on an up-to-date `main` with `docs/releases/0.2.0.md` written, run `pnpm release:cut`. It locks the cycle's stamps, completes the notes, regenerates, runs every check, commits `release: 0.2.0`, signs and pushes `v0.2.0`, then opens 0.3.0. To change a format during the cycle, give it the opened version's stamp: `src/contracts/frozen/<format>/v0.2.0.ts` exports the new shape and the upgrade from the old stamp. `pnpm release:open 0.3.0` re-opens the cycle under another version.
+
+## 12. Decision log
+
+- 2026-12-09 q-stamp decided opened-stamp — operator (Rémy Loubradou)
+- 2026-12-09 q-next-version decided minor-guarded — operator (Rémy Loubradou)
+- 2026-12-09 q-notes decided skeleton-plus-formats — operator (Rémy Loubradou)
+- 2026-12-09 q-rehearsal decided every-pr — operator (Rémy Loubradou)
+- 2026-12-09 q-push decided direct — operator (Rémy Loubradou)
+- 2026-12-09 q-010 decided hand-fix — operator (Rémy Loubradou)

@@ -528,7 +528,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-stamp",
       "question": "How does a changed shape get its stamp?",
@@ -545,7 +546,28 @@
         }
       ],
       "recommendation": "opened-stamp",
-      "rationale": "holdline pins a released shape by its module's text, so whichever option is chosen, the module must end up at its stamp's path. With `opened-stamp` it sits there from the start: the contributor reads the stamp their files will carry, and the history check already knows how to compare it. The source rewrite happens only on a re-open, which is rare and reviewed in a pull request, not on every release commit."
+      "rationale": "holdline pins a released shape by its module's text, so whichever option is chosen, the module must end up at its stamp's path. With `opened-stamp` it sits there from the start: the contributor reads the stamp their files will carry, and the history check already knows how to compare it. The source rewrite happens only on a re-open, which is rare and reviewed in a pull request, not on every release commit.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "opened-stamp",
+        "abandoned": [
+          "next-shape"
+        ],
+        "why": "holdline pins a released shape by its module's text, so whichever option is chosen, the module must end up at its stamp's path. With `opened-stamp` it sits there from the start: the contributor reads the stamp their files will carry, and the history check already knows how to compare it. The source rewrite happens only on a re-open, which is rare and reviewed in a pull request, not on every release commit.",
+        "advocate": "The strongest case for next-shape: the contributor never thinks about stamps while editing, and the cut alone assigns the stamp, so a re-open never has to move modules or rewrite stamp literals.",
+        "principles": [
+          "S1",
+          "S5"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-09T16:14:03.908Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-next-version",
@@ -568,7 +590,29 @@
         }
       ],
       "recommendation": "minor-guarded",
-      "rationale": "A new stamp makes every older holdline refuse the files it writes. Users who share a baseline across machines should not get that from a patch. Opening a minor matches what most cycles ship, and the guard costs one small rule in the history check."
+      "rationale": "A new stamp makes every older holdline refuse the files it writes. Users who share a baseline across machines should not get that from a patch. Opening a minor matches what most cycles ship, and the guard costs one small rule in the history check.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "minor-guarded",
+        "abandoned": [
+          "minor",
+          "patch"
+        ],
+        "why": "A new stamp makes every older holdline refuse the files it writes. Users who share a baseline across machines should not get that from a patch. Opening a minor matches what most cycles ship, and the guard costs one small rule in the history check.",
+        "advocate": "The strongest case for patch: a patch is the lightest default, and a maintainer who ships a format fix urgently should not have to wait for a minor or fight a guard.",
+        "principles": [
+          "S1",
+          "S3"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-09T16:14:03.908Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-notes",
@@ -591,7 +635,30 @@
         }
       ],
       "recommendation": "skeleton-plus-formats",
-      "rationale": "The 0.1.0 notes were written for a user, and the subjects in this repository are not. The one fact that must never be missing, which formats changed stamp, is mechanical, so the cut writes it."
+      "rationale": "The 0.1.0 notes were written for a user, and the subjects in this repository are not. The one fact that must never be missing, which formats changed stamp, is mechanical, so the cut writes it.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "skeleton-plus-formats",
+        "abandoned": [
+          "from-commits",
+          "skeleton-only"
+        ],
+        "why": "The 0.1.0 notes were written for a user, and the subjects in this repository are not. The one fact that must never be missing, which formats changed stamp, is mechanical, so the cut writes it.",
+        "advocate": "The strongest case for from-commits: the maintainer writes nothing on release day, and the notes can never be forgotten because the commit history always exists.",
+        "principles": [
+          "S1",
+          "S10",
+          "S5"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-09T16:14:03.908Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-rehearsal",
@@ -614,7 +681,29 @@
         }
       ],
       "recommendation": "every-pr",
-      "rationale": "The failure the rehearsal exists to catch can come from any test, so a path filter misses exactly the case it should catch. Running it as a parallel job keeps pull requests as fast as they are now."
+      "rationale": "The failure the rehearsal exists to catch can come from any test, so a path filter misses exactly the case it should catch. Running it as a parallel job keeps pull requests as fast as they are now.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "every-pr",
+        "abandoned": [
+          "paths",
+          "none"
+        ],
+        "why": "The failure the rehearsal exists to catch can come from any test, so a path filter misses exactly the case it should catch. Running it as a parallel job keeps pull requests as fast as they are now.",
+        "advocate": "The strongest case for none: CI minutes are spent on every change for a failure that appears once per release, and the maintainer can run the rehearsal by hand before cutting.",
+        "principles": [
+          "S1",
+          "S2"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-09T16:14:03.908Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-push",
@@ -632,7 +721,28 @@
         }
       ],
       "recommendation": "direct",
-      "rationale": "The cut already runs every check the release workflow runs, on exactly the commit it tags, and the workflow runs them again before publishing. A release pull request adds a wait, and it moves the tag onto a commit the cut never saw."
+      "rationale": "The cut already runs every check the release workflow runs, on exactly the commit it tags, and the workflow runs them again before publishing. A release pull request adds a wait, and it moves the tag onto a commit the cut never saw.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "direct",
+        "abandoned": [
+          "release-pr"
+        ],
+        "why": "The maintainer wants the tests run inside the release:cut flow before the tag: the cut runs every check (pnpm check:full, the security audit, the docs site's build, the package's build and scripts/package/verify.sh) on the release commit, and only then commits, tags and pushes the commit and the tag to main in one atomic push. A failing check stops the cut with nothing committed, tagged or pushed.",
+        "advocate": "The strongest case for release-pr: the release commit goes through the same CI and review as every other change before it is on main, so a mistake in the cut's own local run cannot reach main.",
+        "principles": [
+          "S1",
+          "S4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-09T16:14:03.908Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-010",
@@ -650,10 +760,30 @@
         }
       ],
       "recommendation": "hand-fix",
-      "rationale": "0.1.0 needs recording once. A permanent mode for a one-time event is code with no second user. The rehearsal on every pull request exercises the freezing before 0.2.0's real cut."
+      "rationale": "0.1.0 needs recording once. A permanent mode for a one-time event is code with no second user. The rehearsal on every pull request exercises the freezing before 0.2.0's real cut.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "hand-fix",
+        "abandoned": [
+          "cut-record"
+        ],
+        "why": "Done: holdline#35 (merged 2026-12-09) froze the seven 0.1.0 shapes under src/contracts/frozen/ and locked them in history.lock.json, with releasedUnlocked holding every released stamp locked. This change starts from there and opens 0.2.0.",
+        "advocate": "The strongest case for cut-record: it would exercise the cut's freezing path on a real, published version before 0.2.0, instead of leaving the first real freeze to the 0.2.0 release day.",
+        "principles": [
+          "S1",
+          "S5"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-09T16:14:03.908Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "The brief's settled points: an opened version in `package.json`; `pnpm release:cut` freezes, writes the notes, regenerates, checks, commits, signs the tag, pushes, and opens the next version; `pnpm release:open <X.Y.Z>` stays; a failed check commits, tags and pushes nothing; the tag is signed by the maintainer on their machine; no release ledger, no per-release schema site, no staged publishing.",
