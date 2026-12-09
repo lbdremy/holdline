@@ -5,7 +5,7 @@ import { holdline } from "../../contracts/holdline.js";
 import { readReport } from "./report.logic.js";
 import type { ReportSource } from "./report.logic.js";
 
-const REPORTER = "knip --no-exit-code --reporter holdline/knip-reporter";
+const REPORTER = "knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter";
 
 const BODY = {
   reported: ["exports", "files"],
@@ -31,7 +31,7 @@ const KNIP_JSON = JSON.stringify({
 });
 
 const NEWER = JSON.stringify({
-  $schema: "https://unpkg.com/holdline@0.5.0/json/knip-report.schema.json",
+  $schema: "https://unpkg.com/@lbdremy/holdline@0.5.0/json/knip-report.schema.json",
   ...BODY,
 });
 

@@ -8,7 +8,7 @@ import { fixtures } from "./testing/fixtureFormats.js";
 
 /** The anchored stamp URL grammar of spec §8, the format's name captured. */
 const STAMP_GRAMMAR =
-  /^https:\/\/unpkg\.com\/holdline@\d+\.\d+\.\d+\/json\/(?<format>[^/]+)\.schema\.json$/u;
+  /^https:\/\/unpkg\.com\/@lbdremy\/holdline@\d+\.\d+\.\d+\/json\/(?<format>[^/]+)\.schema\.json$/u;
 
 /** The format a stamp URL names under the grammar, or null when it does not follow it. */
 function stampedFormat(url: string): string | null {
@@ -22,7 +22,7 @@ function written(
   return formats.flatMap((format) => (format.kind === "written" ? [format] : []));
 }
 
-describe("the holdline/schemas door", () => {
+describe("the @lbdremy/holdline/schemas door", () => {
   test("exposes holdline's formats: the registry of holdline.ts, and nothing else", () => {
     expect(door.formats).toStrictEqual(holdline.formats);
     expect(door.parseDocument).toBe(holdline.parseDocument);

@@ -12,22 +12,22 @@ TypeScript's (`holdline tsconfig`), holdline's Knip reporter and Knip's commands
 | `check-answer`      | written | 0.1.0                      | What `holdline oxlint` answers under `--json`, a refusal included          |
 | `tsconfig-baseline` | written | 0.1.0                      | `tsconfig-baseline.json`, the compiler options a project keeps looser than the strictest: a baseline, with its `$comment` |
 | `tsconfig-answer`   | written | 0.1.0                      | What `holdline tsconfig` answers under `--json`, a refusal included        |
-| `knip-report`       | written | 0.1.0                      | What holdline's Knip reporter prints (`knip --no-exit-code --reporter holdline/knip-reporter`), read by `holdline knip`: each finding by file, issue type and name, the reported types, the configuration hints, whether the run gave them and whether a configuration file failed to load |
+| `knip-report`       | written | 0.1.0                      | What holdline's Knip reporter prints (`knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter`), read by `holdline knip`: each finding by file, issue type and name, the reported types, the configuration hints, whether the run gave them and whether a configuration file failed to load |
 | `knip-baseline`     | written | 0.1.0                      | `knip-baseline.json`, the dead code Knip finds that a project accepts, by file, issue type and name: a baseline, with its `$comment` |
 | `knip-answer`       | written | 0.1.0                      | What `holdline knip` answers under `--json`, a refusal included            |
 | `oxlint-report`     | read    | Oxlint 1.93.0 to 1.96.0    | Oxlint's JSON report (`oxlint -f json`), piped into `holdline oxlint`       |
 | `tsconfig-resolved` | read    | tsc 7.0.2                  | What `tsc --showConfig -p <config>` prints, piped into `holdline tsconfig`  |
 
-Each format's JSON Schema is reachable by import path as `holdline/json/<format>.schema.json`.
+Each format's JSON Schema is reachable by import path as `@lbdremy/holdline/json/<format>.schema.json`.
 
 ## Reading a file
 
-`holdline/schemas` is the library door of the `holdline` package. It reads holdline's files with the parse functions
+`@lbdremy/holdline/schemas` is the library door of the `holdline` package. It reads holdline's files with the parse functions
 and verdicts the command line uses, and loads `effect` and nothing of the command line.
 
 ```ts
 import { readFile } from "node:fs/promises";
-import { parseDocument } from "holdline/schemas";
+import { parseDocument } from "@lbdremy/holdline/schemas";
 
 const read = parseDocument(await readFile("oxlint-baseline.json", "utf8"));
 if (!read.ok && read.failure.kind === "newer-release") console.error(read.failure.message);
@@ -54,11 +54,11 @@ Every file holdline writes, a baseline or a command's answer, starts with a `$sc
 
 ```json
 {
-  "$schema": "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json"
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json"
 }
 ```
 
-It is the stamp URL, `https://unpkg.com/holdline@<X.Y.Z>/json/<format>.schema.json`:
+It is the stamp URL, `https://unpkg.com/@lbdremy/holdline@<X.Y.Z>/json/<format>.schema.json`:
 
 - `<format>` is the format's name.
 - `<X.Y.Z>`, the stamp, is the holdline release at which the format's shape took that form. It is not the release that

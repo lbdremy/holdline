@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/holdline@0.1.0/json/tsconfig-baseline.schema.json",
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/tsconfig-baseline.schema.json",
   "$comment": "Written by holdline: the compiler options this repository keeps looser than the strictest, each with its reason. Turn an option on and run `holdline tsconfig prune` to remove its entry; only the maintainer adds one, by hand, with its reason.",
   "configs": ["tsconfig.json", "tsconfig.test.json"],
   "entries": [

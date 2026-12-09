@@ -109,7 +109,9 @@ describe("the recorded input of Knip 6.53.0, on the fixture", () => {
 
   test("is one stamped document, with no line, column or position and no final newline", () => {
     const text = textOf({ ...recordedInput(), write });
-    expect(text).toMatch(/^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/holdline@0\.1\.0\//u);
+    expect(text).toMatch(
+      /^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/@lbdremy\/holdline@0\.1\.0\//u,
+    );
     expect(text).not.toMatch(/"(?:line|col|pos)"/u);
     expect(text.endsWith("}")).toBe(true);
   });

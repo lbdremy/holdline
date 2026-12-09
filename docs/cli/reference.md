@@ -155,11 +155,11 @@ Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--
 ### Examples
 
 ```
-knip --no-exit-code --reporter holdline/knip-reporter | holdline knip check --base origin/main
+knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip check --base origin/main
 ```
 
 ```
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report - --base origin/main
+knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report - --base origin/main
 ```
 
 ## `holdline knip prune`
@@ -176,11 +176,11 @@ Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--
 ### Examples
 
 ```
-knip --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --base HEAD
+knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip prune --base HEAD
 ```
 
 ```
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report - --base HEAD
+knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report - --base HEAD
 ```
 
 ## `holdline knip init`
@@ -196,9 +196,9 @@ Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--
 ### Examples
 
 ```
-knip --no-exit-code --reporter holdline/knip-reporter | holdline knip init
+knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip init
 ```
 
 ```
-knip --production --strict --no-exit-code --reporter holdline/knip-reporter | holdline knip init --report reports/knip-default.json --report -
+knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip init --report reports/knip-default.json --report -
 ```

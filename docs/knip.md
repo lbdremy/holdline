@@ -10,14 +10,14 @@ Run every command from the folder you run Knip in, usually the root of the proje
 
 ## Run Knip in both modes
 
-holdline reads a report that its own Knip reporter, `holdline/knip-reporter`, prints. Knip loads it by name from your
+holdline reads a report that its own Knip reporter, `@lbdremy/holdline/knip-reporter`, prints. Knip loads it by name from your
 `node_modules`, so install holdline first. Knip runs twice: the default run, and the production run. A finding only the
 production run gives (an export only a test uses) counts too.
 
 ```sh
 mkdir -p reports && rm -f reports/knip-default.json &&
-  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
-  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter |
   holdline knip check --report reports/knip-default.json --report -
 ```
 
@@ -40,8 +40,8 @@ Pass the same reports to `init`, `check` and `prune`.
 
 ```sh
 mkdir -p reports && rm -f reports/knip-default.json &&
-  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
-  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter |
   holdline knip init --report reports/knip-default.json --report -
 git add knip-baseline.json
 ```
@@ -59,8 +59,8 @@ Commit the file: `prune` starts from the committed one.
 
 ```sh
 mkdir -p reports && rm -f reports/knip-default.json &&
-  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
-  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter |
   holdline knip check --report reports/knip-default.json --report - --base origin/main
 ```
 
@@ -112,8 +112,8 @@ What to do:
 
 ```sh
 mkdir -p reports && rm -f reports/knip-default.json &&
-  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
-  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter |
   holdline knip prune --report reports/knip-default.json --report - --base HEAD
 ```
 
@@ -131,8 +131,8 @@ from the baseline committed at `HEAD`, and another commit's baseline is read the
 
 ```sh
 mkdir -p reports && rm -f reports/knip-default.json &&
-  knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json &&
-  knip --production --strict --no-exit-code --reporter holdline/knip-reporter |
+  knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter |
   holdline knip prune --report reports/knip-default.json --report - --base origin/main
 ```
 
@@ -214,7 +214,7 @@ code:
 
 ```json
 {
-  "$schema": "https://unpkg.com/holdline@0.1.0/json/knip-answer.schema.json",
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-answer.schema.json",
   "tool": "knip",
   "command": "check",
   "ok": false,
@@ -257,10 +257,10 @@ step phax lets rewrite the baseline, and `check` runs in the gate:
           "id": "prune-dead-code",
           "command": [
             "rm -f reports/knip-default.json",
-            "pnpm exec knip --no-exit-code --reporter holdline/knip-reporter --output-file reports/knip-default.json",
+            "pnpm exec knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json",
             {
               "pipe": [
-                "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
+                "pnpm exec knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter",
                 "pnpm exec holdline knip prune --report reports/knip-default.json --report - --base HEAD"
               ],
               "exit": "first-failure"
@@ -275,7 +275,7 @@ step phax lets rewrite the baseline, and `check` runs in the gate:
         {
           "command": {
             "pipe": [
-              "pnpm exec knip --production --strict --no-exit-code --reporter holdline/knip-reporter",
+              "pnpm exec knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter",
               "pnpm exec holdline knip check --report reports/knip-default.json --report - --base origin/main"
             ],
             "exit": "first-failure"

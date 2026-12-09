@@ -126,14 +126,14 @@ describe("parseDocument", () => {
   });
 
   test("fails unknown-format on the stamp of no holdline format, naming its URL", () => {
-    const url = "https://unpkg.com/holdline@0.1.0/json/eslint-baseline.schema.json";
+    const url = "https://unpkg.com/@lbdremy/holdline@0.1.0/json/eslint-baseline.schema.json";
     const failure = failureOf(fixtures.parseDocument(text({ $schema: url })));
     expect(failure).toMatchObject({ kind: "unknown-format", found: url });
     expect(failure.message).toContain(url);
   });
 
   test("fails unknown-format on a stamp with a leading zero, never reading it as the current one", () => {
-    const url = "https://unpkg.com/holdline@0.03.0/json/fixture-renamed.schema.json";
+    const url = "https://unpkg.com/@lbdremy/holdline@0.03.0/json/fixture-renamed.schema.json";
     const failure = failureOf(fixtures.parseDocument(text({ $schema: url, ...renamedValue })));
     expect(failure).toMatchObject({ kind: "unknown-format", found: url });
   });

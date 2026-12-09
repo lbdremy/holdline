@@ -1,5 +1,5 @@
-// holdline/knip-reporter as Knip meets it: the package built and installed as the fixture's
-// `node_modules/holdline`, and the installed Knip loading the reporter by its name. Then the same
+// @lbdremy/holdline/knip-reporter as Knip meets it: the package built and installed as the fixture's
+// `node_modules/@lbdremy/holdline`, and the installed Knip loading the reporter by its name. Then the same
 // built reporter, imported in a fresh Node process and called with an input whose field moved.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
@@ -49,7 +49,7 @@ function movedInputCaller(): string {
   const recorded = recordedInput();
   return `
 import { writeFileSync } from "node:fs";
-const { default: knipReporter } = await import("holdline/knip-reporter");
+const { default: knipReporter } = await import("@lbdremy/holdline/knip-reporter");
 const input = ${JSON.stringify(recorded)};
 delete input.issues.exports;
 const calls = [];
@@ -58,7 +58,7 @@ writeFileSync("calls.json", JSON.stringify(calls));
 `;
 }
 
-describe("the installed Knip, loading holdline/knip-reporter from a built install", () => {
+describe("the installed Knip, loading @lbdremy/holdline/knip-reporter from a built install", () => {
   // Real, since Node and Knip resolve a module to its real path and the temporary folder may be a
   // link.
   const built = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-knip-built-")));
@@ -68,7 +68,8 @@ describe("the installed Knip, loading holdline/knip-reporter from a built instal
     buildPackage(built);
     writeFiles(fixture, KNIP_FIXTURE);
     mkdirSync(path.join(fixture, "node_modules"));
-    symlinkSync(built, path.join(fixture, "node_modules/holdline"), "dir");
+    mkdirSync(path.join(fixture, "node_modules/@lbdremy"), { recursive: true });
+    symlinkSync(built, path.join(fixture, "node_modules/@lbdremy/holdline"), "dir");
   });
 
   afterAll(() => {
@@ -79,14 +80,14 @@ describe("the installed Knip, loading holdline/knip-reporter from a built instal
   test("prints one stamped knip-report naming each finding by file, type and name", () => {
     const { status, stdout, stderr } = ran(
       KNIP,
-      ["--no-exit-code", "--reporter", "holdline/knip-reporter"],
+      ["--no-exit-code", "--reporter", "@lbdremy/holdline/knip-reporter"],
       fixture,
     );
     expect({ status, stderr }).toStrictEqual({ status: 0, stderr: "" });
     expect(stdout.endsWith("}\n")).toBe(true);
     const parsed: unknown = JSON.parse(stdout);
     expect(parsed).toMatchObject({
-      $schema: "https://unpkg.com/holdline@0.1.0/json/knip-report.schema.json",
+      $schema: "https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-report.schema.json",
     });
     expect(reportOf(stdout)).toMatchObject({
       findings: FINDINGS,
@@ -101,7 +102,7 @@ describe("the installed Knip, loading holdline/knip-reporter from a built instal
   test("with --no-config-hints, prints the same findings, no hint, and that the run gave none", () => {
     const { status, stdout } = ran(
       KNIP,
-      ["--no-exit-code", "--no-config-hints", "--reporter", "holdline/knip-reporter"],
+      ["--no-exit-code", "--no-config-hints", "--reporter", "@lbdremy/holdline/knip-reporter"],
       fixture,
     );
     expect(status).toBe(0);
@@ -117,7 +118,7 @@ describe("the installed Knip, loading holdline/knip-reporter from a built instal
     const file = "reports/knip-default.json";
     const { status, stdout } = ran(
       KNIP,
-      ["--no-exit-code", "--reporter", "holdline/knip-reporter", "--output-file", file],
+      ["--no-exit-code", "--reporter", "@lbdremy/holdline/knip-reporter", "--output-file", file],
       fixture,
     );
     expect({ status, stdout }).toStrictEqual({ status: 0, stdout: "" });

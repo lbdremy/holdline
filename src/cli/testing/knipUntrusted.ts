@@ -6,7 +6,7 @@ import { reportText } from "./knipReports.js";
 import { diagnostic, reportOf as oxlintReportOf } from "./oxlintReports.js";
 
 /** The invocation of holdline's reporter every refusal of a report names. */
-export const REPORTER = "knip --no-exit-code --reporter holdline/knip-reporter";
+export const REPORTER = "knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter";
 
 /** One call a command must refuse: what it adds to the command, its stdin, whether stdin is a
  *  terminal, the files it writes first, and the start of the refusal's message. */

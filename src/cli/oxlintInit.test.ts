@@ -104,7 +104,7 @@ describe("holdline oxlint init on a project without a baseline", () => {
     expect(init(PROJECT_REPORT).code).toBe(0);
     expect(jsonOf(repository.read(BASELINE))).toHaveProperty(
       "$schema",
-      "https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json",
+      "https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json",
     );
   });
 

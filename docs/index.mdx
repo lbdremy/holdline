@@ -37,7 +37,7 @@ import { CodeBlock, HomeFeature } from "@rspress/core/theme";
       <CodeBlock lang="sh" codeButtonGroupProps={{ showWrapCodeButton: false }}>
 
 ```sh
-npm install --save-dev holdline
+npm install --save-dev @lbdremy/holdline
 ```
 
       </CodeBlock>
@@ -76,7 +76,7 @@ Set up holdline in this repository.
 
 holdline holds the findings a project accepts (Oxlint's diagnostics, Knip's dead code, the TypeScript compiler options left off) in a committed baseline file, each with its reason, and fails when the code goes past it or when the file grows against the git base. It reads each tool's JSON report on stdin; it never runs the tool. Docs: https://holdline.lesecretairedefernand.co/llms.txt
 
-1. Install holdline as a dev dependency, with the project's package manager.
+1. Install @lbdremy/holdline as a dev dependency, with the project's package manager.
 2. For each tool the project already uses (Oxlint, Knip, TypeScript), follow its page: write the baseline once with `holdline <tool> init`, piping the tool's JSON report into it, and commit the baseline file.
 3. Add package scripts: a check that pipes the report into `holdline <tool> check --base origin/main`, and a prune that pipes it into `holdline <tool> prune --base HEAD`.
 4. Run the check in CI with the full git history (actions/checkout with fetch-depth: 0), so that origin/main resolves.

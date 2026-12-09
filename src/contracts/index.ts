@@ -1,4 +1,4 @@
-// The holdline/schemas door: what a tool outside holdline needs to read holdline's files and the
+// The @lbdremy/holdline/schemas door: what a tool outside holdline needs to read holdline's files and the
 // reports holdline reads. It loads `effect` and nothing of the command line.
 import { holdline } from "./holdline.js";
 

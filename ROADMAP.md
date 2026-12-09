@@ -51,8 +51,8 @@ maintainer, 2026-12-03). The rules of the queue:
       contracts and usage spec.
 - [x] **`formats-and-stamps`** — `docs/briefs/formats-and-stamps.md` (2026-12-02), spec. Every file
       holdline writes names its format and release in `$schema`; older shapes read forever; the formats and their
-      parse functions exposed as `holdline/schemas`. Needs `command-contracts` for the answers' format.
-      Landed 2026-12-03 (#10): the stamped-formats mechanism behind `holdline/schemas`, proved on fixture
+      parse functions exposed as `@lbdremy/holdline/schemas`. Needs `command-contracts` for the answers' format.
+      Landed 2026-12-03 (#10): the stamped-formats mechanism behind `@lbdremy/holdline/schemas`, proved on fixture
       formats; the JSON Schemas and the history lock, protected by #12.
 
 ### Then — the adapters, one at a time
@@ -82,7 +82,7 @@ maintainer, 2026-12-03). The rules of the queue:
       and layout (`jsonc-parser`), and the pipe guard compares only the options holdline judges.
 - [x] **`knip-baseline`** — `docs/briefs/knip-baseline.md` (2026-12-02), spec. phax's dead-code baseline
       ported, one report on stdin or several with `--report`. Open: Knip's own JSON reporter or one of ours.
-      Landed 2026-12-07: `holdline knip init`, `check` and `prune`, holdline's own reporter `holdline/knip-reporter`
+      Landed 2026-12-07: `holdline knip init`, `check` and `prune`, holdline's own reporter `@lbdremy/holdline/knip-reporter`
       (the `./knip-reporter` export), the formats `knip-report`, `knip-baseline` and `knip-answer` with their JSON
       Schemas, and `docs/knip.md`; the commands read both Knip modes, each finding by file, type and name.
 - [x] **holdline holds itself** — `docs/briefs/holds-itself.md` (2026-12-08), spec. holdline's own lint and
@@ -145,6 +145,6 @@ maintainer, 2026-12-03). The rules of the queue:
       calls for, which phax may then take from holdline. To settle: what "strictest" is for each tool and how it
       follows the tool's releases; whether `init` merges into an existing configuration; whether `check` also fails
       when a configuration is looser than the base branch's.
-- [ ] **The schemas in a package of their own** — when a reader wants `holdline/schemas` without `oxc-parser`.
+- [ ] **The schemas in a package of their own** — when a reader wants `@lbdremy/holdline/schemas` without `oxc-parser`.
 - [ ] **Other adapters** — ESLint, Clippy, each when someone needs it; for a tool outside npm, its distribution
       decided then.

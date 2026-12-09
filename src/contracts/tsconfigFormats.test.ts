@@ -15,7 +15,7 @@ const recordings: readonly string[] = readdirSync(RECORDED).flatMap((release) =>
 
 const recorded = (file: string): string => readFileSync(path.join(RECORDED, file), "utf8");
 
-const SCHEMA = "https://unpkg.com/holdline@0.1.0/json/tsconfig-baseline.schema.json";
+const SCHEMA = "https://unpkg.com/@lbdremy/holdline@0.1.0/json/tsconfig-baseline.schema.json";
 
 const Text = fc.string({ maxLength: 12 });
 

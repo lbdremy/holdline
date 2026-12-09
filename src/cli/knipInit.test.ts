@@ -12,7 +12,7 @@ import { runHoldline } from "./testing/runHoldline.js";
 
 const BASELINE = "knip-baseline.json";
 
-const REPORTER = "knip --no-exit-code --reporter holdline/knip-reporter";
+const REPORTER = "knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter";
 
 /** The default run's report and the production run's, as the acceptance criteria give them. */
 const DEFAULT = reportText(["src/b.ts exports unusedB", "package.json devDependencies vitest"]);
@@ -65,7 +65,7 @@ describe("holdline knip init on a project without a baseline", () => {
     const text = repository.read(BASELINE);
     expect(text).toBe(THREE);
     expect(text).toMatch(
-      /^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/holdline@0\.1\.0\/json\/knip-baseline\.schema\.json",\n {2}"\$comment": "Written by holdline: the dead code Knip finds/u,
+      /^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/@lbdremy\/holdline@0\.1\.0\/json\/knip-baseline\.schema\.json",\n {2}"\$comment": "Written by holdline: the dead code Knip finds/u,
     );
     expect(holdline.parseDocument(text)).toMatchObject({
       ok: true,
@@ -213,7 +213,7 @@ describe("holdline knip init --json", () => {
     const ran = init(["--json", "--report", "default.json", "--report", "production.json"]);
     expect(ran.code).toBe(0);
     expect(ran.stdout).toMatch(
-      /^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/holdline@0\.1\.0\/json\/knip-answer\.schema\.json",\n/u,
+      /^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/@lbdremy\/holdline@0\.1\.0\/json\/knip-answer\.schema\.json",\n/u,
     );
     expect(holdline.parseDocument(ran.stdout)).toMatchObject({
       ok: true,

@@ -253,7 +253,7 @@
       }
     },
     {
-      // Knip loads a reporter through its default export: holdline/knip-reporter's entry has one.
+      // Knip loads a reporter through its default export: @lbdremy/holdline/knip-reporter's entry has one.
       "files": ["src/cli/knipReporter.composition.ts"],
       "rules": {
         "import/no-default-export": "off"

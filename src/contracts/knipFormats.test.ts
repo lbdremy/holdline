@@ -7,7 +7,7 @@ import { recordedInput } from "../cli/testing/knipFixture.js";
 import { holdline } from "./holdline.js";
 import { KnipReporterInputShape } from "./knipReporterInput.js";
 
-const SCHEMA = "https://unpkg.com/holdline@0.1.0/json/knip-report.schema.json";
+const SCHEMA = "https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-report.schema.json";
 
 const REPORT = {
   reported: ["exports", "files"],
@@ -34,7 +34,7 @@ describe("knip-report", () => {
   test("written by a newer holdline, is newer-release", () => {
     const text = JSON.stringify({
       ...REPORT,
-      $schema: "https://unpkg.com/holdline@0.5.0/json/knip-report.schema.json",
+      $schema: "https://unpkg.com/@lbdremy/holdline@0.5.0/json/knip-report.schema.json",
     });
     expect(holdline.parseDocument(text)).toMatchObject({
       ok: false,
@@ -67,7 +67,7 @@ describe("knip-baseline", () => {
     const text = holdline.write("knip-baseline", BASELINE);
     const parsed: unknown = JSON.parse(text);
     expect(parsed).toStrictEqual({
-      $schema: "https://unpkg.com/holdline@0.1.0/json/knip-baseline.schema.json",
+      $schema: "https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-baseline.schema.json",
       $comment:
         "Written by holdline: the dead code Knip finds that this repository accepts, each with its reason. Remove the code and run `holdline knip prune` to remove an entry; only the maintainer adds one, by hand, with its reason.",
       ...BASELINE,

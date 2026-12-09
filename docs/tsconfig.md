@@ -332,7 +332,7 @@ exit code:
 
 ```json
 {
-  "$schema": "https://unpkg.com/holdline@0.1.0/json/tsconfig-answer.schema.json",
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/tsconfig-answer.schema.json",
   "tool": "tsconfig",
   "command": "check",
   "ok": false,

@@ -47,7 +47,9 @@ describe("oxlint-baseline", () => {
       ],
     };
     const text = holdline.write("oxlint-baseline", value);
-    expect(text).toMatch(/^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/holdline@0\.1\.0\/json\//u);
+    expect(text).toMatch(
+      /^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/@lbdremy\/holdline@0\.1\.0\/json\//u,
+    );
     expect(holdline.parseDocument(text)).toStrictEqual({
       ok: true,
       format: "oxlint-baseline",
