@@ -191,32 +191,122 @@ html.rp-dark .rp-button.rp-button--brand {
   width: 24px !important;
 }
 
-/* A block cursor after the wordmark, blinking in two steps; still for whoever asks for less motion. */
-.hl-hero__brand::after {
-  content: "";
-  display: inline-block;
-  width: 0.42em;
-  height: 0.62em;
-  margin-left: 0.18em;
-  vertical-align: 0;
-  background: hsl(var(--hl-primary-from));
-  animation: hl-blink 1.1s steps(1) infinite;
+/* The mark beside the wordmark, alive: violations fly in from the right and break on the door, which shakes a pixel
+   at each impact while the figure holds it. Its colours are tokens, so the figure can be repainted in one place.
+   Still for whoever asks for less motion. */
+.hl-mark {
+  --hl-mark-figure: hsl(var(--hl-foreground));
+  --hl-mark-door: hsl(var(--hl-primary));
+  --hl-mark-knob: hsl(var(--hl-background));
+  --hl-mark-violation: hsl(0 85% 58%);
+  --hl-mark-spark: hsl(45 95% 55%);
+  height: 1.1em;
+  width: auto;
+  flex: none;
+  overflow: visible;
 }
 
-html.rp-dark .hl-hero__brand::after {
-  background: hsl(var(--hl-primary-from));
+html.rp-dark .hl-mark {
+  --hl-mark-door: hsl(var(--hl-primary-from));
 }
 
-@keyframes hl-blink {
-  50% {
+.hl-mark__figure {
+  fill: var(--hl-mark-figure);
+}
+
+.hl-mark__panel {
+  fill: var(--hl-mark-door);
+}
+
+.hl-mark__knob {
+  fill: var(--hl-mark-knob);
+}
+
+.hl-mark__hit {
+  fill: var(--hl-mark-violation);
+  opacity: 0;
+  animation: hl-hit 3.6s steps(15, end) infinite both;
+}
+
+.hl-mark__hit:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+.hl-mark__hit:nth-child(3) {
+  animation-delay: 2.4s;
+}
+
+/* Each violation lands 1.08s into its cycle; one lands every 1.2s, so the door and the spark beat at that rhythm. */
+.hl-mark__door {
+  animation: hl-shake 1.2s steps(1, end) 1.08s infinite;
+}
+
+.hl-mark__spark {
+  fill: var(--hl-mark-spark);
+  opacity: 0;
+  animation: hl-spark 1.2s steps(1, end) 1.08s infinite;
+}
+
+@keyframes hl-hit {
+  0% {
+    transform: translateX(31px);
+    opacity: 0;
+  }
+
+  3% {
+    opacity: 1;
+  }
+
+  30% {
+    transform: translateX(16px);
+    opacity: 1;
+  }
+
+  31%,
+  100% {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+}
+
+@keyframes hl-shake {
+  0% {
+    transform: translateX(-1px);
+  }
+
+  8% {
+    transform: translateX(1px);
+  }
+
+  16%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes hl-spark {
+  0% {
+    opacity: 1;
+  }
+
+  12%,
+  100% {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hl-hero__brand::after,
+  .hl-mark__hit,
+  .hl-mark__spark,
+  .hl-mark__door,
   .hl-terminal__cursor {
     animation: none;
+  }
+}
+
+@keyframes hl-blink {
+  50% {
+    opacity: 0;
   }
 }
 
@@ -470,6 +560,9 @@ html.rp-dark .hl-step__number {
 }
 
 .hl-hero__name {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
   margin: 0;
   font-size: clamp(2.5rem, 5vw, 3.5rem);
   line-height: 1.1;
