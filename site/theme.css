@@ -187,8 +187,8 @@ html.rp-dark .rp-button.rp-button--brand {
 
 .rp-nav__title__logo-image {
   image-rendering: pixelated;
-  height: 20px !important;
-  width: 20px !important;
+  height: 24px !important;
+  width: 24px !important;
 }
 
 /* A block cursor after the wordmark, blinking in two steps; still for whoever asks for less motion. */
