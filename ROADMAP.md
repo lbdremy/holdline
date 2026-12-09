@@ -112,8 +112,10 @@ maintainer, 2026-12-03). The rules of the queue:
 
 - [x] **docs site** — (the maintainer, 2026-12-09), direct. Rspress renders `docs/` as it is, without the briefs,
       specs and plans: `pnpm site:dev`, `pnpm site:build` (`site/rspress.config.ts`, built in CI, its links checked).
-- [ ] **The docs site's hosting** — where the built site is served (phax serves `docs.phax.run` from Cloudflare) and
-      when it is deployed; with `npm-release`.
+- [ ] **The docs site's hosting** — at `holdline.lesecretairedefernand.co` (the maintainer, 2026-12-09), the
+      blog's domain, whose DNS is at Cloudflare: an assets-only Worker serving `site/doc_build`, as phax serves
+      `docs.phax.run`, deployed by the release; the custom domain attached once by hand. With `npm-release`, whose
+      `homepage` points there.
 
 - [ ] **`npm-release`** — `docs/briefs/npm-release.md` (2026-12-02), spec. `holdline` on npm, compiled
       ESM, `bin` and `holdline/schemas`, published from CI with provenance; the formats stamped at 0.1.0. Open: the
