@@ -24,7 +24,10 @@ fi
 
 # --- The tarball --------------------------------------------------------------------------------------------------
 cd "$root"
-npm pack --json --pack-destination "$work" > "$work/pack.json"
+# PACK_DIR keeps the tarball for the release to publish, the very file checked here.
+pack_dir="${PACK_DIR:-$work}"
+mkdir -p "$pack_dir"
+npm pack --json --pack-destination "$pack_dir" > "$work/pack.json"
 node - "$work/pack.json" <<'NODE'
 const [{ filename, files }] = JSON.parse(require("node:fs").readFileSync(process.argv[2], "utf8"));
 const allowed = (p) =>
@@ -44,7 +47,7 @@ for (const needed of ["package.json", "README.md", "LICENSE", "dist/cli/main.js"
 }
 console.log(`· ${filename}: ${files.length} files, all of them shipped code, schemas, manifest, README or licence`);
 NODE
-tarball="$work/$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))[0].filename)' "$work/pack.json")"
+tarball="$pack_dir/$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))[0].filename)' "$work/pack.json")"
 
 # --- An empty project installs it ---------------------------------------------------------------------------------
 app="$work/app"

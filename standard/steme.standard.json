@@ -62,8 +62,15 @@
         ]
       },
       "tooling": {
-        "what": "The repository's tooling, outside the code: the tools' configurations, the workflows, the guardrails' test, the docs site's configuration.",
-        "imports": ["npm:vitest", "npm:@rspress/core", "node:fs", "node:path"]
+        "what": "The repository's tooling, outside the code: the tools' configurations, the workflows, the guardrails' and the release's tests, the docs site's configuration.",
+        "imports": [
+          "npm:vitest",
+          "npm:@rspress/core",
+          "node:fs",
+          "node:path",
+          "node:os",
+          "node:child_process"
+        ]
       }
     },
     "concepts": {
