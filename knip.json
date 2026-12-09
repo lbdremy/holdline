@@ -10,12 +10,18 @@
   "entry": ["src/commands/contract/index.ts!", "src/commands/commander/index.ts!"],
   "project": [
     "*.ts",
+    "site/*.{ts,mdx}",
     "src/**/*.ts!",
     "!src/**/*.test.ts!",
     "!src/**/testing/**!",
     "!src/commands/contract/conformance/**!",
     "!src/commands/contract/conformanceReport.ts!"
   ],
+  // The docs site's configuration sits under site/, where Knip's Rspress plugin does not look by
+  // default; its pages are Markdown under docs/, so the plugin's entries (pages in .mdx, .tsx, a
+  // theme) have nothing to find. The plugin registers Knip's .mdx compiler, and a project whose
+  // patterns name their extensions must name it too: `site/*.{ts,mdx}` does, for the site's files.
+  "rspress": { "config": ["site/rspress.config.ts"], "entry": [] },
   // The usage CLI, pinned by mise, generates the command reference.
   "ignoreBinaries": ["usage"],
   // The boundaries' standard, which steme reads from node_modules; no code imports it.

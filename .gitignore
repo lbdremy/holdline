@@ -10,3 +10,6 @@ package-lock.json
 reports/
 .steme/
 .claude/settings.local.json
+
+# The docs site, built by pnpm site:build
+site/doc_build/

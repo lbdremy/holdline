@@ -34,7 +34,10 @@
     "holdline": "tsx src/cli/main.ts",
     "gen:json-schemas": "tsx src/contracts/testing/writeJsonSchemas.ts",
     "gen:usage-spec": "(echo '// Generated from the command definitions of holdline — do not edit by hand.'; echo '// Regenerate with: pnpm gen:usage-spec'; echo; tsx src/cli/main.ts --usage) > holdline.usage.kdl",
-    "gen:reference": "usage generate markdown -f holdline.usage.kdl --out-file docs/cli/reference.md"
+    "gen:reference": "usage generate markdown -f holdline.usage.kdl --out-file docs/cli/reference.md",
+    "site:dev": "rspress dev --config site/rspress.config.ts",
+    "site:build": "rspress build --config site/rspress.config.ts",
+    "site:preview": "rspress preview --config site/rspress.config.ts"
   },
   "dependencies": {
     "commander": "^15.1.0",
@@ -44,6 +47,7 @@
   },
   "devDependencies": {
     "@holdline/standard": "link:standard",
+    "@rspress/core": "^2.1.4",
     "@types/node": "^26.6.6",
     "fast-check": "^4.10.2",
     "knip": "^6.53.0",
