@@ -18,6 +18,7 @@
   --hl-primary: 228 95% 50%;
   --hl-primary-from: 225 90% 58%;
   --hl-primary-to: 234 95% 42%;
+  --hl-raised: 0 0% 100%;
 
   --rp-c-brand: hsl(var(--hl-primary));
   --rp-c-brand-light: hsl(var(--hl-primary-from));
@@ -66,6 +67,7 @@ html:not(.rp-dark) {
 
 html.rp-dark {
   --hl-background: 226 49% 8%;
+  --hl-raised: 226 42% 14%;
   --hl-foreground: 220 100% 98%;
   --hl-card: 226 45% 11%;
   --hl-muted-foreground: 220 50% 70%;
@@ -123,46 +125,55 @@ html.rp-dark {
   letter-spacing: -0.02em;
 }
 
-/* Buttons, retro pixel: square, a 2px border, a hard offset shadow, pressed into it on click. */
+/* Buttons, retro pixel: square, a 2px border, a hard offset shadow, pressed into it on click. The blue colours the
+   text and the frame, never the fill: a button's ground is a surface of its own, lighter than the page in light mode
+   and raised from it in dark mode. Each button's frame, shadow and text share one colour, --hl-button. */
 .rp-button {
+  --hl-button: hsl(var(--hl-foreground));
   font-family: var(--hl-font-pixel);
   font-weight: 400;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   padding: 0 1.5rem;
-  border: 2px solid hsl(var(--hl-foreground));
+  color: var(--hl-button);
+  background: hsl(var(--hl-raised));
+  border: 2px solid var(--hl-button);
   border-radius: 0 !important;
-  box-shadow: 4px 4px 0 0 hsl(var(--hl-foreground));
+  box-shadow: 4px 4px 0 0 var(--hl-button);
   transition:
     transform 0.08s steps(2),
     box-shadow 0.08s steps(2);
 }
 
-/* The brand fill is the blog's primary gradient (its bg-primary-gradient), never the flat accent. */
-.rp-button--brand {
-  color: hsl(220 100% 98%);
-  background: linear-gradient(
-    to bottom right,
-    hsl(var(--hl-primary-from)),
-    hsl(var(--hl-primary-to))
-  );
+/* Rspress fills its own modifiers (a gradient, a grey); these take the ground and the colour back. */
+.rp-button.rp-button--brand,
+.rp-button.rp-button--alt {
+  color: var(--hl-button);
+  background: hsl(var(--hl-raised));
+  border-color: var(--hl-button);
 }
 
-.rp-button--alt {
-  color: hsl(var(--hl-foreground));
-  background: hsl(var(--hl-card));
-  border-color: hsl(var(--hl-foreground));
+.rp-button.rp-button--brand {
+  --hl-button: hsl(var(--hl-primary));
+}
+
+html.rp-dark .rp-button.rp-button--brand {
+  --hl-button: hsl(var(--hl-primary-from));
+}
+
+.rp-button.rp-button--alt {
+  --hl-button: hsl(var(--hl-foreground));
 }
 
 .rp-button:hover {
   opacity: 1;
   transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 0 hsl(var(--hl-foreground));
+  box-shadow: 5px 5px 0 0 var(--hl-button);
 }
 
 .rp-button:active {
   transform: translate(4px, 4px);
-  box-shadow: 0 0 0 0 hsl(var(--hl-foreground));
+  box-shadow: 0 0 0 0 var(--hl-button);
 }
 
 /* The home's cards: square, bordered, the same hard shadow at rest. */
