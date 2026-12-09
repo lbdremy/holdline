@@ -1,7 +1,7 @@
 // git's files in a fixture repository: tracked and untracked unignored, each once, relative to the
 // folder asked; the failure outside a repository; the baseline as a commit holds it; and whether
 // git answers at all.
-import { mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, renameSync, rmSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Effect } from "effect";
@@ -210,8 +210,10 @@ describe("renamesSince", () => {
     repository.write({ "a.ts": BODY, "b.ts": "other\n" });
     repository.commit();
     git(repository.dir, ["mv", "a.ts", "c.ts"]);
-    // A rewritten file makes the index's cached stat data stale, which a refresh would write back.
-    repository.write({ "b.ts": "other\n" });
+    // b.ts keeps its content but not the modification time the index caches: stale stat data, which
+    // `git diff` writes back to the index every time, whatever --no-optional-locks says.
+    const stale = new Date("2020-01-01T00:00:00Z");
+    utimesSync(path.join(repository.dir, "b.ts"), stale, stale);
     const index = path.join(repository.dir, ".git/index");
     const before = readFileSync(index);
     const refs = git(repository.dir, ["for-each-ref"]);

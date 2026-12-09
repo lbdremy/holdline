@@ -1,4 +1,4 @@
-// What `git diff --name-status -z -M --diff-filter=R` prints, read as renames. The parser is total:
+// What `git diff-index --name-status -z -M --diff-filter=R` prints, read as renames. The parser is total:
 // any text gives the renames it holds or the shape that is not one, and never throws.
 import type { Renames } from "../../core/baseline/index.js";
 
