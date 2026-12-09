@@ -1,0 +1,705 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-document/0.32.0.json",
+  "kind": "spec",
+  "title": "holdline on npm as @lbdremy/holdline, released from CI with its docs site",
+  "ground": [
+    {
+      "path": "docs/briefs/npm-release.md",
+      "note": "The brief: the name @lbdremy/holdline, what is settled (compiled ESM, the doors, four runtime dependencies, CI-only publishing with provenance, no binary, the site at holdline.lesecretairedefernand.co) and the open questions."
+    },
+    {
+      "path": "package.json",
+      "note": "Today: name holdline, version 0.0.0, private, no engines, homepage, repository or build script; bin and the three exports already point into dist/ and json/; four runtime dependencies."
+    },
+    {
+      "path": "src/contracts/stamp.ts",
+      "note": "Writes and reads the stamp URL https://unpkg.com/holdline@<stamp>/json/<format>.schema.json; a $schema that does not match is not a holdline stamp."
+    },
+    {
+      "path": "tsconfig.build.json",
+      "note": "Compiles src/ to dist/, excluding *.test.ts and testing/ folders."
+    },
+    {
+      "path": "src/contracts/testing/builtPackage.ts",
+      "note": "Builds the package into a temporary folder for tests that resolve its doors by name."
+    },
+    {
+      "path": "src/adapters/system/packageVersion.ts",
+      "note": "holdline --version reads the version from the package's own package.json."
+    },
+    {
+      "path": "src/cli/knip.command.ts",
+      "note": "Help examples and refusals name the reporter holdline/knip-reporter; so do src/core/knip/answer.logic.ts, the docs, docs/cli/reference.md, holdline.usage.kdl and a comment of .oxlintrc.json."
+    },
+    {
+      "path": "docs/index.mdx",
+      "note": "The home page: install line npm install --save-dev holdline, and the agent's prompt pointing at the site's llms.txt."
+    },
+    {
+      "path": "docs/get-started.md",
+      "note": "Step 1 installs holdline with npm install --save-dev holdline."
+    },
+    {
+      "path": "docs/formats.md",
+      "note": "Documents the stamp URL with the unscoped package name."
+    },
+    {
+      "path": "docs/briefs/formats-and-stamps.md",
+      "note": "Formats change in place until the first release, which stamps every format at 0.1.0; a file stamped by a newer release fails and asks to upgrade."
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "note": "CI on Node from mise.toml (26), actions pinned to SHAs, contents: read; no release workflow exists."
+    },
+    {
+      "path": "scripts/security/release-audit.sh",
+      "note": "Checks the npm pack file list, install lifecycle scripts, action pinning and, once release.yml exists, that it requests provenance."
+    },
+    {
+      "path": "ROADMAP.md",
+      "note": "npm-release and 'The docs site's hosting' are the first-release items; phax using holdline and the schemas in their own package come after."
+    },
+    {
+      "path": "site/rspress.config.ts",
+      "note": "The site already declares its origin as https://holdline.lesecretairedefernand.co."
+    }
+  ],
+  "context": "holdline has never been published. Its package.json says \"private\": true, version 0.0.0, and has no engines, homepage, repository or build script. The doors are already declared and point at what a build would produce: bin holdline at ./dist/cli/main.js, and the exports ./schemas, ./json/* and ./knip-reporter. files lists dist and json, and tsconfig.build.json compiles src/ to dist/ without the tests or the testing helpers. The four runtime dependencies are commander, effect, jsonc-parser and oxc-parser. effect needs Node ^20.19.0 || >=22.12.0 and oxc-parser needs >=22.12.0. holdline is developed on Node 26, which mise.toml pins and CI uses.\n\nThe package name is written into what users see and what holdline writes. Every file holdline writes carries the stamp $schema https://unpkg.com/holdline@<stamp>/json/<format>.schema.json, which src/contracts/stamp.ts both writes and reads. The Knip reporter is loaded as holdline/knip-reporter in refusals, help examples, the generated CLI reference and the docs. The docs site's home page, its agent's prompt and Get started install the package with npm install --save-dev holdline.\n\nThe npm name holdline was free on 2 December. On 4 December an unrelated project (an MCP wrapper, holdline 0.1.0-alpha.2) took it. The brief settles the new name: @lbdremy/holdline, scoped under the maintainer's account as @lbdremy/phax is. The command stays holdline. No format has been published, so formats-and-stamps lets every stamp and name change in place.\n\nThe docs site builds with pnpm site:build into site/doc_build and already declares its origin as https://holdline.lesecretairedefernand.co. It is not yet served from there. phax's release (docs/release.md and .github/workflows/release.yml at a5bbcf4) publishes from CI through npm's trusted publisher with provenance, and deploys docs.phax.run as an assets-only Cloudflare Worker. docs-deploy.yml redeploys a tag by hand. scripts/security/release-audit.sh already checks the packed file list, install scripts, action pinning and, once a release workflow exists, provenance.",
+  "problem": "Nobody outside the repository can install holdline. The name every document, URL and message uses now belongs to another package. A user who runs npm install --save-dev holdline, as the site tells them to, gets an unrelated MCP wrapper. Every stamp holdline writes would send an editor to that package's files on unpkg. The Knip reporter specifier holdline/knip-reporter would resolve into the wrong package or into nothing.\n\nEven with the right name, holdline has no way to ship. Nothing builds it, checks what the tarball holds or publishes it, and nothing deploys the docs site that the package's messages and prompt point to. A package others run in their CI is a supply-chain surface. If the first publish came from a laptop, with no provenance and an unchecked file list, nobody could verify who published what or where it came from, and that is the exposure the brief rules out.",
+  "productGoal": {
+    "statement": "A project that already runs Oxlint, Knip or tsc from node_modules can run pnpm add -D @lbdremy/holdline, or npx @lbdremy/holdline, and get a compiled command and library with four named runtime dependencies. They were published from CI by the trusted publisher with provenance, and the docs site at holdline.lesecretairedefernand.co is deployed from the same tag. Every name the package carries, in the stamps, the reporter specifier and the docs, resolves to this package and no other.",
+    "guidingRule": "Only a tagged commit that passed every check publishes anything: the package from CI with provenance, then the site from the same commit."
+  },
+  "terminology": [
+    {
+      "term": "the package",
+      "definition": "@lbdremy/holdline as npm serves it: the tarball the release publishes."
+    },
+    {
+      "term": "door",
+      "definition": "An entry point of the package that a dependent reaches by name: the bin holdline and the exports ./schemas, ./json/* and ./knip-reporter."
+    },
+    {
+      "term": "stamp URL",
+      "definition": "The $schema value of a file holdline writes. It names the format and the release at which the format took its shape (its stamp)."
+    },
+    {
+      "term": "packed tarball",
+      "definition": "What npm pack produces from the repository at the tagged commit. It is exactly what npm publish uploads."
+    },
+    {
+      "term": "Node floor",
+      "definition": "The lowest Node version that package.json's engines.node admits."
+    },
+    {
+      "term": "trusted publisher",
+      "definition": "npm's binding of the package to one GitHub repository and workflow. That workflow publishes through OIDC with no stored npm token, and npm attaches a provenance attestation to each version it publishes."
+    },
+    {
+      "term": "the release",
+      "definition": "The GitHub workflow a pushed version tag starts. It checks, publishes the package and deploys the docs site."
+    },
+    {
+      "term": "unscoped name",
+      "definition": "The former package name holdline, as in https://unpkg.com/holdline@<stamp>/… and holdline/knip-reporter. The command name holdline is not the unscoped name."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "r-name",
+      "title": "The package's name",
+      "pattern": "ubiquitous",
+      "statement": "The package SHALL be published publicly on npm under the name @lbdremy/holdline, and SHALL install a command named holdline."
+    },
+    {
+      "id": "r-compiled",
+      "title": "Compiled, not loaded",
+      "pattern": "ubiquitous",
+      "statement": "The package SHALL run as compiled ESM JavaScript, with a type declaration for each module the library doors reach, and SHALL need no TypeScript loader at run time."
+    },
+    {
+      "id": "r-doors",
+      "title": "The doors",
+      "pattern": "ubiquitous",
+      "statement": "The package SHALL expose exactly the bin holdline and the exports ./schemas, ./json/* and ./knip-reporter, each resolving from an install of the packed tarball."
+    },
+    {
+      "id": "r-contents",
+      "title": "What the tarball holds",
+      "pattern": "ubiquitous",
+      "statement": "The packed tarball SHALL hold only the compiled code, the JSON Schemas, the manifest, the README and the licence, and no source file, test or testing helper."
+    },
+    {
+      "id": "r-deps",
+      "title": "Runtime dependencies",
+      "pattern": "ubiquitous",
+      "statement": "The published manifest SHALL declare exactly commander, effect, jsonc-parser and oxc-parser as runtime dependencies, and no install lifecycle script."
+    },
+    {
+      "id": "r-manifest",
+      "title": "What the manifest declares",
+      "pattern": "ubiquitous",
+      "statement": "The published manifest SHALL declare the Node floor in engines.node, https://holdline.lesecretairedefernand.co as homepage, and the GitHub repository lbdremy/holdline as repository."
+    },
+    {
+      "id": "r-version",
+      "title": "The version answered",
+      "pattern": "event",
+      "statement": "WHEN holdline --version runs from an installed package THE system SHALL print that package's version."
+    },
+    {
+      "id": "r-stamp",
+      "title": "The stamp URL",
+      "pattern": "ubiquitous",
+      "statement": "The system SHALL stamp every file it writes with $schema https://unpkg.com/@lbdremy/holdline@<stamp>/json/<format>.schema.json, and SHALL read a file stamped so as a holdline file of that format and stamp."
+    },
+    {
+      "id": "r-no-shim",
+      "title": "No reading of the unscoped stamp",
+      "pattern": "unwanted",
+      "statement": "IF a file's $schema is an unscoped stamp URL https://unpkg.com/holdline@<stamp>/json/<format>.schema.json THEN the system SHALL refuse it exactly as it refuses any $schema that is not a holdline stamp."
+    },
+    {
+      "id": "r-repo-renamed",
+      "title": "The repository names the scoped package",
+      "pattern": "ubiquitous",
+      "statement": "Wherever the repository names the package, it SHALL name @lbdremy/holdline. No unscoped stamp URL and no unscoped reporter specifier SHALL remain in the root baselines, the JSON Schemas, the docs, the generated CLI reference, the code, the tests or the tools' configurations. The briefs, specs and plans are excluded."
+    },
+    {
+      "id": "r-reporter",
+      "title": "The reporter's name in messages",
+      "pattern": "ubiquitous",
+      "statement": "The system SHALL name its Knip reporter @lbdremy/holdline/knip-reporter in every refusal, help example and usage example it prints."
+    },
+    {
+      "id": "r-site-install",
+      "title": "The site installs the scoped package",
+      "pattern": "ubiquitous",
+      "statement": "The docs site's home page install line, its agent's prompt, Get started and llms.txt SHALL name @lbdremy/holdline as the package to install."
+    },
+    {
+      "id": "r-readme",
+      "title": "The README",
+      "pattern": "ubiquitous",
+      "statement": "The package SHALL carry a README that holds the pitch, the install line, one pipe for each of Oxlint, Knip and TypeScript, and links to the docs site."
+    },
+    {
+      "id": "r-trigger",
+      "title": "A tag releases",
+      "pattern": "event",
+      "statement": "WHEN the maintainer pushes a tag v<X.Y.Z> THE release SHALL build the package from the tagged commit and publish @lbdremy/holdline@<X.Y.Z>."
+    },
+    {
+      "id": "r-tag-match",
+      "title": "Tag and manifest agree",
+      "pattern": "unwanted",
+      "statement": "IF the tag's version differs from the manifest's version THEN the release SHALL stop before publishing or deploying anything, and SHALL name both versions."
+    },
+    {
+      "id": "r-stamp-above",
+      "title": "No stamp above the release",
+      "pattern": "unwanted",
+      "statement": "IF a format's stamp is above the version being released THEN the release SHALL stop before publishing or deploying anything, and SHALL name the format and its stamp."
+    },
+    {
+      "id": "r-gates",
+      "title": "The checks before publishing",
+      "pattern": "ubiquitous",
+      "statement": "The release SHALL publish only after pnpm check:full, the security audit and the docs site's build have passed on the tagged commit."
+    },
+    {
+      "id": "r-pack-check",
+      "title": "The tarball checked before publishing",
+      "pattern": "ubiquitous",
+      "statement": "The release SHALL publish only after the packed tarball's file list has been checked and each of its doors has resolved from an install of that tarball."
+    },
+    {
+      "id": "r-provenance",
+      "title": "From CI, with provenance",
+      "pattern": "ubiquitous",
+      "statement": "The release SHALL publish through npm's trusted publisher, with provenance, and the repository SHALL store no npm token."
+    },
+    {
+      "id": "r-site-deploy",
+      "title": "The site follows the publish",
+      "pattern": "event",
+      "statement": "WHEN the publish succeeds THE release SHALL deploy the docs site, built from the tagged commit, to https://holdline.lesecretairedefernand.co."
+    },
+    {
+      "id": "r-site-hold",
+      "title": "A failed publish leaves the site",
+      "pattern": "unwanted",
+      "statement": "IF the publish fails THEN the release SHALL leave the served docs site as it was."
+    },
+    {
+      "id": "r-site-redeploy",
+      "title": "Redeploying a tag by hand",
+      "pattern": "optional",
+      "statement": "WHERE the maintainer redeploys the docs site for a tag by hand THE system SHALL deploy the site built from that tag without publishing anything."
+    },
+    {
+      "id": "r-floor",
+      "title": "The floor is tested",
+      "pattern": "ubiquitous",
+      "statement": "CI SHALL install the packed tarball on the Node floor's version and run the command and the library doors from it."
+    },
+    {
+      "id": "r-github-release",
+      "title": "A GitHub Release per version",
+      "pattern": "event",
+      "statement": "WHEN the publish succeeds THE release SHALL create a GitHub Release for the tag that carries the version's upgrade notes and links to the published version on npm."
+    }
+  ],
+  "surface": [
+    {
+      "surface": "package: @lbdremy/holdline",
+      "summary": "A project can install holdline from npm under its scoped name and run the holdline command, with four named runtime dependencies and a declared Node floor.",
+      "binding": "normative",
+      "before": "{\n  \"name\": \"holdline\",\n  \"version\": \"0.0.0\",\n  \"private\": true,\n  \"license\": \"Apache-2.0\",\n  \"bin\": { \"holdline\": \"./dist/cli/main.js\" },\n  \"files\": [\"dist\", \"json\"],\n  \"type\": \"module\",\n  \"exports\": {\n    \"./schemas\": \"./dist/contracts/index.js\",\n    \"./json/*\": \"./json/*\",\n    \"./knip-reporter\": \"./dist/cli/knipReporter.composition.js\"\n  }\n}",
+      "after": "{\n  \"name\": \"@lbdremy/holdline\",\n  \"version\": \"0.1.0\",\n  \"license\": \"Apache-2.0\",\n  \"homepage\": \"https://holdline.lesecretairedefernand.co\",\n  \"repository\": { \"type\": \"git\", \"url\": \"git+https://github.com/lbdremy/holdline.git\" },\n  \"engines\": { \"node\": \">=22.12.0\" },\n  \"bin\": { \"holdline\": \"./dist/cli/main.js\" },\n  \"files\": [\"dist\", \"json\"],\n  \"type\": \"module\",\n  \"exports\": {\n    \"./schemas\": \"./dist/contracts/index.js\",\n    \"./json/*\": \"./json/*\",\n    \"./knip-reporter\": \"./dist/cli/knipReporter.composition.js\"\n  },\n  \"publishConfig\": { \"access\": \"public\", \"provenance\": true },\n  \"dependencies\": { \"commander\": \"…\", \"effect\": \"…\", \"jsonc-parser\": \"…\", \"oxc-parser\": \"…\" }\n}"
+    },
+    {
+      "surface": "cli: holdline, installed from npm",
+      "summary": "A user installs holdline with their package manager, or runs it once with npx, and it answers its version.",
+      "binding": "normative",
+      "before": null,
+      "after": "$ pnpm add -D @lbdremy/holdline\n$ pnpm exec holdline --version\n0.1.0\n\n$ npx @lbdremy/holdline --version\n0.1.0"
+    },
+    {
+      "surface": "file: the $schema of every file holdline writes",
+      "summary": "Every baseline and answer holdline writes points an editor at its JSON Schema inside the published @lbdremy/holdline package.",
+      "binding": "normative",
+      "before": "{\n  \"$schema\": \"https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json\",\n  …\n}",
+      "after": "{\n  \"$schema\": \"https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json\",\n  …\n}"
+    },
+    {
+      "surface": "package: @lbdremy/holdline/knip-reporter",
+      "summary": "Knip loads holdline's reporter by its scoped name, and holdline's messages and docs give that name.",
+      "binding": "normative",
+      "before": "knip --no-exit-code --reporter holdline/knip-reporter | holdline knip check --base origin/main",
+      "after": "knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip check --base origin/main"
+    },
+    {
+      "surface": "package: @lbdremy/holdline/schemas",
+      "summary": "A tool reads holdline's formats by importing the scoped schemas door, with type declarations.",
+      "binding": "normative",
+      "before": "import { parseDocument } from \"holdline/schemas\";",
+      "after": "import { parseDocument } from \"@lbdremy/holdline/schemas\";"
+    },
+    {
+      "surface": "file: the docs site's install line, Get started and agent's prompt",
+      "summary": "A visitor to holdline.lesecretairedefernand.co copies an install line and a prompt that install the right package.",
+      "binding": "normative",
+      "before": "npm install --save-dev holdline\n\n1. Install holdline as a dev dependency, with the project's package manager.",
+      "after": "npm install --save-dev @lbdremy/holdline\n\n1. Install @lbdremy/holdline as a dev dependency, with the project's package manager."
+    },
+    {
+      "surface": "file: README.md",
+      "summary": "A reader of the npm page or the repository sees what holdline does, how to install it, the pipe for each tool and where the docs are.",
+      "binding": "indicative",
+      "before": null,
+      "after": "# holdline\n\nA baseline an agent cannot grow. holdline holds a linter's or a dead-code finder's\naccepted findings in a committed file, each with its reason, and fails when the code\ngoes past it or when the file grows against the git base.\n\n    pnpm add -D @lbdremy/holdline\n\n## Oxlint\n    { oxlint --type-aware -f json . || true; } | holdline oxlint check --base origin/main\n## Knip\n    knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip check --base origin/main\n## TypeScript\n    tsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main\n\nDocs: https://holdline.lesecretairedefernand.co"
+    },
+    {
+      "surface": "cli: git push origin v<X.Y.Z> (the release)",
+      "summary": "The maintainer releases by pushing a version tag; CI checks, publishes with provenance, then deploys the site, or stops and says why.",
+      "binding": "indicative",
+      "before": null,
+      "after": "$ git tag v0.1.0 && git push origin v0.1.0\n\nrelease v0.1.0\n  ✓ tag v0.1.0 matches package.json 0.1.0\n  ✓ no format stamped above 0.1.0\n  ✓ pnpm check:full\n  ✓ security audit\n  ✓ docs site built\n  ✓ packed: dist/, json/, package.json, README.md, LICENSE\n  ✓ doors resolve from the installed tarball\n  ✓ published @lbdremy/holdline@0.1.0 with provenance\n  ✓ site deployed to https://holdline.lesecretairedefernand.co\n  ✓ GitHub Release v0.1.0\n\nrelease v0.1.1\n  ✗ tag v0.1.1 does not match package.json 0.1.0: nothing published"
+    },
+    {
+      "surface": "cli: the docs site redeployed for a tag",
+      "summary": "The maintainer can redeploy the docs site from any released tag without publishing anything.",
+      "binding": "indicative",
+      "before": null,
+      "after": "$ gh workflow run docs-deploy.yml -f tag=v0.1.0\n  ✓ site built from v0.1.0\n  ✓ site deployed to https://holdline.lesecretairedefernand.co"
+    }
+  ],
+  "nonGoals": [
+    "holdline holding itself through its published package instead of its source: a later ROADMAP item.",
+    "phax using holdline: a later ROADMAP item, after this release.",
+    "A package of its own for the schemas. oxc-parser, a native package, stays a dependency of the one package until a reader who only wants @lbdremy/holdline/schemas asks.",
+    "A binary of holdline's own, or any distribution outside npm.",
+    "Publishing from a laptop, or any npm token stored in the repository or its secrets.",
+    "Reading files stamped with the unscoped name. Nothing was published under it, so no upgrade path or shim is kept.",
+    "Automated versioning (changesets, release-please). The maintainer sets the version and pushes the tag.",
+    "Attaching the custom domain or the DNS record automatically. The maintainer does it once, by hand.",
+    "Defining what makes 1.0."
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "ac-pack-contents",
+      "name": "The tarball holds what ships and nothing else",
+      "given": "the repository at a commit whose manifest names @lbdremy/holdline 0.1.0",
+      "when": "the package is built and npm pack runs",
+      "then": "the tarball's file list holds only package.json, README.md, LICENSE, files under dist/ and json/*.schema.json. No .ts source other than .d.ts, no *.test.js and nothing from a testing/ folder is listed. The packed manifest has no private field and its publishConfig.access is public.",
+      "refs": [
+        "r-name",
+        "r-contents"
+      ]
+    },
+    {
+      "id": "ac-doors-installed",
+      "name": "Every door resolves from an install of the tarball",
+      "given": "the packed tarball installed into an empty project that has no tsx or TypeScript loader",
+      "when": "the project runs holdline --version, imports @lbdremy/holdline/schemas and @lbdremy/holdline/knip-reporter, and resolves @lbdremy/holdline/json/oxlint-baseline.schema.json",
+      "then": "holdline --version prints 0.1.0, both imports load, the reporter module has a default export, and the JSON Schema file resolves.",
+      "refs": [
+        "r-doors",
+        "r-compiled",
+        "r-version",
+        "r-name"
+      ]
+    },
+    {
+      "id": "ac-declarations",
+      "name": "The library door carries its types",
+      "given": "the packed tarball installed into a TypeScript project",
+      "when": "a file of that project imports parseDocument from @lbdremy/holdline/schemas and tsc --noEmit runs",
+      "then": "the import typechecks against declaration files shipped in the tarball, and tsc reports no implicit-any module.",
+      "refs": [
+        "r-compiled"
+      ]
+    },
+    {
+      "id": "ac-manifest-fields",
+      "name": "The manifest declares its dependencies, floor and home",
+      "given": "the packed tarball",
+      "when": "its package.json is read",
+      "then": "dependencies has exactly the keys commander, effect, jsonc-parser and oxc-parser. No preinstall, install or postinstall script is defined. engines.node is the decided Node floor, homepage is https://holdline.lesecretairedefernand.co, and repository.url names github.com/lbdremy/holdline.",
+      "refs": [
+        "r-deps",
+        "r-manifest"
+      ]
+    },
+    {
+      "id": "ac-stamp-written",
+      "name": "A written file carries the scoped stamp",
+      "given": "a git repository holding a fixture Oxlint report",
+      "when": "holdline oxlint init writes oxlint-baseline.json",
+      "then": "its $schema is https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json, and json/oxlint-baseline.schema.json, the path the URL names inside the package, is in the packed tarball.",
+      "refs": [
+        "r-stamp"
+      ]
+    },
+    {
+      "id": "ac-stamp-read",
+      "name": "A scoped stamp reads back",
+      "given": "a baseline stamped https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-baseline.schema.json",
+      "when": "holdline/schemas parses it",
+      "then": "it reads as format knip-baseline at stamp 0.1.0.",
+      "refs": [
+        "r-stamp"
+      ]
+    },
+    {
+      "id": "ac-unscoped-refused",
+      "name": "The unscoped stamp is not holdline's",
+      "given": "an oxlint-baseline.json whose $schema is https://unpkg.com/holdline@0.1.0/json/oxlint-baseline.schema.json",
+      "when": "holdline oxlint check --base origin/main reads it",
+      "then": "the command refuses it exactly as it refuses a baseline whose $schema is any other URL that is not a holdline stamp: same exit code, same kind of refusal.",
+      "refs": [
+        "r-no-shim"
+      ]
+    },
+    {
+      "id": "ac-repo-sweep",
+      "name": "No unscoped name remains",
+      "given": "the repository at the release commit",
+      "when": "every tracked file outside docs/briefs, docs/specs and docs/plans is searched",
+      "then": "no file contains https://unpkg.com/holdline@, and no reporter specifier holdline/knip-reporter appears unless @lbdremy/ precedes it. oxlint-baseline.json, knip-baseline.json and tsconfig-baseline.json each carry the scoped stamp URL.",
+      "refs": [
+        "r-repo-renamed"
+      ]
+    },
+    {
+      "id": "ac-reporter-messages",
+      "name": "holdline names its reporter by the scoped name",
+      "given": "a Knip --production report that carries no configuration hints",
+      "when": "holdline knip check --base origin/main refuses it, and holdline knip check --help prints its examples",
+      "then": "the refusal tells the user to run knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json, and every help example gives --reporter @lbdremy/holdline/knip-reporter.",
+      "refs": [
+        "r-reporter"
+      ]
+    },
+    {
+      "id": "ac-knip-loads-reporter",
+      "name": "Knip loads the reporter from an install",
+      "given": "the packed tarball and Knip installed into a fixture project",
+      "when": "knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter runs and its output is piped into holdline knip init",
+      "then": "Knip loads the reporter, and holdline reads the report and writes knip-baseline.json.",
+      "refs": [
+        "r-reporter",
+        "r-doors"
+      ]
+    },
+    {
+      "id": "ac-site-install",
+      "name": "The site installs the scoped package",
+      "given": "the docs site built with pnpm site:build",
+      "when": "the home page, Get started and llms.txt are read",
+      "then": "the home page install line and Get started read npm install --save-dev @lbdremy/holdline, the agent's prompt names @lbdremy/holdline, and no page tells the reader to install the unscoped holdline.",
+      "refs": [
+        "r-site-install"
+      ]
+    },
+    {
+      "id": "ac-readme",
+      "name": "The README shows the pitch, the install and the pipes",
+      "given": "the packed tarball",
+      "when": "its README.md is read",
+      "then": "it holds the one-paragraph pitch, the install line naming @lbdremy/holdline, a pipe into holdline oxlint check, holdline knip check and holdline tsconfig check, and a link to https://holdline.lesecretairedefernand.co.",
+      "refs": [
+        "r-readme"
+      ]
+    },
+    {
+      "id": "ac-release-wiring",
+      "name": "The release workflow publishes from a tag, with provenance and no token",
+      "given": "the repository's release workflow definition",
+      "when": "the wirings test reads it",
+      "then": "it runs on pushed tags matching v*. The publishing job requests id-token: write and publishes with provenance, and no step references an npm token secret. Every action is pinned to a commit SHA.",
+      "refs": [
+        "r-trigger",
+        "r-provenance"
+      ]
+    },
+    {
+      "id": "ac-release-order",
+      "name": "Nothing publishes before every check",
+      "given": "the repository's release workflow definition",
+      "when": "the wirings test reads the order of its jobs and steps",
+      "then": "the publish step runs only after the tag-version check, the stamp check, pnpm check:full, the security audit, pnpm site:build, the tarball's file-list check and the installed-tarball door check. The site deployment and the GitHub Release run only after a successful publish.",
+      "refs": [
+        "r-gates",
+        "r-pack-check",
+        "r-site-deploy",
+        "r-site-hold",
+        "r-github-release"
+      ]
+    },
+    {
+      "id": "ac-tag-mismatch",
+      "name": "A tag that disagrees with the manifest stops the release",
+      "given": "a manifest at version 0.1.0",
+      "when": "the release's preflight runs for the tag v0.1.1",
+      "then": "it exits non-zero naming v0.1.1 and 0.1.0, and nothing is published or deployed.",
+      "refs": [
+        "r-tag-match"
+      ]
+    },
+    {
+      "id": "ac-stamp-above",
+      "name": "A format stamped above the release stops it",
+      "given": "a manifest at version 0.1.0 and a format whose stamp is 0.2.0",
+      "when": "the release's preflight runs for the tag v0.1.0",
+      "then": "it exits non-zero naming that format and 0.2.0, and nothing is published or deployed.",
+      "refs": [
+        "r-stamp-above"
+      ]
+    },
+    {
+      "id": "ac-redeploy",
+      "name": "A tag's site is redeployed without publishing",
+      "given": "the repository's site-redeploy workflow definition",
+      "when": "the wirings test reads it",
+      "then": "it runs only by hand, takes a tag, builds the site from that tag and deploys it. It has no publish step and requests no id-token.",
+      "refs": [
+        "r-site-redeploy"
+      ]
+    },
+    {
+      "id": "ac-floor",
+      "name": "The package runs on the Node floor",
+      "given": "CI on a pull request",
+      "when": "its floor job runs",
+      "then": "it installs the packed tarball on the Node floor's version and runs holdline --version, holdline oxlint check --base against a fixture, and imports @lbdremy/holdline/schemas, all succeeding.",
+      "refs": [
+        "r-floor"
+      ]
+    },
+    {
+      "id": "ac-first-release",
+      "name": "The first release is visible and verifiable",
+      "given": "the maintainer has set the trusted publisher once and pushed the tag v0.1.0",
+      "when": "the release finishes",
+      "then": "npm view @lbdremy/holdline@0.1.0 shows the version, and npm audit signatures in a project that installed it verifies its provenance. https://holdline.lesecretairedefernand.co serves the site built from v0.1.0, and a GitHub Release v0.1.0 links to the npm version.",
+      "refs": [
+        "r-trigger",
+        "r-provenance",
+        "r-site-deploy",
+        "r-github-release",
+        "r-name"
+      ]
+    }
+  ],
+  "openQuestions": [
+    {
+      "id": "q-stamp-host",
+      "question": "Where should a stamp URL point: unpkg's copy of the published package, or a path on the docs site that the release publishes?",
+      "options": [
+        {
+          "id": "unpkg",
+          "label": "https://unpkg.com/@lbdremy/holdline@<stamp>/json/<format>.schema.json, served from the published package",
+          "abandons": "holdline's control over where every committed file's schema resolves. If unpkg goes down or changes its URLs, editors lose the schema of every baseline ever written, and holdline cannot redirect them."
+        },
+        {
+          "id": "site",
+          "label": "https://holdline.lesecretairedefernand.co/json/<stamp>/<format>.schema.json, published by the release and kept for every stamp",
+          "abandons": "a schema that cannot drift from the package. The release has to publish and keep every stamp's schemas forever, and the blog's domain becomes a permanent contract written into every user's repository."
+        }
+      ],
+      "recommendation": "unpkg",
+      "rationale": "npm versions are immutable, and unpkg serves any file of any published version with no work from holdline. The URL names exactly the bytes that shipped, and formats-and-stamps already settled it on that ground. Losing control to a CDN is acceptable because holdline never resolves the URL itself, since it reads the format and the stamp from the text, so an outage costs an editor's completion and never a check. The site option makes a personal domain a forever contract and adds a step to every release."
+    },
+    {
+      "id": "q-node-floor",
+      "question": "Which Node floor should engines.node declare, and should CI test it?",
+      "options": [
+        {
+          "id": "deps-floor-tested",
+          "label": ">=22.12.0, what the dependencies require and the oldest maintained LTS line today, with a CI job that runs the packed tarball on 22.12.0",
+          "abandons": "Node 24 and 26 APIs in holdline's own code, and a CI job and a second Node version to keep."
+        },
+        {
+          "id": "deps-floor-declared",
+          "label": ">=22.12.0, declared but never tested",
+          "abandons": "the truth of the claim. Code written and tested only on 26 can break on 22 unseen, and a user's CI finds the break first."
+        },
+        {
+          "id": "node-26",
+          "label": ">=26, what holdline is developed and tested on",
+          "abandons": "every project whose CI runs Node 22 or 24 LTS, which is most projects today. That contradicts the brief's premise that whoever runs the tools already has a Node holdline can run on."
+        }
+      ],
+      "recommendation": "deps-floor-tested",
+      "rationale": "holdline exists to fit into the setups that already run Oxlint and Knip, and those setups are mostly on Node 22 and 24 LTS. The floor only means something if it is exercised. Giving up newer Node APIs costs holdline little, because it reads a report and writes a file, and running the packed tarball on the floor also tests what actually ships."
+    },
+    {
+      "id": "q-readme",
+      "question": "What should the README hold, now that the site holds the docs?",
+      "options": [
+        {
+          "id": "pitch-pipes-links",
+          "label": "The pitch, the install line, one pipe per tool, and links to the site",
+          "abandons": "a single source for the pipes. The README's three command lines duplicate the site's pages and can drift from them."
+        },
+        {
+          "id": "pitch-links",
+          "label": "The pitch, the install line, and links only",
+          "abandons": "showing on the npm page what holdline does. A reader deciding whether to install sees no command, only a link."
+        }
+      ],
+      "recommendation": "pitch-pipes-links",
+      "rationale": "The npm page is where a dependency is judged, and one line per tool is the shortest proof of what holdline does. Three lines that could drift are a small cost, and the plan can hold them to the CLI's own help examples."
+    },
+    {
+      "id": "q-upgrade-notes",
+      "question": "Where should each release's upgrade notes live?",
+      "options": [
+        {
+          "id": "github-releases",
+          "label": "In the GitHub Release of each tag, which the release creates",
+          "abandons": "notes on the docs site and in its llms.txt. An agent reading the site does not see what changed between versions."
+        },
+        {
+          "id": "site-page",
+          "label": "On a page of the docs site, updated in the release commit",
+          "abandons": "the notes inside the upgrade pull request. Dependabot and Renovate embed GitHub Release notes in the PR that bumps the dependency, where the reviewer reads them."
+        },
+        {
+          "id": "changelog-file",
+          "label": "In a CHANGELOG.md shipped in the package",
+          "abandons": "a single place for the notes. The file, the tag and any release page each carry part of the story, and the tarball grows with history users never read."
+        }
+      ],
+      "recommendation": "github-releases",
+      "rationale": "The notes matter most when someone decides whether to merge an upgrade, and the bump PR in their repository shows GitHub Release notes there. holdline's formats upgrade themselves on read, so most notes are short. Leaving them off llms.txt is the acceptable loss."
+    },
+    {
+      "id": "q-trigger",
+      "question": "What starts the release?",
+      "options": [
+        {
+          "id": "tag",
+          "label": "A pushed tag v<X.Y.Z>, checked against package.json's version",
+          "abandons": "choosing the commit and retrying from the Actions page with no git operation. A bad tag has to be deleted or superseded."
+        },
+        {
+          "id": "dispatch",
+          "label": "A workflow run started by hand, which creates the tag itself",
+          "abandons": "the tag as the only record of what was released. The workflow then needs contents: write to push a tag, which widens its token."
+        }
+      ],
+      "recommendation": "tag",
+      "rationale": "A signed tag on a reviewed commit is the clearest statement of who released what, phax releases the same way, and the workflow only writes the GitHub Release. Releases are rare, so deleting a bad tag is a cost worth accepting."
+    },
+    {
+      "id": "q-site-order",
+      "question": "How should the site's deployment depend on the publish?",
+      "options": [
+        {
+          "id": "after-publish",
+          "label": "The site deploys only after a successful publish; a failed publish leaves the served site as it was",
+          "abandons": "shipping a docs fix when the publish is broken. The site waits for a fixed release, or for a hand redeploy of an earlier tag."
+        },
+        {
+          "id": "independent",
+          "label": "The site deploys from the tag whether or not the publish succeeded",
+          "abandons": "the site describing only what npm serves. It can tell readers to use a version, a flag or a format that cannot be installed."
+        }
+      ],
+      "recommendation": "after-publish",
+      "rationale": "The site's install line and prompt send readers to npm, so a site ahead of npm is a broken promise. A docs-only fix can still reach the site through the hand redeploy of a released tag."
+    },
+    {
+      "id": "q-one-zero",
+      "question": "Should this spec say what makes 1.0?",
+      "options": [
+        {
+          "id": "defer",
+          "label": "No: release 0.1.0, and add a ROADMAP item that names 1.0's condition once holdline has users",
+          "abandons": "a stability promise users can plan on from the first release."
+        },
+        {
+          "id": "phax-proof",
+          "label": "Yes: 1.0 once phax has held its baselines through the published package for one release with no change to the command line",
+          "abandons": "freedom to reshape the commands as soon as phax depends on them, before any other user has tried them."
+        }
+      ],
+      "recommendation": "defer",
+      "rationale": "The first version is fixed at 0.1.0 because every format is stamped 0.1.0. The format promise, read forever and upgraded on read, already holds at 0.x. 1.0 is a promise about the command line, and only use can show which shape deserves it."
+    }
+  ],
+  "arbitratedQuestions": [],
+  "planningNote": {
+    "settled": [
+      "The name is @lbdremy/holdline, the command stays holdline, and the product, site and repository stay holdline.",
+      "The package is compiled with tsc to ESM with declarations, and no TypeScript loader runs at run time.",
+      "The doors are bin holdline and the exports ./schemas, ./json/* and ./knip-reporter, with the JSON Schemas shipped under json/.",
+      "The runtime dependencies are exactly commander, effect, jsonc-parser and oxc-parser.",
+      "The package is published from CI only, through npm's trusted publisher, with provenance.",
+      "The site is an assets-only Cloudflare Worker serving site/doc_build at holdline.lesecretairedefernand.co, as phax serves docs.phax.run. The custom domain is attached once by hand.",
+      "The first version is 0.1.0, matching every format's stamp. Every unscoped name changes in place and no shim reads the old stamp URL."
+    ],
+    "open": [
+      "The split of the release into jobs, and where each check runs (a reusable CI job, or steps of the release).",
+      "How the first publish binds the trusted publisher, following phax's docs/release.md at a5bbcf4. The maintainer's one-time steps (trusted publisher, Cloudflare token and account secrets, custom domain) are written down for the maintainer.",
+      "Where the maintainer's release guide lives. docs/ renders to the site, so phax's docs/release.md layout may need a place the site does not publish.",
+      "How the repository's own tests resolve @lbdremy/holdline/knip-reporter and @lbdremy/holdline/schemas by name, as they resolve the unscoped names today.",
+      "The wording of the preflight refusals."
+    ],
+    "constraints": [
+      "Protected paths: .github/ (the release, docs-deploy and CI workflows), scripts/security/, .oxlintrc.json, the tsconfigs, mise.*, wirings.test.ts, the json/ JSON Schemas with their history lock, and the *-baseline.json files. A phase does not edit them on its own authority. Re-stamping the three root baselines and the JSON Schemas, adding the workflows and adding the floor job need the maintainer's own commit or an explicit grant.",
+      "Every third-party action is pinned to a full commit SHA, and every workflow starts from contents: read. Only the publishing job gets id-token: write, and only the GitHub Release step gets contents: write.",
+      "No as, no !, no any, and no comment that silences a checker. pnpm check:full stays green, and Knip must still accept the exports and the new scripts.",
+      "The release audit's existing checks (pack list, no install scripts, provenance in release.yml) must pass on the new workflow."
+    ]
+  },
+  "docsPage": {
+    "kind": "page",
+    "page": "Get started",
+    "reader": "A maintainer, or their agent, installing holdline in a project that already runs Oxlint, Knip or tsc from node_modules.",
+    "example": "pnpm add -D @lbdremy/holdline, then { oxlint --type-aware -f json . || true; } | holdline oxlint init"
+  }
+}
