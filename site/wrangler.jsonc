@@ -3,7 +3,7 @@
 // successful publish, and docs-deploy.yml redeploys a released tag by hand. The custom domain is
 // attached once by hand in the Cloudflare dashboard (docs/release.md), not declared here.
 // The site is served on its custom domain only: no workers.dev address and no preview URLs, so the
-// release's token needs nothing but Workers Scripts: Edit on the account.
+// release's token needs nothing but the Editor role on this one Worker (docs/release.md).
 {
   "name": "holdline-docs",
   "compatibility_date": "2026-11-24",
