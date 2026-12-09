@@ -1,0 +1,91 @@
+---
+pageType: custom
+
+hero:
+  name: holdline
+  text: A baseline an agent cannot grow
+  tagline: >-
+    Hold a linter's or a dead-code finder's accepted findings in a committed file, each with its reason, and fail when
+    the code goes past it. Checked against the git base, an agent may remove an entry and never add one.
+  actions:
+    - theme: brand
+      text: Start with Oxlint
+      link: /oxlint
+    - theme: alt
+      text: Against the base
+      link: /against-the-base
+
+features:
+  - title: Oxlint
+    details: >-
+      Every diagnostic and every disable comment the code has, by file, rule and kind, held in oxlint-baseline.json.
+    link: /oxlint
+  - title: Knip
+    details: >-
+      Dead code and unused dependencies, in default and production mode, held in knip-baseline.json.
+    link: /knip
+  - title: TypeScript configuration
+    details: >-
+      Every compiler option of the strictest set on, or an exception in tsconfig-baseline.json.
+    link: /tsconfig
+---
+
+import { HomeFeature, HomeHero } from "@rspress/core/theme";
+
+<HomeHero />
+
+<div className="hl-home">
+  <figure className="hl-terminal" aria-label="An agent added an entry to the baseline; the check fails">
+    <figcaption className="hl-terminal__bar">
+      <span className="hl-terminal__dots" aria-hidden="true" />
+      <span>agent/fix-parser — pnpm lint</span>
+    </figcaption>
+    <pre className="hl-terminal__screen">
+      <span className="hl-terminal__prompt">{"oxlint --type-aware -f json . | holdline oxlint check --base origin/main"}</span>
+      {"\n"}
+      <span className="hl-fail">✗</span>
+      {" grown since origin/main (3f2a1c9) — only the maintainer raises the baseline\n"}
+      {"  src/cli/run.ts     typescript/no-explicit-any  diagnostic  0 → 1, new\n"}
+      {"  src/core/parse.ts  eslint/no-console           diagnostic  2 → 3\n"}
+      <span className="hl-terminal__cursor" aria-hidden="true" />
+    </pre>
+  </figure>
+</div>
+
+<HomeFeature />
+
+<section className="hl-home hl-steps" aria-labelledby="how-it-works">
+  <h2 id="how-it-works" className="hl-steps__title">How it works</h2>
+  <ol className="hl-steps__list">
+    <li className="hl-step">
+      <span className="hl-step__number">01</span>
+      <h3 className="hl-step__name">Write the baseline once</h3>
+      <code className="hl-step__command">{"… | holdline oxlint init"}</code>
+      <p>
+        Every finding your code has today becomes an entry, with the reason <code>debt</code>. Commit the file; each
+        exception you accept later is an entry with its own reason.
+      </p>
+    </li>
+    <li className="hl-step">
+      <span className="hl-step__number">02</span>
+      <h3 className="hl-step__name">Check against the base</h3>
+      <code className="hl-step__command">{"… | holdline oxlint check --base origin/main"}</code>
+      <p>
+        Fails on anything the code has past the file, and on a file that grew since the base: a new entry, a higher
+        count, debt relabelled. An agent cannot add an exception to pass.
+      </p>
+    </li>
+    <li className="hl-step">
+      <span className="hl-step__number">03</span>
+      <h3 className="hl-step__name">Prune after a fix</h3>
+      <code className="hl-step__command">{"… | holdline oxlint prune --base HEAD"}</code>
+      <p>
+        Lowers each count to what the code has and drops what reaches zero. It never adds or raises an entry, so the
+        file only shrinks.
+      </p>
+    </li>
+  </ol>
+  <p className="hl-steps__note">
+    holdline reads the tool's JSON report on stdin and never runs the tool: you run Oxlint, Knip or <code>tsc</code>.
+  </p>
+</section>
