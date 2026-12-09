@@ -108,7 +108,8 @@ maintainer, 2026-12-03). The rules of the queue:
       is `docs/against-the-base.md`. One run and one pull request carried all three tools, a departure from 'one
       tool per pull request' the spec allows, since `--base` is required on all six commands.
 
-- [ ] **`prune`'s report** — raised by the code review of `strictest-tsconfig` (F4, deferred 2026-12-06).
+- [ ] **`prune`'s report** — `docs/briefs/prune-report.md` (2026-12-09), spec. Raised by the code review of
+      `strictest-tsconfig` (F4, deferred 2026-12-06).
       `prune --base` reports against the base, not the file it overwrites, for Oxlint and TypeScript alike:
       `dropped` may name an entry HEAD had already removed, an entry HEAD holds and the base does not is erased
       without a word, and `baseline` counts the base before pruning. Report against the written-over file
