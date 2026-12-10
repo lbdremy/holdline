@@ -1,0 +1,44 @@
+// The process runner of the release scripts: it runs a command and reports how it ended, never
+// throwing on a non-zero exit, so that each caller says in its own words what failed.
+import { spawnSync } from "node:child_process";
+
+/** Where a command runs, under which environment, and whether its output is captured (`pipe`) or
+ *  streamed to the maintainer (`inherit`). */
+export interface RunOptions {
+  readonly cwd: string;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly stdio?: "pipe" | "inherit";
+}
+
+/** How a command ended. `code` is 1 when the command did not start or was killed, and `stderr` then
+ *  says why. Under `inherit`, both texts are empty unless the command did not start. */
+interface RunResult {
+  readonly code: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+export function run(
+  command: string,
+  args: readonly string[],
+  { cwd, env, stdio = "pipe" }: RunOptions,
+): RunResult {
+  const { status, stdout, stderr, error } = spawnSync(command, args, {
+    cwd,
+    // Without an `env`, the command inherits this process's.
+    ...(env === undefined ? {} : { env: { ...env } }),
+    stdio,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return {
+    code: status ?? 1,
+    stdout: stdout ?? "",
+    stderr: error === undefined ? (stderr ?? "") : error.message,
+  };
+}
+
+/** Runs git in `cwd`, its output captured. */
+export function git(cwd: string, args: readonly string[], env?: RunOptions["env"]): RunResult {
+  return run("git", args, env === undefined ? { cwd } : { cwd, env });
+}

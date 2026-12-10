@@ -11,6 +11,7 @@ import { oxlintBaseline } from "./oxlintBaseline.js";
 import { FixtureRenamed, fixtures, upgradeRenamed } from "./testing/fixtureFormats.js";
 import {
   FIXTURE_LOCK,
+  FROZEN_RENAMED_FILE,
   RELEASED_LOCK,
   fixtureFailures,
   fixtureModules,
@@ -21,6 +22,86 @@ import { checkHistory, digestOf, readLock, repositoryModules } from "./testing/h
 const ROOT = path.join(import.meta.dirname, "../..");
 
 const NO_SHAPE = (): undefined => undefined;
+
+/** The fixtures' sources, with a field added to the text of `fixture-renamed`'s module. */
+function editedSource(format: string, stamp: string): string | undefined {
+  const source = fixtureModules.sourceOf(format, stamp);
+  return format === "fixture-renamed"
+    ? source?.replace("path:", "extra: Schema.String, path:")
+    : source;
+}
+
+/** The fixtures' sources, without the modules of the stamp 0.1.0. */
+function without010(format: string, stamp: string): string | undefined {
+  return stamp === "0.1.0" ? undefined : fixtureModules.sourceOf(format, stamp);
+}
+
+describe("a released shape cannot be edited", () => {
+  test("a lock that records both frozen shapes with their digests passes", () => {
+    expect(fixtureFailures(FIXTURE_LOCK)).toStrictEqual([]);
+  });
+
+  test("an edited locked shape fails, naming its format and stamp", () => {
+    expect(fixtureFailures(FIXTURE_LOCK, { sourceOf: editedSource })).toStrictEqual([
+      "fixture-renamed 0.1.0: the frozen shape differs from its locked digest.",
+    ]);
+  });
+
+  test("a frozen shape missing from the lock fails, naming it", () => {
+    const lock = { formats: { "fixture-added": FIXTURE_LOCK.formats["fixture-added"] } };
+    expect(fixtureFailures(lock)).toStrictEqual([
+      "fixture-renamed 0.1.0: the frozen shape is missing from the lock.",
+    ]);
+  });
+
+  test("a locked shape whose module is gone fails", () => {
+    expect(fixtureFailures(FIXTURE_LOCK, { sourceOf: without010 })).toStrictEqual([
+      "fixture-renamed 0.1.0: the lock records it, but its frozen module is missing.",
+      "fixture-added 0.1.0: the lock records it, but its frozen module is missing.",
+    ]);
+  });
+
+  test.each([
+    [
+      "a format the registry no longer has",
+      { "fixture-gone": { "0.1.0": digestOf("") } },
+      "fixture-gone 0.1.0: the lock records it, but there is no such written format.",
+    ],
+    [
+      "a read format",
+      { "fixture-report": { "0.1.0": digestOf("") } },
+      "fixture-report 0.1.0: the lock records it, but there is no such written format.",
+    ],
+    [
+      "a stamp its format no longer reads",
+      {
+        "fixture-renamed": {
+          ...FIXTURE_LOCK.formats["fixture-renamed"],
+          "0.2.0": digestOf(""),
+        },
+      },
+      "fixture-renamed 0.2.0: the lock records it, but the format no longer reads that stamp.",
+    ],
+  ])("fails on %s", (_case, formats, message) => {
+    expect(fixtureFailures({ formats: { ...FIXTURE_LOCK.formats, ...formats } })).toStrictEqual([
+      message,
+    ]);
+  });
+});
+
+describe("the digest of a frozen module", () => {
+  const source = readFileSync(FROZEN_RENAMED_FILE, "utf8");
+
+  test("is the same for the same text, and differs when one character does", () => {
+    expect(digestOf(readFileSync(FROZEN_RENAMED_FILE, "utf8"))).toBe(digestOf(source));
+    expect(digestOf(source.replace("path", "pith"))).not.toBe(digestOf(source));
+    expect(digestOf(`${source} `)).not.toBe(digestOf(source));
+  });
+
+  test("is sha256- and the digest in base64", () => {
+    expect(digestOf("")).toBe("sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=");
+  });
+});
 
 describe("the current shape at a locked stamp", () => {
   /** The fixtures' modules, with what `exported` gives as the shape of `fixture-renamed`'s module
