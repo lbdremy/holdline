@@ -10,7 +10,7 @@ import type { RunOptions } from "./run.js";
 type Env = RunOptions["env"];
 
 /** A released version: its tag, and the commit the tag names. */
-interface ReleasedTag {
+export interface ReleasedTag {
   readonly tag: string;
   readonly version: string;
   readonly commit: string;
