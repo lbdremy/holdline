@@ -243,7 +243,7 @@ export function applyOpening(plan: OpeningPlan): Result.Result<string, string> {
 }
 
 /** The plan of `request` on the repository as it is: its lock, its tags and its opened version. */
-function planOnRepository(request: OpeningRequest): Result.Result<OpeningPlan, string> {
+export function planOnRepository(request: OpeningRequest): Result.Result<OpeningPlan, string> {
   const { root, env } = request;
   const lock = readLock(textOf(root, "history.lock.json") ?? "");
   if (Result.isFailure(lock)) {
