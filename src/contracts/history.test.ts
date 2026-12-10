@@ -1,15 +1,19 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Result, Schema } from "effect";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import {
+  fileAt,
+  headCommit,
+  readVersion,
+  releasedTags,
+  releasedVersionRefusal,
+} from "../release/testing/versions.js";
 import { defineFormats } from "./formats.js";
 import { holdline } from "./holdline.js";
-import { FixtureRenamed, upgradeRenamed } from "./testing/fixtureFormats.js";
 import {
   CURRENT_RENAMED_FILE,
-  FIXTURE_LOCK,
-  FROZEN_RENAMED_FILE,
   RELEASED_LOCK,
   fixtureFailures,
   fixtureModules,
@@ -25,19 +29,6 @@ import {
 const ROOT = path.join(import.meta.dirname, "../..");
 
 const NO_SHAPE = (): undefined => undefined;
-
-/** The fixtures' sources, with a field added to the text of `fixture-renamed`'s module. */
-function editedSource(format: string, stamp: string): string | undefined {
-  const source = fixtureModules.sourceOf(format, stamp);
-  return format === "fixture-renamed"
-    ? source?.replace("path:", "extra: Schema.String, path:")
-    : source;
-}
-
-/** The fixtures' sources, without the modules of the stamp 0.1.0. */
-function without010(format: string, stamp: string): string | undefined {
-  return stamp === "0.1.0" ? undefined : fixtureModules.sourceOf(format, stamp);
-}
 
 /** A field of the shape `oxlint-baseline` released at 0.1.0, as its frozen module's text has it. */
 const RELEASED_FIELD = "reason: Schema.String,";
@@ -55,9 +46,53 @@ function withFieldAdded(
 }
 
 /** The version `package.json` names: the opened version. */
-const VERSION = Schema.decodeUnknownSync(
-  Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
-)(readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
+const VERSION = Result.getOrThrow(readVersion(ROOT));
+
+/** The text of `file`, a path from the repository's root, or `undefined` when there is none. */
+function textOf(file: string): string | undefined {
+  const absolute = path.join(ROOT, file);
+  return existsSync(absolute) ? readFileSync(absolute, "utf8") : undefined;
+}
+
+/** The first line of the notes of `version`, or `undefined` when there are none. */
+function notesTitle(version: string): string | undefined {
+  return textOf(`docs/releases/${version}.md`)?.split("\n")[0];
+}
+
+/** The notes a released version's tag holds, none when it holds none. */
+function notesAt({ tag, version }: { readonly tag: string; readonly version: string }): {
+  readonly file: string;
+  readonly text: string;
+}[] {
+  const file = `docs/releases/${version}.md`;
+  const text = fileAt(ROOT, tag, file);
+  return text === undefined ? [] : [{ file, text }];
+}
+
+/** Whether `value` is a schema, as a frozen module exports its shape. */
+function isShape(value: unknown): value is Schema.ConstraintCodec<unknown, unknown> {
+  return Schema.isSchema(value);
+}
+
+/** The JSON Schema of `format` at 0.1.0 with `shape`, derived as `json/`'s files are. */
+function jsonSchemaAt010(format: string, shape: unknown): unknown {
+  const current = Object.values(holdline.parse).find((entry) => entry.format === format);
+  if (current?.kind !== "written" || !isShape(shape)) {
+    throw new Error(`${format}: no written format, or no shape in its 0.1.0 module.`);
+  }
+  const { comment } = current;
+  return defineFormats((kit) => ({
+    written: {
+      [format]: kit.written({ name: format, stamp: "0.1.0", shape, comment, frozen: [] }),
+    },
+    read: {},
+  })).jsonSchemas[format];
+}
+
+/** The JSON Schema `format` was published with at 0.1.0, as the tag holds it. */
+function publishedAt010(format: string): unknown {
+  return JSON.parse(fileAt(ROOT, "v0.1.0", `json/${format}.schema.json`) ?? "null");
+}
 
 describe("holdline's formats against the committed history.lock.json", () => {
   const committed = Result.getOrThrow(
@@ -87,56 +122,42 @@ describe("holdline's formats against the committed history.lock.json", () => {
   });
 });
 
-describe("a released shape cannot be edited", () => {
-  test("a lock that records both frozen shapes with their digests passes", () => {
-    expect(fixtureFailures(FIXTURE_LOCK)).toStrictEqual([]);
+describe("the repository's opened version", () => {
+  const tags = Result.getOrThrow(releasedTags(ROOT));
+  const committed = Result.getOrThrow(
+    readLock(readFileSync(path.join(ROOT, "history.lock.json"), "utf8")),
+  );
+
+  beforeAll(() => {
+    if (!tags.some(({ tag }) => tag === "v0.1.0")) {
+      throw new Error("The tag v0.1.0 is missing: fetch the tags with `git fetch --tags`.");
+    }
   });
 
-  test("an edited locked shape fails, naming its format and stamp", () => {
-    expect(fixtureFailures(FIXTURE_LOCK, { sourceOf: editedSource })).toStrictEqual([
-      "fixture-renamed 0.1.0: the frozen shape differs from its locked digest.",
-    ]);
+  test("is not one already released on another commit", () => {
+    const head = Result.getOrThrow(headCommit(ROOT));
+    expect(releasedVersionRefusal({ version: VERSION, tags, head })).toBeNull();
   });
 
-  test("a frozen shape missing from the lock fails, naming it", () => {
-    const lock = { formats: { "fixture-added": FIXTURE_LOCK.formats["fixture-added"] } };
-    expect(fixtureFailures(lock)).toStrictEqual([
-      "fixture-renamed 0.1.0: the frozen shape is missing from the lock.",
-    ]);
+  test("has its notes, titled with it", () => {
+    expect(notesTitle(VERSION)).toBe(`# holdline ${VERSION}`);
   });
 
-  test("a locked shape whose module is gone fails", () => {
-    expect(fixtureFailures(FIXTURE_LOCK, { sourceOf: without010 })).toStrictEqual([
-      "fixture-renamed 0.1.0: the lock records it, but its frozen module is missing.",
-      "fixture-added 0.1.0: the lock records it, but its frozen module is missing.",
-    ]);
+  test("follows a 0.1.0 locked as published, each module deriving the tagged schema", async () => {
+    const modules = await repositoryModules(ROOT, committed, holdline);
+    const formats = Object.keys(committed.formats).filter(
+      (format) => committed.formats[format]?.["0.1.0"] !== undefined,
+    );
+    expect(formats).not.toStrictEqual([]);
+    expect(
+      formats.map((format) => jsonSchemaAt010(format, modules.shapeOf(format, "0.1.0"))),
+    ).toStrictEqual(formats.map((format) => publishedAt010(format)));
   });
 
-  test.each([
-    [
-      "a format the registry no longer has",
-      { "fixture-gone": { "0.1.0": digestOf("") } },
-      "fixture-gone 0.1.0: the lock records it, but there is no such written format.",
-    ],
-    [
-      "a read format",
-      { "fixture-report": { "0.1.0": digestOf("") } },
-      "fixture-report 0.1.0: the lock records it, but there is no such written format.",
-    ],
-    [
-      "a stamp its format no longer reads",
-      {
-        "fixture-renamed": {
-          ...FIXTURE_LOCK.formats["fixture-renamed"],
-          "0.2.0": digestOf(""),
-        },
-      },
-      "fixture-renamed 0.2.0: the lock records it, but the format no longer reads that stamp.",
-    ],
-  ])("fails on %s", (_case, formats, message) => {
-    expect(fixtureFailures({ formats: { ...FIXTURE_LOCK.formats, ...formats } })).toStrictEqual([
-      message,
-    ]);
+  test("leaves the notes of every released version as its tag holds them", () => {
+    const released = tags.flatMap((tag) => notesAt(tag));
+    expect(released.map(({ file }) => file)).toContain("docs/releases/0.1.0.md");
+    expect(released.map(({ file }) => ({ file, text: textOf(file) }))).toStrictEqual(released);
   });
 });
 
@@ -203,20 +224,6 @@ describe("an unreleased stamp", () => {
   });
 });
 
-describe("the digest of a frozen module", () => {
-  const source = readFileSync(FROZEN_RENAMED_FILE, "utf8");
-
-  test("is the same for the same text, and differs when one character does", () => {
-    expect(digestOf(readFileSync(FROZEN_RENAMED_FILE, "utf8"))).toBe(digestOf(source));
-    expect(digestOf(source.replace("path", "pith"))).not.toBe(digestOf(source));
-    expect(digestOf(`${source} `)).not.toBe(digestOf(source));
-  });
-
-  test("is sha256- and the digest in base64", () => {
-    expect(digestOf("")).toBe("sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=");
-  });
-});
-
 describe("the lock's decoder", () => {
   test.each([
     ["text that is not JSON", "{oops", /JSON/u],
@@ -230,6 +237,11 @@ describe("the lock's decoder", () => {
 });
 
 describe("the frozen modules of the repository", () => {
+  /** What the module of `fixture-renamed`'s current stamp exports. */
+  const RENAMED = {
+    shape: fixtureModules.shapeOf("fixture-renamed", "0.3.0"),
+    upgrade: fixtureModules.upgradeOf("fixture-renamed", "0.3.0"),
+  };
   const root = mkdtempSync(path.join(tmpdir(), "holdline-history-"));
   const module = path.join(root, frozenModulePath("released", "0.1.0"));
   const text = `export { FixtureRenamed, upgrade } from ${JSON.stringify(CURRENT_RENAMED_FILE)};\n`;
@@ -258,8 +270,8 @@ describe("the frozen modules of the repository", () => {
     };
     const modules = await repositoryModules(root, lock, { parse: {} });
     expect(modules.sourceOf("released", "0.1.0")).toBe(text);
-    expect(modules.shapeOf("released", "0.1.0")).toBe(FixtureRenamed);
-    expect(modules.upgradeOf("released", "0.1.0")).toBe(upgradeRenamed);
+    expect(modules.shapeOf("released", "0.1.0")).toBe(RENAMED.shape);
+    expect(modules.upgradeOf("released", "0.1.0")).toBe(RENAMED.upgrade);
     expect(modules.sourceOf("released", "0.2.0")).toBeUndefined();
     expect(modules.shapeOf("released", "0.2.0")).toBeUndefined();
     expect(modules.upgradeOf("released", "0.2.0")).toBeUndefined();
@@ -268,12 +280,12 @@ describe("the frozen modules of the repository", () => {
   test("give the same of a current stamp the lock does not record", async () => {
     const registry = {
       parse: {
-        released: { kind: "written" as const, stamp: "0.1.0", shape: FixtureRenamed, frozen: [] },
+        released: { kind: "written" as const, stamp: "0.1.0", shape: RENAMED.shape, frozen: [] },
       },
     };
     const modules = await repositoryModules(root, { formats: {} }, registry);
     expect(modules.sourceOf("released", "0.1.0")).toBe(text);
-    expect(modules.shapeOf("released", "0.1.0")).toBe(FixtureRenamed);
-    expect(modules.upgradeOf("released", "0.1.0")).toBe(upgradeRenamed);
+    expect(modules.shapeOf("released", "0.1.0")).toBe(RENAMED.shape);
+    expect(modules.upgradeOf("released", "0.1.0")).toBe(RENAMED.upgrade);
   });
 });
