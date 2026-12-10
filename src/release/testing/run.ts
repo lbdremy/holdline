@@ -38,6 +38,28 @@ export function run(
   };
 }
 
+/** A command and its arguments. */
+export interface Command {
+  readonly command: string;
+  readonly args: readonly string[];
+}
+
+/** Runs each command in order, its output captured, stopping at the first that fails. Gives `null`
+ *  when all pass, or the failed one's name and output. */
+export function runEach(
+  commands: readonly Command[],
+  options: Pick<RunOptions, "cwd" | "env">,
+): string | null {
+  for (const { command, args } of commands) {
+    const { code, stdout, stderr } = run(command, args, options);
+    if (code !== 0) {
+      const name = [command, ...args].join(" ");
+      return `${name} failed:\n${`${stdout}${stderr}`.trim()}`;
+    }
+  }
+  return null;
+}
+
 /** Runs git in `cwd`, its output captured. */
 export function git(cwd: string, args: readonly string[], env?: RunOptions["env"]): RunResult {
   return run("git", args, env === undefined ? { cwd } : { cwd, env });

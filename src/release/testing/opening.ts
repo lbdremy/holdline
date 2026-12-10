@@ -8,19 +8,14 @@ import path from "node:path";
 import { Result } from "effect";
 import { compareStamps, isStamp } from "../../contracts/stamp.js";
 import { frozenModulePath, readLock } from "../../contracts/testing/history.js";
-import { run } from "./run.js";
-import type { RunOptions } from "./run.js";
+import { runEach } from "./run.js";
+import type { Command, RunOptions } from "./run.js";
 import { highestReleased, nextMinor, readVersion, releasedTags } from "./versions.js";
 import type { ReleasedTag } from "./versions.js";
 
-/** A command that regenerates files derived from the version or the formats. */
-interface Generator {
-  readonly command: string;
-  readonly args: readonly string[];
-}
-
-/** holdline's generators, in the order they run. */
-export const GENERATORS: readonly Generator[] = [
+/** holdline's generators, which regenerate what derives from the version or the formats, in the
+ *  order they run. */
+export const GENERATORS: readonly Command[] = [
   { command: "pnpm", args: ["gen:json-schemas"] },
   { command: "pnpm", args: ["gen:usage-spec"] },
   { command: "pnpm", args: ["gen:reference"] },
@@ -38,7 +33,7 @@ interface OpeningRequest {
   /** The version to open, as given: refused unless it is X.Y.Z. */
   readonly version: string;
   readonly formats: readonly Format[];
-  readonly generators: readonly Generator[];
+  readonly generators: readonly Command[];
   /** The environment of every process, by default this one's. */
   readonly env?: RunOptions["env"];
   /** The opened version has just been released, or is rehearsed as released, though its tag may not
@@ -65,7 +60,7 @@ interface Change {
 interface OpeningPlan extends Change {
   readonly root: string;
   readonly version: string;
-  readonly generators: readonly Generator[];
+  readonly generators: readonly Command[];
   readonly env: RunOptions["env"];
 }
 
@@ -242,15 +237,9 @@ export function applyOpening(plan: OpeningPlan): Result.Result<string, string> {
   if (Result.isFailure(written) || written.success !== version) {
     return Result.fail(`package.json does not name ${version} once written`);
   }
-  for (const { command, args } of plan.generators) {
-    const options = env === undefined ? { cwd: root } : { cwd: root, env };
-    const { code, stdout, stderr } = run(command, args, options);
-    if (code !== 0) {
-      const name = [command, ...args].join(" ");
-      return Result.fail(`${name} failed:\n${`${stdout}${stderr}`.trim()}`);
-    }
-  }
-  return Result.succeed(version);
+  const options = env === undefined ? { cwd: root } : { cwd: root, env };
+  const failed = runEach(plan.generators, options);
+  return failed === null ? Result.succeed(version) : Result.fail(failed);
 }
 
 /** The plan of `request` on the repository as it is: its lock, its tags and its opened version. */
