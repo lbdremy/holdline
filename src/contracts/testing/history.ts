@@ -1,7 +1,8 @@
 // The history lock, history.lock.json: for each format, the digest of the source of every shape at a
 // released stamp. A release records the digests; from then on a released shape is never edited, and
-// a change takes a new stamp. The check reads no file: its caller gives it each frozen module's
-// source and exports.
+// a change takes a new stamp: the opened version, the one package.json names between two releases,
+// never a patch. Until the release locks it, that stamp's module already exports its shape. The
+// check reads no file: its caller gives it each frozen module's source and exports.
 //
 // The digest pins one module's text, so a released shape is pinned by its source, not by a JSON
 // Schema derived from it: Effect leaves out of a JSON Schema every filter that has no JSON Schema
@@ -14,7 +15,6 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Predicate, Result, Schema } from "effect";
-import type { FormatDescriptor } from "../format.js";
 import { compareStamps } from "../stamp.js";
 
 const Lock = Schema.Struct({
@@ -37,24 +37,6 @@ const decodeLock = Schema.decodeUnknownResult(Schema.fromJsonString(Lock), {
 /** The lock `text` holds, or why it is not a lock, naming the path that does not match. */
 export function readLock(text: string): Result.Result<HistoryLock, string> {
   return Result.mapError(decodeLock(text), String);
-}
-
-/** The written formats of `registry`, as `<format> <stamp>`, whose current stamp is released (at or
- *  below `version`, the holdline last released) and missing from `lock`: a released shape that
- *  could still be edited in place. A stamp above `version` is not released yet, and changes in
- *  place until the release records it. */
-export function releasedUnlocked(
-  registry: { readonly formats: readonly FormatDescriptor[] },
-  lock: HistoryLock,
-  version: string,
-): readonly string[] {
-  return registry.formats.flatMap((format) =>
-    format.kind === "written" &&
-    compareStamps(format.stamp, version) <= 0 &&
-    lock.formats[format.name]?.[format.stamp] === undefined
-      ? [`${format.name} ${format.stamp}`]
-      : [],
-  );
 }
 
 /** What the lock records of a module: the SHA-256 of its source text. */
@@ -105,13 +87,22 @@ function writtenFormats(registry: Registry): ReadonlyMap<string, Written> {
   );
 }
 
+// The convention: the shape of <format> released at <X.Y.Z> is frozen in
+// src/contracts/frozen/<format>/v<X.Y.Z>.ts, a module whose only schema export is that shape and
+// which, unless X.Y.Z is the format's first stamp, exports as `upgrade` the function that reads a
+// value of the stamp before into it. The folder is the format's name as is and the stamp keeps its
+// dots, so no two (format, stamp) share a path (0.1.0 and 0.10.0 do not collide).
+export function frozenModulePath(format: string, stamp: string): string {
+  return `src/contracts/frozen/${format}/v${stamp}.ts`;
+}
+
 /** Why the locked (format, stamp) no longer holds, or `null` when it does. Its module's source must
  *  have the locked digest, and the shape the format reads at that stamp must be the module's export
  *  itself: two shapes that derive one JSON Schema may still decode differently. */
 function broken(
   written: Written | undefined,
   locked: { readonly format: string; readonly stamp: string; readonly digest: string },
-  modules: FrozenModules,
+  { opened, modules }: { readonly opened: string; readonly modules: FrozenModules },
 ): string | null {
   const { format, stamp, digest } = locked;
   if (written === undefined) {
@@ -139,8 +130,32 @@ function broken(
     return null;
   }
   return written.stamp === stamp
-    ? "the current shape must be the one its frozen module exports; a change takes a new stamp"
+    ? `the current shape must be the one its frozen module exports; a change takes the opened version's stamp, ${opened}, in ${frozenModulePath(format, opened)}, which exports the upgrade from ${stamp}`
     : "the frozen shape must be the one its frozen module exports";
+}
+
+/** Why the current stamp of `written`, which the lock does not record, cannot be the next release's,
+ *  or `null` when it can: it is the opened version, not a patch, and its module exports the current
+ *  shape. */
+function unreleased(
+  [format, { stamp, shape }]: readonly [string, Written],
+  { opened, modules }: { readonly opened: string; readonly modules: FrozenModules },
+): string | null {
+  if (stamp !== opened) {
+    return `an unreleased stamp is the opened version, ${opened}`;
+  }
+  const [major, minor, patch] = stamp.split(".").map(Number);
+  if (major !== undefined && minor !== undefined && patch !== 0) {
+    const next = `${major}.${minor + 1}.0`;
+    return `a format changes only in a minor or major release; open ${next} with \`pnpm release:open ${next}\``;
+  }
+  const file = frozenModulePath(format, stamp);
+  if (modules.sourceOf(format, stamp) === undefined) {
+    return `the current shape must be exported by ${file}, which does not exist`;
+  }
+  return modules.shapeOf(format, stamp) === shape
+    ? null
+    : `the current shape must be the one ${file} exports`;
 }
 
 /** The stamp of `written` right after `stamp`: the lowest of its stamps above it. */
@@ -180,19 +195,23 @@ function strayUpgrades(
 
 /** The failures of `registry` against `lock`: every locked shape that is gone, was edited, or is not
  *  the one its frozen module exports, every upgrade not taken from the frozen module of the stamp
- *  it reads into, and every frozen shape not locked. */
+ *  it reads into, every frozen shape not locked, and every current stamp not locked that is not the
+ *  `opened` version (the X.Y.Z `package.json` names), is a patch, or whose module does not export
+ *  the current shape. */
 export function checkHistory({
   registry,
   lock,
+  opened,
   ...modules
 }: FrozenModules & {
   readonly registry: Registry;
   readonly lock: HistoryLock;
+  readonly opened: string;
 }): readonly Failure[] {
   const written = writtenFormats(registry);
   const locked = Object.entries(lock.formats).flatMap(([format, stamps]) =>
     Object.entries(stamps).flatMap(([stamp, digest]): Failure[] => {
-      const why = broken(written.get(format), { format, stamp, digest }, modules);
+      const why = broken(written.get(format), { format, stamp, digest }, { opened, modules });
       return why === null ? [] : [failure(format, stamp, why)];
     }),
   );
@@ -202,16 +221,15 @@ export function checkHistory({
       .filter(({ stamp }) => lock.formats[format]?.[stamp] === undefined)
       .map(({ stamp }) => failure(format, stamp, "the frozen shape is missing from the lock")),
   );
-  return [...locked, ...upgrades, ...unlocked];
-}
-
-// The convention: the shape of <format> released at <X.Y.Z> is frozen in
-// src/contracts/frozen/<format>/v<X.Y.Z>.ts, a module whose only schema export is that shape and
-// which, unless X.Y.Z is the format's first stamp, exports as `upgrade` the function that reads a
-// value of the stamp before into it. The folder is the format's name as is and the stamp keeps its
-// dots, so no two (format, stamp) share a path (0.1.0 and 0.10.0 do not collide).
-export function frozenModulePath(format: string, stamp: string): string {
-  return `src/contracts/frozen/${format}/v${stamp}.ts`;
+  const pending = [...written].flatMap((entry): Failure[] => {
+    const [format, { stamp }] = entry;
+    if (lock.formats[format]?.[stamp] !== undefined) {
+      return [];
+    }
+    const why = unreleased(entry, { opened, modules });
+    return why === null ? [] : [failure(format, stamp, why)];
+  });
+  return [...locked, ...upgrades, ...unlocked, ...pending];
 }
 
 /** What the module at `file` exports: its one schema and its `upgrade`, each `undefined` when there
@@ -229,13 +247,19 @@ async function exportsOf(
 }
 
 /** The frozen modules of the repository at `root`, by the convention, for every stamp `lock`
- *  records. */
-export async function repositoryModules(root: string, lock: HistoryLock): Promise<FrozenModules> {
+ *  records and the current stamp of every written format of `registry`. */
+export async function repositoryModules(
+  root: string,
+  lock: HistoryLock,
+  registry: Registry,
+): Promise<FrozenModules> {
   const fileOf = (format: string, stamp: string): string =>
     path.join(root, frozenModulePath(format, stamp));
-  const files = Object.entries(lock.formats)
-    .flatMap(([format, stamps]) => Object.keys(stamps).map((stamp) => fileOf(format, stamp)))
-    .filter((file) => existsSync(file));
+  const locked = Object.entries(lock.formats).flatMap(([format, stamps]) =>
+    Object.keys(stamps).map((stamp) => fileOf(format, stamp)),
+  );
+  const current = [...writtenFormats(registry)].map(([format, { stamp }]) => fileOf(format, stamp));
+  const files = [...new Set([...locked, ...current])].filter((file) => existsSync(file));
   const loaded = new Map(
     await Promise.all(files.map(async (file) => [file, await exportsOf(file)] as const)),
   );
