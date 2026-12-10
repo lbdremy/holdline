@@ -54,7 +54,7 @@ Both commands are already in `security.agentCommands`: phase-02 regenerates `hol
 - Before committing, the cut stages exactly the files it wrote. It fails, and rolls back, when a check left any other tracked or untracked change, so that the release commit is exactly what was checked. Loss accepted: a check that rewrites a tracked file blocks the release until it is fixed.
 - The rehearsal restores the working tree from a snapshot of the files it writes, not with `git reset`, because a rehearsal may run on a dirty tree. Loss accepted: the restore covers only the paths the rehearsal writes. Anything else that `pnpm typecheck` or `pnpm test` writes is theirs to clean up, as today.
 
-## Open questions
+## Arbitrated questions
 
 ### q-rehearse-grant — How does the run prove `ac-rehearse-green`, that `pnpm release:cut --rehearse` exits 0 on the repository as it lands? A test cannot prove it: the rehearsal runs `pnpm test`, which would run the test again.
 
@@ -62,6 +62,13 @@ Both commands are already in `security.agentCommands`: phase-02 regenerates `hol
 - grant — Add `pnpm release:cut --rehearse` to `security.agentCommands` for this run, so that phase-06 runs it on its worktree. — abandons: The boundary between the session and the maintainer's credentials: the session writes `src/release/testing/cut.ts` and `package.json`'s `release:cut` script in this very run. So it can make the granted command run anything outside the gate, including a real cut that commits, signs a tag with the maintainer's key and pushes `main` and the tag to `origin`.
 
 Recommendation: no-grant — The rehearsal's scratch tests prove its behaviour, and the real-tree proof is one command the maintainer runs before merging. The CI job repeats it on every pull request afterwards. A grant would let the session turn the very command it writes into a signed push to `origin`.
+
+Decision: no-grant — by operator (Rémy Loubradou), 2026-12-10
+Why: The rehearsal's scratch tests prove its behaviour, and the real-tree proof is one command the maintainer runs before merging. The CI job repeats it on every pull request afterwards. A grant would let the session turn the very command it writes into a signed push to `origin`. Advocate: The strongest case for grant: phase-06's gate would see the real rehearsal pass on the real tree, so a release-bound test would be caught and fixed inside the run instead of waiting for the maintainer's pre-merge run. Principles: C2, C4. Reversibility: cheap. Revised: none. Phase: phase-06.
+
+## Decision log
+
+- 2026-12-10 q-rehearse-grant decided no-grant — operator (Rémy Loubradou)
 
 ---
 
