@@ -61,7 +61,7 @@ export const FIXTURE_LOCK = {
   },
 };
 
-/** A lock that also records `fixture-renamed`'s current stamp, 0.3.0, as released. */
+/** A lock that also records both current stamps, 0.3.0, as released. */
 export const RELEASED_LOCK = {
   formats: {
     ...FIXTURE_LOCK.formats,
@@ -69,17 +69,22 @@ export const RELEASED_LOCK = {
       ...FIXTURE_LOCK.formats["fixture-renamed"],
       "0.3.0": fixtureDigest("fixture-renamed", "0.3.0"),
     },
+    "fixture-added": {
+      ...FIXTURE_LOCK.formats["fixture-added"],
+      "0.3.0": fixtureDigest("fixture-added", "0.3.0"),
+    },
   },
 };
 
 /** The messages of the failures of `registry` (the fixtures by default) against `lock`, its modules
- *  read as the fixtures' unless `modules` says otherwise. */
+ *  read as the fixtures' unless `modules` says otherwise, with `opened` the version `package.json`
+ *  would name: by default the fixtures' current stamp. */
 export function fixtureFailures(
   lock: CheckInput["lock"],
   modules: Partial<typeof fixtureModules> = {},
-  registry: CheckInput["registry"] = fixtures,
+  { registry = fixtures, opened = "0.3.0" }: Partial<Pick<CheckInput, "registry" | "opened">> = {},
 ): readonly string[] {
-  return checkHistory({ registry, lock, ...fixtureModules, ...modules }).map(
+  return checkHistory({ registry, lock, opened, ...fixtureModules, ...modules }).map(
     ({ message }) => message,
   );
 }
