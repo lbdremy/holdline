@@ -3,7 +3,7 @@
 For the author of a tool that reads holdline's files (a dashboard of the debt left, a review bot), and for anyone who
 wants to know what a baseline's `$schema` promises across upgrades.
 
-holdline is not released yet. Its formats are added by its adapters, and come today from Oxlint's commands,
+holdline's formats are added by its adapters, and come today from Oxlint's commands,
 TypeScript's (`holdline tsconfig`), holdline's Knip reporter and Knip's commands (`holdline knip`):
 
 | Format              | Kind    | Stamp or versions accepted | What it is                                                                 |
@@ -70,7 +70,7 @@ read.
 
 ## Across upgrades
 
-**Until the first release**, the formats are changed in place: a shape may change and keep its stamp, 0.1.0. Nothing is
+**0.1.0 was the first release**, and its shapes are locked. Before it, the formats were changed in place: nothing is
 promised about a file written by an unreleased holdline.
 
 **From the first release on**, a released shape is frozen, and its digest is locked in the repository's
@@ -93,6 +93,27 @@ promised about a file written by an unreleased holdline.
 - **A file from a newer release is refused**, with the kind `newer-release` and a message that asks to upgrade
   holdline. It is never read in part. "Newer" compares the file's stamp with the format's current stamp, not with the
   version of holdline you installed.
+
+### Changing a format
+
+For a contributor to holdline. A change to a format takes the opened version's stamp, the version `package.json` names.
+With `oxlint-baseline` at 0.1.0 and 0.2.0 opened:
+
+1. Write the new shape in `src/contracts/frozen/oxlint-baseline/v0.2.0.ts`, with the `upgrade` that reads a 0.1.0 value
+   into it.
+2. In the format's definition, `src/contracts/oxlintBaseline.ts`, set the stamp to 0.2.0, take the shape from that
+   module, and list the 0.1.0 shape as frozen, with that `upgrade`.
+3. Run `pnpm gen:json-schemas`.
+
+The released module, `v0.1.0.ts`, is never edited. When the current shape at 0.1.0 is not the one that module exports,
+the history check names the stamp to take, the module to write and the upgrade it must export:
+
+```
+oxlint-baseline 0.1.0: the current shape must be the one its frozen module exports; a change takes the opened version's stamp, 0.2.0, in src/contracts/frozen/oxlint-baseline/v0.2.0.ts, which exports the upgrade from 0.1.0.
+```
+
+Until a release locks it, the 0.2.0 module may still change. No format changes in a patch cycle: when a patch is
+opened, re-open a minor with `pnpm release:open <X.Y.Z>`.
 
 ## When a file cannot be read
 
