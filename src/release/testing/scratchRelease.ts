@@ -191,7 +191,7 @@ export function generatedFiles(version: string): Readonly<Record<string, string>
 }
 
 /** Fake generators, which write `generatedFiles` of the version `package.json` names. */
-const FAKE_GENERATORS: readonly Command[] = GENERATED.map(([file, word]) => ({
+export const FAKE_GENERATORS: readonly Command[] = GENERATED.map(([file, word]) => ({
   command: process.execPath,
   args: [
     "-e",

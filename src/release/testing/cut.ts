@@ -13,7 +13,7 @@ import type { Command, RunOptions } from "./run.js";
 import { nextMinor } from "./versions.js";
 
 /** A check of the release, and the name the cut gives it. */
-interface Check extends Command {
+export interface Check extends Command {
   readonly label: string;
 }
 
@@ -44,7 +44,7 @@ interface Output {
   readonly err: (line: string) => void;
 }
 
-interface CutOptions {
+export interface CutOptions {
   readonly root: string;
   /** The environment of every process the cut runs, by default this one's. */
   readonly env?: NonNullable<RunOptions["env"]>;
@@ -58,7 +58,7 @@ interface CutOptions {
 }
 
 /** A step that failed, and what it printed. */
-interface Failure {
+export interface Failure {
   readonly step: string;
   readonly detail: string;
 }
@@ -74,7 +74,7 @@ function unstaged(stdout: string): readonly string[] {
 }
 
 /** Runs each check in order, stopping at the first that fails. */
-function runChecks(
+export function runChecks(
   { root, env, stdio, checks, output }: CutOptions,
   version: string,
 ): Failure | null {
@@ -181,29 +181,44 @@ function refusalOf(stderr: string): string {
   return (rejected ?? lines.at(-1) ?? "").replace(/^!\s*/u, "");
 }
 
+/** The opening of `next` once its predecessor is released, or rehearsed as released. */
+export function planNext(
+  { root, env, formats }: CutOptions,
+  next: string,
+): ReturnType<typeof planOnRepository> {
+  const request = { root, env, version: next, formats, generators: [], previousReleased: true };
+  return planOnRepository(request);
+}
+
+/** Writes a planned opening and regenerates what derives from it. Gives the generated paths. */
+export function writeOpening(
+  { root, env, generators }: CutOptions,
+  plan: Parameters<typeof applyOpening>[0],
+): Result.Result<readonly string[], string> {
+  const applied = applyOpening(plan);
+  if (Result.isFailure(applied)) {
+    return Result.fail(applied.failure);
+  }
+  return Result.map(regenerate({ root, generators, env }), ({ paths }) => paths);
+}
+
 /** Writes the opening of `next` and commits it, without pushing. No stamp is restamped: the cut has
  *  just locked every one. */
 function commitOpening(options: CutOptions, inRepository: Git, next: string): Failure | null {
-  const { root, env, output, formats, generators } = options;
   const step = `the opening of ${next}`;
-  const request = { root, env, version: next, formats, generators: [], previousReleased: true };
-  const planned = planOnRepository(request);
+  const planned = planNext(options, next);
   if (Result.isFailure(planned)) {
     return { step, detail: planned.failure };
   }
-  const applied = applyOpening(planned.success);
-  if (Result.isFailure(applied)) {
-    return { step, detail: applied.failure };
-  }
-  const regenerated = regenerate({ root, generators, env });
-  if (Result.isFailure(regenerated)) {
-    return { step, detail: regenerated.failure };
+  const generated = writeOpening(options, planned.success);
+  if (Result.isFailure(generated)) {
+    return { step, detail: generated.failure };
   }
   const written = planned.success.writes.map(({ file }) => file);
-  const paths = [written, planned.success.removes, regenerated.success.paths].flat();
+  const paths = [written, planned.success.removes, generated.success].flat();
   const failed = commitExactly(inRepository, paths, `release: open ${next}`);
   if (failed === null) {
-    output.out(`✓ opened ${next}: ${written.join(", ")}`);
+    options.output.out(`✓ opened ${next}: ${written.join(", ")}`);
   }
   return failed;
 }
