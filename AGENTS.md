@@ -27,6 +27,8 @@ This repo uses **pnpm** (the `packageManager` field of `package.json`) and the t
 - `pnpm knip`: dead code and unused dependencies, in default and `--production --strict` mode, judged by
   `holdline knip check` against `knip-baseline.json`. `pnpm knip:prune` lowers the baseline after a fix.
 - `pnpm audit:security`: dependencies, secrets, code and release surface (`scripts/security/`).
+- `pnpm release:cut`: releases the version `package.json` names (`docs/release.md`). The maintainer's, never an agent's.
+- `pnpm release:open <X.Y.Z>`: re-opens the cycle under another version. The maintainer's, never an agent's.
 
 ## The guardrails are the maintainer's
 
