@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612091151-release-cycle.md
 completes-spec: true
+approved:
+  date: 2026-12-10
+  baseline: 07c194b
 ---
 # Release cycle
 

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.phax.run/schemas/plan-approval-record/0.40.0.json",
+  "artifact": "docs/plans/2612101024-release-cycle-plan.md",
+  "planFingerprint": "e3316ad5e07da11a14c63e9f352678b2fa4bd91df4623244d29dab62b338cd85",
+  "approvedAt": "2026-12-10T10:47:52.520Z",
+  "baseline": "07c194b935711fb9bf049a4d4879eba601491e0f",
+  "code": null,
+  "sourceSpec": {
+    "path": "docs/specs/2612091151-release-cycle.md",
+    "fingerprint": "5cddb7c779e26f34286c5af584e2d537489c96005cefce031a4fabc701bc9cc3"
+  },
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
