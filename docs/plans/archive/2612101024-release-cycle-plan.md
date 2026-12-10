@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612091151-release-cycle.md
 completes-spec: true
 approved:
