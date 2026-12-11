@@ -11,10 +11,10 @@ export const unknownFact: unique symbol = Symbol.for("holdline.unknown-fact");
 
 export type UnknownFact = typeof unknownFact;
 
-/** Whether `value` is the unknown marker. */
-export function isUnknownFact(value: unknown): value is UnknownFact {
-  return value === unknownFact;
-}
+/** Whether `value` is the unknown marker. The arrow writes no predicate of its own: the compiler
+ *  infers one from its body and checks it against the annotation. */
+export const isUnknownFact: (value: unknown) => value is UnknownFact = (value) =>
+  value === unknownFact;
 
 /** A shape: an Effect Schema whose value is `T`, decoded and encoded with no service. */
 export type Shape<T> = Schema.ConstraintCodec<T, unknown>;

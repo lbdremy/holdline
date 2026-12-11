@@ -153,6 +153,13 @@ describe("the probe", () => {
   });
 });
 
+describe("holdline's own contracts", () => {
+  test("narrow without a construct the plugin reports", () => {
+    const files = ["src/contracts/format.ts", "src/contracts/formats.ts"];
+    expect(runPlugin(files, { typeAware: false })).toStrictEqual([]);
+  });
+});
+
 describe("the plugin's default export", () => {
   test("is named type-escapes and defines the four rules, none taking options", () => {
     expect(typeEscapes.meta.name).toBe("type-escapes");

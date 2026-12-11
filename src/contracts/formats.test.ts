@@ -1,7 +1,8 @@
 import { Schema } from "effect";
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 import type { Failed, Failure, WrittenResult } from "./failure.js";
 import { isUnknownFact, unknownFact } from "./format.js";
+import type { UnknownFact } from "./format.js";
 import { defineFormats } from "./formats.js";
 import { stampUrl } from "./stamp.js";
 import {
@@ -192,6 +193,10 @@ describe("parseDocument", () => {
     const written = fixtures.write("fixture-added", addedValue);
     const current = valueOf(fixtures.parse["fixture-added"](written));
     expect(isUnknownFact(current.entries[0]?.owner)).toBe(false);
+  });
+
+  test("isUnknownFact narrows an unknown value to the marker's type", () => {
+    expectTypeOf(isUnknownFact).guards.toEqualTypeOf<UnknownFact>();
   });
 
   test.each([
