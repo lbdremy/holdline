@@ -87,7 +87,7 @@ describe("a cut", () => {
         locked,
         `${locked},\n      "0.2.0": "${digestOf(READY_MODULE)}"`,
       ),
-      [NOTES]: `${READY_NOTES}\n## Formats\n\n- \`oxlint-baseline\` is stamped 0.2.0: ${URL_020}. A file stamped 0.1.0 is still read, upgraded in memory; holdline 0.1.0 refuses a file stamped 0.2.0.\n`,
+      [NOTES]: `${READY_NOTES}\n## Formats\n\n- \`oxlint-baseline\` is stamped 0.2.0: ${URL_020}. A file stamped 0.1.0 is still read, upgraded in memory; a holdline before 0.2.0 refuses a file stamped 0.2.0.\n`,
       ...generated,
     });
   });

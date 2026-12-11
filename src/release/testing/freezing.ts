@@ -70,7 +70,7 @@ export function formatsSection(frozen: readonly Frozen[]): readonly string[] {
     const url = stampUrl(name, stamp);
     return previous === undefined
       ? `- \`${name}\` is new, stamped ${stamp}: ${url}.`
-      : `- \`${name}\` is stamped ${stamp}: ${url}. A file stamped ${previous} is still read, upgraded in memory; holdline ${previous} refuses a file stamped ${stamp}.`;
+      : `- \`${name}\` is stamped ${stamp}: ${url}. A file stamped ${previous} is still read, upgraded in memory; a holdline before ${stamp} refuses a file stamped ${stamp}.`;
   });
 }
 

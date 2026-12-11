@@ -96,7 +96,7 @@ describe("the release notes", () => {
       Result.succeed({ paths: [NOTES_PATH] }),
     );
     expect(read(NOTES_PATH)).toBe(
-      `${NOTES}\n## Formats\n\n- \`oxlint-baseline\` is stamped 0.2.0: ${URL_020}. A file stamped 0.1.0 is still read, upgraded in memory; holdline 0.1.0 refuses a file stamped 0.2.0.\n`,
+      `${NOTES}\n## Formats\n\n- \`oxlint-baseline\` is stamped 0.2.0: ${URL_020}. A file stamped 0.1.0 is still read, upgraded in memory; a holdline before 0.2.0 refuses a file stamped 0.2.0.\n`,
     );
   });
 
@@ -104,6 +104,14 @@ describe("the release notes", () => {
     const frozen = [{ name: "oxlint-baseline", stamp: "0.2.0", previous: undefined }];
     expect(formatsSection(frozen)).toStrictEqual([
       `- \`oxlint-baseline\` is new, stamped 0.2.0: ${URL_020}.`,
+    ]);
+  });
+
+  test("name every holdline before the release as refusing it, not the previous stamp", () => {
+    const URL_050 = "https://unpkg.com/@lbdremy/holdline@0.5.0/json/oxlint-baseline.schema.json";
+    const frozen = [{ name: "oxlint-baseline", stamp: "0.5.0", previous: "0.1.0" }];
+    expect(formatsSection(frozen)).toStrictEqual([
+      `- \`oxlint-baseline\` is stamped 0.5.0: ${URL_050}. A file stamped 0.1.0 is still read, upgraded in memory; a holdline before 0.5.0 refuses a file stamped 0.5.0.`,
     ]);
   });
 
