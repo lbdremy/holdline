@@ -82,6 +82,22 @@
     {
       "term": "probe file",
       "definition": "A source file written by the package verification that holds one occurrence of each construct the plugin reports."
+    },
+    {
+      "term": "sample",
+      "definition": "A TypeScript file of holdline's repository that shows one form a rule of the plugin reads: a failing sample is one the rule reports, a passing sample one it does not. Each rule has its own set."
+    },
+    {
+      "term": "counterpart",
+      "definition": "The passing sample that writes the same thing as a failing sample without the escape, paired with it by file name."
+    },
+    {
+      "term": "expectation",
+      "definition": "The record, per rule, of each of its samples and the diagnostics the rule reports on it: the lines it reports for a failing sample, none for a passing one."
+    },
+    {
+      "term": "rule page",
+      "definition": "The generated docs page of one rule of the plugin, built from its samples."
     }
   ],
   "requirements": [
@@ -174,6 +190,54 @@
       "title": "The installed plugin is verified",
       "pattern": "ubiquitous",
       "statement": "The package verification SHALL run Oxlint in the scratch project, with `jsPlugins` naming the installed export, on a probe file, and SHALL fail unless the report holds one diagnostic of each of the four rules."
+    },
+    {
+      "id": "r-samples",
+      "title": "Each rule has its samples",
+      "pattern": "ubiquitous",
+      "statement": "Each rule of the plugin SHALL have its own set of samples, holding at least two failing samples and at least two passing samples."
+    },
+    {
+      "id": "r-samples-coverage",
+      "title": "The samples cover every form the rule reads",
+      "pattern": "ubiquitous",
+      "statement": "The failing samples of each rule SHALL cover every form the rule reports, and its passing samples every form it does not report: for `no-type-predicate`, a function declaration, an arrow, a method with `this is T` and a callback failing, and an inferred predicate, a decoder's own predicate, a plain boolean function and a bodyless signature passing; for `no-assertion-function`, a function declaration, a method with `asserts this` and an arrow with a bare `asserts x` failing, and a function that returns the decoded value and a bodyless signature passing; for `no-ambient-value`, a `declare const`, a `declare function`, a `declare` class field, a value in a `declare global` block and a value in a `.d.ts` file failing, and a type-only module augmentation and a `.d.ts` file of types only passing; for `no-definite-assignment`, a `let x!: T` and a class field `x!: T` failing, and a value set at its declaration, a field set in the constructor and an optional field passing."
+    },
+    {
+      "id": "r-samples-counterpart",
+      "title": "Each failing sample shows the escape-free way",
+      "pattern": "ubiquitous",
+      "statement": "Each failing sample SHALL have a counterpart of the same file name among its rule's passing samples, or SHALL state in its leading comment why no escape-free form of it exists."
+    },
+    {
+      "id": "r-samples-compile",
+      "title": "The samples compile",
+      "pattern": "ubiquitous",
+      "statement": "Each sample SHALL be a TypeScript file that `pnpm typecheck` checks under holdline's tsconfig, so that a sample that does not compile fails the checks."
+    },
+    {
+      "id": "r-samples-exact",
+      "title": "The tests require exactly the expected diagnostics",
+      "pattern": "event",
+      "statement": "WHEN the tests run Oxlint with the plugin on every sample THE tests SHALL fail unless each failing sample is reported by its own rule at exactly the lines of its expectation and by no other rule of the plugin, and each passing sample is reported by no rule of the plugin."
+    },
+    {
+      "id": "r-samples-orphans",
+      "title": "No sample without an expectation",
+      "pattern": "unwanted",
+      "statement": "IF a sample has no expectation, or an expectation names a sample that does not exist, THEN the tests SHALL fail and name it."
+    },
+    {
+      "id": "r-rule-page",
+      "title": "Each rule's page is generated from its samples",
+      "pattern": "ubiquitous",
+      "statement": "The rule page of each rule SHALL be written by a generator the repository runs as a `pnpm gen:` script, as it runs the command reference's, and SHALL show each failing sample beside its counterpart with the message the rule reports on it, every example of the page coming from a sample."
+    },
+    {
+      "id": "r-rule-page-fresh",
+      "title": "A stale rule page fails",
+      "pattern": "unwanted",
+      "statement": "IF a rule page differs from what the generator writes from the current samples THEN a test SHALL fail, naming the page and the command that regenerates it."
     }
   ],
   "surface": [
@@ -218,6 +282,27 @@
       "binding": "indicative",
       "before": "\"plugins\": [\"eslint\", \"typescript\", \"unicorn\", \"oxc\", \"import\", \"promise\", \"node\", \"vitest\"],\n\"rules\": {\n  \"typescript/consistent-type-assertions\": [\"error\", { \"assertionStyle\": \"never\" }],",
       "after": "\"plugins\": [\"eslint\", \"typescript\", \"unicorn\", \"oxc\", \"import\", \"promise\", \"node\", \"vitest\"],\n\"jsPlugins\": [\"./src/…/typeEscapes.ts\"],\n\"rules\": {\n  \"typescript/consistent-type-assertions\": [\"error\", { \"assertionStyle\": \"never\" }],\n  \"type-escapes/no-type-predicate\": \"error\",\n  \"type-escapes/no-assertion-function\": \"error\",\n  \"type-escapes/no-ambient-value\": \"error\",\n  \"type-escapes/no-definite-assignment\": \"error\","
+    },
+    {
+      "surface": "file: the samples of each rule",
+      "summary": "A contributor sees each rule's failing and passing forms as real, compiling TypeScript files, each failing one beside its escape-free counterpart, with the diagnostics the rule is expected to report.",
+      "binding": "indicative",
+      "before": null,
+      "after": "src/…/typeEscapes/samples/noTypePredicate/\n  expected.json\n  fails/functionDeclaration.ts   passes/functionDeclaration.ts\n  fails/arrow.ts                 passes/arrow.ts\n  fails/method.ts                passes/method.ts\n  fails/callback.ts              passes/callback.ts\n                                 passes/plainBoolean.ts\n                                 passes/bodylessSignature.ts\n\n// fails/functionDeclaration.ts\nexport function isFact(value: unknown): value is Fact {\n  return typeof value === \"object\";\n}\n\n// passes/functionDeclaration.ts\nexport const isFact = Schema.is(Fact);\n\n// expected.json\n{\n  \"fails/functionDeclaration.ts\": [3],\n  \"passes/functionDeclaration.ts\": [],\n  …\n}"
+    },
+    {
+      "surface": "file: docs/type-escapes/<rule>.md",
+      "summary": "A reader of a rule's page sees each form the rule refuses beside the way to write it without the escape, with what the rule says, all taken from the samples.",
+      "binding": "indicative",
+      "before": null,
+      "after": "<!-- Generated from the samples of type-escapes/no-type-predicate — do not edit by hand. Regenerate with: pnpm gen:type-escapes-docs -->\n# type-escapes/no-type-predicate\n\n## A function declaration\n\nRefused:\n\n```ts\nexport function isFact(value: unknown): value is Fact {\n  return typeof value === \"object\";\n}\n```\n\n> `value is Fact` is a type predicate the compiler takes on trust.\n\nWritten without the escape:\n\n```ts\nexport const isFact = Schema.is(Fact);\n```"
+    },
+    {
+      "surface": "cli: pnpm gen:type-escapes-docs",
+      "summary": "A contributor regenerates every rule page from the samples with one command, and the tests name the command when a page is stale.",
+      "binding": "indicative",
+      "before": null,
+      "after": "$ pnpm gen:type-escapes-docs\n\n$ pnpm test\n✗ docs/type-escapes/no-type-predicate.md is stale: run pnpm gen:type-escapes-docs"
     }
   ],
   "nonGoals": [
@@ -382,9 +467,113 @@
       "refs": [
         "r-self-clean"
       ]
+    },
+    {
+      "id": "ac-samples-sets",
+      "name": "Each rule has failing and passing samples",
+      "given": "holdline's repository after the change",
+      "when": "the tests list the samples of each of the four rules",
+      "then": "each rule has at least two failing samples and at least two passing samples of its own, and the tests fail for a rule that has fewer",
+      "refs": [
+        "r-samples"
+      ]
+    },
+    {
+      "id": "ac-samples-coverage",
+      "name": "The samples cover every form",
+      "given": "the samples of the four rules",
+      "when": "they are read",
+      "then": "`no-type-predicate` has failing samples for a function declaration, an arrow, a method with `this is T` and a callback, and passing samples for an inferred predicate, a decoder's own predicate, a plain boolean function and a bodyless signature; `no-assertion-function` has failing samples for a function declaration, a method with `asserts this` and an arrow with a bare `asserts x`, and passing samples for a function returning the decoded value and a bodyless signature; `no-ambient-value` has failing samples for a `declare const`, a `declare function`, a `declare` class field, a value in a `declare global` block and a value in a `.d.ts` file, and passing samples for a type-only module augmentation and a `.d.ts` file of types only; `no-definite-assignment` has failing samples for `let x!: T` and a class field `x!: T`, and passing samples for a value set at its declaration, a field set in the constructor and an optional field",
+      "refs": [
+        "r-samples-coverage"
+      ]
+    },
+    {
+      "id": "ac-samples-counterpart",
+      "name": "A failing sample shows its escape-free form",
+      "given": "a failing sample `fails/arrow.ts` of `no-type-predicate` with no `passes/arrow.ts` beside it and no leading comment saying why none exists",
+      "when": "the tests run",
+      "then": "they fail and name `fails/arrow.ts`; with `passes/arrow.ts` added, or with the leading comment, they pass",
+      "refs": [
+        "r-samples-counterpart"
+      ]
+    },
+    {
+      "id": "ac-samples-compile",
+      "name": "A sample that does not compile fails the checks",
+      "given": "a passing sample changed so that it assigns a `string` to a `number`",
+      "when": "`pnpm typecheck` runs",
+      "then": "it fails and names the sample's file",
+      "refs": [
+        "r-samples-compile"
+      ]
+    },
+    {
+      "id": "ac-samples-exact",
+      "name": "The tests hold each sample to its expectation",
+      "given": "the samples and their expectations",
+      "when": "the tests run Oxlint with the plugin on every sample",
+      "then": "they pass when each failing sample is reported by its own rule at exactly its expected lines and each passing sample by no rule of the plugin, and they fail, naming the sample, when a passing sample is reported, when a failing sample is reported at another line or another number of times, or when a failing sample is also reported by another rule of the plugin",
+      "refs": [
+        "r-samples-exact"
+      ]
+    },
+    {
+      "id": "ac-samples-orphans",
+      "name": "No sample without an expectation, no expectation without a sample",
+      "given": "a sample file added with no expectation, or an expectation left after its sample was removed",
+      "when": "the tests run",
+      "then": "they fail and name the sample or the expectation",
+      "refs": [
+        "r-samples-orphans"
+      ]
+    },
+    {
+      "id": "ac-rule-page",
+      "name": "A rule page is generated from its samples",
+      "given": "the samples of `no-type-predicate`",
+      "when": "`pnpm gen:type-escapes-docs` runs",
+      "then": "`docs/type-escapes/no-type-predicate.md` shows each failing sample's code beside its counterpart's, with the message the rule reports on it, and every code block of the page is the text of a sample",
+      "refs": [
+        "r-rule-page"
+      ]
+    },
+    {
+      "id": "ac-rule-page-stale",
+      "name": "A stale rule page fails the tests",
+      "given": "a rule page edited by hand, or a sample changed without running the generator",
+      "when": "`pnpm test` runs",
+      "then": "it fails with `docs/type-escapes/<rule>.md is stale: run pnpm gen:type-escapes-docs`, and passes once the generator has run",
+      "refs": [
+        "r-rule-page-fresh"
+      ]
     }
   ],
-  "openQuestions": [],
+  "openQuestions": [
+    {
+      "id": "q-samples-gates",
+      "question": "How do holdline's own gates treat the failing samples, which the plugin reports by design?",
+      "options": [
+        {
+          "id": "override-off",
+          "label": "An `overrides` entry of `.oxlintrc.json` turns the four `type-escapes` rules off on the samples, every other rule stays on, and Knip takes the samples as files the tests read",
+          "abandons": "the plugin running on literally every file holdline lints: r-self and ac-self-on, which say no override turns a rule off, are revised to except the samples, which their own tests hold instead"
+        },
+        {
+          "id": "baseline-entries",
+          "label": "The maintainer accepts each failing sample in `oxlint-baseline.json`, with the reason that it is a sample of the rule",
+          "abandons": "a baseline that holds only real exceptions: every new failing sample grows it, and the count of accepted escapes is inflated by examples"
+        },
+        {
+          "id": "ignore-samples",
+          "label": "`ignorePatterns` leaves the samples out of holdline's lint altogether",
+          "abandons": "every other Oxlint rule on the samples, so a page can show code that holdline's lint would refuse for another reason"
+        }
+      ],
+      "recommendation": "override-off",
+      "rationale": "The samples tests already hold each sample more exactly than the lint can (its rule, its lines, no other plugin rule), so turning the four rules off there loses no check, keeps every other rule on the code the pages show, and keeps the baseline for real exceptions; an `overrides` entry is how the configuration already names a whole kind of file, and it is the maintainer's change like the rest of `.oxlintrc.json`."
+    }
+  ],
   "arbitratedQuestions": [
     {
       "id": "q-scope",

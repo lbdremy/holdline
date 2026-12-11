@@ -47,6 +47,10 @@ holdline ships, as an export of its package, an Oxlint JS plugin whose rules rep
 - **definite-assignment `!`** — The `!` after a variable's or class field's name before its type annotation (`let x!: T`, `field!: T`), which tells the compiler the value is set before it is read.
 - **the plugin** — The Oxlint JS plugin holdline ships, whose name is `type-escapes` and whose rules are `no-type-predicate`, `no-assertion-function`, `no-ambient-value` and `no-definite-assignment`.
 - **probe file** — A source file written by the package verification that holds one occurrence of each construct the plugin reports.
+- **sample** — A TypeScript file of holdline's repository that shows one form a rule of the plugin reads: a failing sample is one the rule reports, a passing sample one it does not. Each rule has its own set.
+- **counterpart** — The passing sample that writes the same thing as a failing sample without the escape, paired with it by file name.
+- **expectation** — The record, per rule, of each of its samples and the diagnostics the rule reports on it: the lines it reports for a failing sample, none for a passing one.
+- **rule page** — The generated docs page of one rule of the plugin, built from its samples.
 
 ## 5. Functional requirements
 
@@ -109,6 +113,38 @@ WHILE the plugin is on in holdline's own lint THE `pnpm lint` gate SHALL pass wi
 ### 5.15 The installed plugin is verified
 
 The package verification SHALL run Oxlint in the scratch project, with `jsPlugins` naming the installed export, on a probe file, and SHALL fail unless the report holds one diagnostic of each of the four rules.
+
+### 5.16 Each rule has its samples
+
+Each rule of the plugin SHALL have its own set of samples, holding at least two failing samples and at least two passing samples.
+
+### 5.17 The samples cover every form the rule reads
+
+The failing samples of each rule SHALL cover every form the rule reports, and its passing samples every form it does not report: for `no-type-predicate`, a function declaration, an arrow, a method with `this is T` and a callback failing, and an inferred predicate, a decoder's own predicate, a plain boolean function and a bodyless signature passing; for `no-assertion-function`, a function declaration, a method with `asserts this` and an arrow with a bare `asserts x` failing, and a function that returns the decoded value and a bodyless signature passing; for `no-ambient-value`, a `declare const`, a `declare function`, a `declare` class field, a value in a `declare global` block and a value in a `.d.ts` file failing, and a type-only module augmentation and a `.d.ts` file of types only passing; for `no-definite-assignment`, a `let x!: T` and a class field `x!: T` failing, and a value set at its declaration, a field set in the constructor and an optional field passing.
+
+### 5.18 Each failing sample shows the escape-free way
+
+Each failing sample SHALL have a counterpart of the same file name among its rule's passing samples, or SHALL state in its leading comment why no escape-free form of it exists.
+
+### 5.19 The samples compile
+
+Each sample SHALL be a TypeScript file that `pnpm typecheck` checks under holdline's tsconfig, so that a sample that does not compile fails the checks.
+
+### 5.20 The tests require exactly the expected diagnostics
+
+WHEN the tests run Oxlint with the plugin on every sample THE tests SHALL fail unless each failing sample is reported by its own rule at exactly the lines of its expectation and by no other rule of the plugin, and each passing sample is reported by no rule of the plugin.
+
+### 5.21 No sample without an expectation
+
+IF a sample has no expectation, or an expectation names a sample that does not exist, THEN the tests SHALL fail and name it.
+
+### 5.22 Each rule's page is generated from its samples
+
+The rule page of each rule SHALL be written by a generator the repository runs as a `pnpm gen:` script, as it runs the command reference's, and SHALL show each failing sample beside its counterpart with the message the rule reports on it, every example of the page coming from a sample.
+
+### 5.23 A stale rule page fails
+
+IF a rule page differs from what the generator writes from the current samples THEN a test SHALL fail, naming the page and the command that regenerates it.
 
 ## 6. Surface
 
@@ -222,6 +258,68 @@ after:
       "type-escapes/no-ambient-value": "error",
       "type-escapes/no-definite-assignment": "error",
 
+### file: the samples of each rule — indicative
+
+Summary: A contributor sees each rule's failing and passing forms as real, compiling TypeScript files, each failing one beside its escape-free counterpart, with the diagnostics the rule is expected to report.
+
+    src/…/typeEscapes/samples/noTypePredicate/
+      expected.json
+      fails/functionDeclaration.ts   passes/functionDeclaration.ts
+      fails/arrow.ts                 passes/arrow.ts
+      fails/method.ts                passes/method.ts
+      fails/callback.ts              passes/callback.ts
+                                     passes/plainBoolean.ts
+                                     passes/bodylessSignature.ts
+
+    // fails/functionDeclaration.ts
+    export function isFact(value: unknown): value is Fact {
+      return typeof value === "object";
+    }
+
+    // passes/functionDeclaration.ts
+    export const isFact = Schema.is(Fact);
+
+    // expected.json
+    {
+      "fails/functionDeclaration.ts": [3],
+      "passes/functionDeclaration.ts": [],
+      …
+    }
+
+### file: docs/type-escapes/<rule>.md — indicative
+
+Summary: A reader of a rule's page sees each form the rule refuses beside the way to write it without the escape, with what the rule says, all taken from the samples.
+
+    <!-- Generated from the samples of type-escapes/no-type-predicate — do not edit by hand. Regenerate with: pnpm gen:type-escapes-docs -->
+    # type-escapes/no-type-predicate
+
+    ## A function declaration
+
+    Refused:
+
+    ```ts
+    export function isFact(value: unknown): value is Fact {
+      return typeof value === "object";
+    }
+    ```
+
+    > `value is Fact` is a type predicate the compiler takes on trust.
+
+    Written without the escape:
+
+    ```ts
+    export const isFact = Schema.is(Fact);
+    ```
+
+### cli: pnpm gen:type-escapes-docs — indicative
+
+Summary: A contributor regenerates every rule page from the samples with one command, and the tests name the command when a page is stale.
+
+    $ pnpm gen:type-escapes-docs
+
+    $ pnpm test
+    ✗ docs/type-escapes/no-type-predicate.md is stale: run pnpm gen:type-escapes-docs
+
 ## 7. Non-goals
 
 - Overloads whose implementation is looser than their signatures, array types that could be readonly where nothing writes them, and functions that throw where the project answers with values: the first two need types a JS plugin cannot reach at the pinned Oxlint, the third is a project's policy rather than a type escape; each is a later item.
@@ -294,9 +392,47 @@ Given holdline's repository after the change, when its `.oxlintrc.json` is read,
 
 Given holdline's repository after the change, when `pnpm check:full` runs, then it passes, no `oxlint-disable` comment names a `type-escapes` rule, and every `type-escapes/*` entry of `oxlint-baseline.json` has a reason written by the maintainer. (refs §5.14)
 
+### Each rule has failing and passing samples
+
+Given holdline's repository after the change, when the tests list the samples of each of the four rules, then each rule has at least two failing samples and at least two passing samples of its own, and the tests fail for a rule that has fewer. (refs §5.16)
+
+### The samples cover every form
+
+Given the samples of the four rules, when they are read, then `no-type-predicate` has failing samples for a function declaration, an arrow, a method with `this is T` and a callback, and passing samples for an inferred predicate, a decoder's own predicate, a plain boolean function and a bodyless signature; `no-assertion-function` has failing samples for a function declaration, a method with `asserts this` and an arrow with a bare `asserts x`, and passing samples for a function returning the decoded value and a bodyless signature; `no-ambient-value` has failing samples for a `declare const`, a `declare function`, a `declare` class field, a value in a `declare global` block and a value in a `.d.ts` file, and passing samples for a type-only module augmentation and a `.d.ts` file of types only; `no-definite-assignment` has failing samples for `let x!: T` and a class field `x!: T`, and passing samples for a value set at its declaration, a field set in the constructor and an optional field. (refs §5.17)
+
+### A failing sample shows its escape-free form
+
+Given a failing sample `fails/arrow.ts` of `no-type-predicate` with no `passes/arrow.ts` beside it and no leading comment saying why none exists, when the tests run, then they fail and name `fails/arrow.ts`; with `passes/arrow.ts` added, or with the leading comment, they pass. (refs §5.18)
+
+### A sample that does not compile fails the checks
+
+Given a passing sample changed so that it assigns a `string` to a `number`, when `pnpm typecheck` runs, then it fails and names the sample's file. (refs §5.19)
+
+### The tests hold each sample to its expectation
+
+Given the samples and their expectations, when the tests run Oxlint with the plugin on every sample, then they pass when each failing sample is reported by its own rule at exactly its expected lines and each passing sample by no rule of the plugin, and they fail, naming the sample, when a passing sample is reported, when a failing sample is reported at another line or another number of times, or when a failing sample is also reported by another rule of the plugin. (refs §5.20)
+
+### No sample without an expectation, no expectation without a sample
+
+Given a sample file added with no expectation, or an expectation left after its sample was removed, when the tests run, then they fail and name the sample or the expectation. (refs §5.21)
+
+### A rule page is generated from its samples
+
+Given the samples of `no-type-predicate`, when `pnpm gen:type-escapes-docs` runs, then `docs/type-escapes/no-type-predicate.md` shows each failing sample's code beside its counterpart's, with the message the rule reports on it, and every code block of the page is the text of a sample. (refs §5.22)
+
+### A stale rule page fails the tests
+
+Given a rule page edited by hand, or a sample changed without running the generator, when `pnpm test` runs, then it fails with `docs/type-escapes/<rule>.md is stale: run pnpm gen:type-escapes-docs`, and passes once the generator has run. (refs §5.23)
+
 ## 9. Open questions
 
-None.
+### q-samples-gates — How do holdline's own gates treat the failing samples, which the plugin reports by design?
+
+- override-off — An `overrides` entry of `.oxlintrc.json` turns the four `type-escapes` rules off on the samples, every other rule stays on, and Knip takes the samples as files the tests read — abandons: the plugin running on literally every file holdline lints: r-self and ac-self-on, which say no override turns a rule off, are revised to except the samples, which their own tests hold instead
+- baseline-entries — The maintainer accepts each failing sample in `oxlint-baseline.json`, with the reason that it is a sample of the rule — abandons: a baseline that holds only real exceptions: every new failing sample grows it, and the count of accepted escapes is inflated by examples
+- ignore-samples — `ignorePatterns` leaves the samples out of holdline's lint altogether — abandons: every other Oxlint rule on the samples, so a page can show code that holdline's lint would refuse for another reason
+
+Recommendation: override-off — The samples tests already hold each sample more exactly than the lint can (its rule, its lines, no other plugin rule), so turning the four rules off there loses no check, keeps every other rule on the code the pages show, and keeps the baseline for real exceptions; an `overrides` entry is how the configuration already names a whole kind of file, and it is the maintainer's change like the rest of `.oxlintrc.json`.
 
 ## 9b. Arbitrated questions
 
