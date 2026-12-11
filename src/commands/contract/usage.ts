@@ -6,7 +6,7 @@ import { argShapes, flagShapes, stdinFlagHelp, type FlagShape } from "./shapes.j
 /** What the runner says of the options it owns, once: Commander's help and the usage spec both
  *  read it, so the two never differ. */
 export const OPTION_HELP = {
-  json: "Answer in JSON: the output on stdout, messages as JSON lines on stderr",
+  json: "Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines",
   jsonSchema: "Print this command's contracts as JSON Schema, and run nothing",
   programJsonSchema: "Print the program's contracts as JSON Schema, and run nothing",
   out: "Write the document to <path> and answer the file written; - writes it to stdout",

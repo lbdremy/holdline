@@ -50,7 +50,7 @@ const ReportFlags = Schema.Struct({
     .annotateKey({
       identifier: "file",
       description:
-        "A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report",
+        "A report that holdline's reporter wrote, given by its path. A `-` names stdin. The flag can be repeated, and the reports are then compared as one. Without it, stdin holds the one report",
     }),
 });
 
@@ -60,7 +60,7 @@ const CheckFlags = Schema.Struct({
   base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed knip-baseline.json the working copy's is compared with, for example `--base origin/main`. Required where git answers; where it does not (the folder is in no work tree, or git does not run), leave it out and `check` compares with no base",
+      "The commit whose committed knip-baseline.json the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base",
   }),
 });
 
@@ -70,7 +70,7 @@ const PruneFlags = Schema.Struct({
   base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed knip-baseline.json is pruned, for example `--base HEAD`. Required: `prune` reads the baselines git committed, so where git does not answer it is refused, `--base` given or not. HEAD's still caps the result: a base other than HEAD can only shrink the file further, never restore what HEAD no longer accepts",
+      "The commit whose committed knip-baseline.json is pruned, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's baseline still caps the result. A base other than HEAD can only shrink the file further, and it never restores what HEAD no longer accepts",
   }),
 });
 
@@ -91,7 +91,14 @@ const checkCommand = (inputs: KnipInputs): Command<never, GitPresence> =>
   defineCommand.expecting<GitPresence>()({
     name: "check",
     summary: "Compare Knip's reports with knip-baseline.json; write nothing",
-    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and holds them against the entries of knip-baseline.json, keyed by file, issue type and name: every finding no entry holds, every entry of a reported issue type no finding matches any more (removed by `holdline knip prune`), every entry without a reason, and every configuration hint, which fails whatever the baseline holds. It reads the knip-baseline.json committed at `--base` too, names that base in its answer, and fails on what the baseline grew since it: an entry the base does not hold, or one whose reason was `debt` and is now an exception (a base without the file is an empty baseline; lowering never fails). Exits 0 when nothing fails; 1 when something does; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when the baseline is missing, cannot be read or holds two entries for a file, issue type and name, when an entry's issue type is reported by no report given, or when `--base` names no commit or its baseline cannot be read, or is given where git does not answer. Never writes a file. Where git does not answer in the folder (it is in no work tree, or git does not run), `--base` may be left out: `check` then compares with no base and its answer says why; given there, it is refused with 2.",
+    help: [
+      "Reads the reports that holdline's Knip reporter wrote, on stdin or from the files that `--report` names. A `-` names stdin. It merges them, so that each finding counts once. It never writes a file.",
+      "It holds the findings against the entries of knip-baseline.json, which are keyed by file, issue type and name. The check fails on every finding that no entry holds, and on every entry without a reason. It also fails on every entry of a reported issue type that no finding matches any more. `holdline knip prune` removes such an entry. Every configuration hint fails too, whatever the baseline holds.",
+      "It also reads the knip-baseline.json committed at `--base`, and names that base in its answer. It fails on what the baseline has grown since that base. The baseline grows through an entry that the base does not hold, or through an entry whose reason was `debt` and is now an exception. A base without the file counts as an empty baseline, and lowering never fails.",
+      "Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.",
+      "Exit codes:",
+      "- 0: nothing fails.\n- 1: something fails.\n- 2, when:\n  - a report is missing, cannot be read, or is not holdline's Knip report\n  - a report comes from a Knip run that could not load a configuration file\n  - no report given had Knip's configuration hints. A `--production` run gives none, so give the default run's report too\n  - the baseline is missing, cannot be read, or holds two entries for the same file, issue type and name\n  - an entry's issue type is reported by no report given\n  - `--base` names no commit, or its baseline cannot be read\n  - `--base` is given where git does not answer",
+    ].join("\n\n"),
     examples: [
       `${REPORTER} | holdline knip check --base origin/main`,
       "knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip check --report reports/knip-default.json --report - --base origin/main",
@@ -117,7 +124,13 @@ const pruneCommand = (inputs: KnipInputs): Command<never, GitPresence> =>
   defineCommand.expecting<GitPresence>()({
     name: "prune",
     summary: "Rewrite knip-baseline.json from the base's, without the entries nothing matches",
-    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at the base and at HEAD, never the working copy: drops each entry of the base's that HEAD does not hold, and each of a reported issue type that no finding matches any more, keeps every reason, adds nothing, and overwrites knip-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline knip check`'s to report; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), when the base names no commit, when the base or HEAD holds no baseline that can be read, or when an entry's issue type is reported by no report given, or when git does not answer in the folder, and nothing is written then.",
+    help: [
+      "Reads the reports that holdline's Knip reporter wrote, on stdin or from the files that `--report` names. A `-` names stdin. It also reads the knip-baseline.json committed at the base and at HEAD. It never reads the working copy's file.",
+      "It drops each entry of the base's file that HEAD does not hold. It also drops each entry of a reported issue type that no finding matches any more. It keeps every reason and never adds an entry.",
+      "It then overwrites knip-baseline.json with the result, so an entry added since the base is erased.",
+      "Exit codes:",
+      "- 0: the file is written, even when the code still goes past it. Reporting that is `holdline knip check`'s job.\n- 2, and nothing is written, when:\n  - a report is missing, cannot be read, or is not holdline's Knip report\n  - a report comes from a Knip run that could not load a configuration file\n  - no report given had Knip's configuration hints. A `--production` run gives none, so give the default run's report too\n  - a report holds a configuration hint. Fix Knip's configuration first\n  - the base names no commit\n  - the base or HEAD holds no baseline that can be read\n  - an entry's issue type is reported by no report given\n  - git does not answer in the folder",
+    ].join("\n\n"),
     examples: [
       `${REPORTER} | holdline knip prune --base HEAD`,
       "knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report - --base HEAD",
@@ -168,7 +181,12 @@ const initCommand = (inputs: KnipInputs): Command<never, unknown> =>
   defineCommand({
     name: "init",
     summary: "Write knip-baseline.json from Knip's reports, once",
-    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and writes knip-baseline.json: one entry per finding, by file, issue type and name, with the reason `debt`. Exits 0 once written; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), or when the baseline exists, and nothing is written then.",
+    help: [
+      "Reads the reports that holdline's Knip reporter wrote, on stdin or from the files that `--report` names. A `-` names stdin. It merges them, so that each finding counts once.",
+      "It then writes knip-baseline.json, with one entry for each finding, by file, issue type and name. Each entry has the reason `debt`.",
+      "Exit codes:",
+      "- 0: the baseline is written.\n- 2, and nothing is written, when:\n  - a report is missing, cannot be read, or is not holdline's Knip report\n  - a report comes from a Knip run that could not load a configuration file\n  - no report given had Knip's configuration hints. A `--production` run gives none, so give the default run's report too\n  - a report holds a configuration hint. Fix Knip's configuration first\n  - the baseline already exists",
+    ].join("\n\n"),
     examples: [
       `${REPORTER} | holdline knip init`,
       "knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip init --report reports/knip-default.json --report -",

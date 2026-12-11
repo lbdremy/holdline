@@ -51,7 +51,12 @@ const initCommand = (inputs: OxlintInputs): Command<never, unknown> =>
   defineCommand({
     name: "init",
     summary: "Write oxlint-baseline.json from Oxlint's report, once",
-    help: "Reads Oxlint's JSON report on stdin and writes oxlint-baseline.json: one entry per file, rule and kind the code has today, with its count and the reason `debt`, or the reason its directives give after ` -- `. Exits 0 once written; 1 when a directive names no rule, which no entry accepts; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the baseline exists, and nothing is written then.",
+    help: [
+      "Reads Oxlint's JSON report on stdin and writes oxlint-baseline.json.",
+      "The file has one entry for each file, rule and kind that the code has today. Each entry holds its count and the reason `debt`, or the reason that its directives give after ` -- `.",
+      "Exit codes:",
+      "- 0: the baseline is written.\n- 1: a directive names no rule, and no entry can accept it.\n- 2, and nothing is written, when:\n  - stdin holds no Oxlint report\n  - the report covers other files than the ones git lists\n  - the baseline already exists",
+    ].join("\n\n"),
     examples: [`${PIPE} init`],
     input: {},
     output: reject(Answer),
@@ -67,7 +72,7 @@ const CheckFlags = Schema.Struct({
   base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed oxlint-baseline.json the working copy's is compared with, for example `--base origin/main`. Required where git answers; where it does not (the folder is in no work tree, or git does not run), leave it out and `check` compares with no base",
+      "The commit whose committed oxlint-baseline.json the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base",
   }),
 });
 
@@ -75,7 +80,14 @@ const checkCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
   defineCommand.expecting<GitPresence>()({
     name: "check",
     summary: "Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing",
-    help: "Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. It also compares oxlint-baseline.json with the one committed at `--base`, read as that ref names it, and fails when the baseline grew since: an entry the base does not hold, a count above the base's, or an entry the base accepted as `debt` that now has another reason. Lowering never fails: an entry removed, a count lowered, a reason that became `debt`, one exception reworded as another. The answer names the base and lists what grew. Exits 0 when nothing fails; 1 when something does, growth included; 2 when stdin holds no Oxlint report, the report covers other files than git lists, the baseline is missing or cannot be read, or `--base` names no commit or its baseline cannot be read, or is given where git does not answer. Never writes a file. Where git does not answer in the folder (it is in no work tree, or git does not run), `--base` may be left out: `check` then compares with no base and its answer says why; given there, it is refused with 2.",
+    help: [
+      "Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json. It never writes a file.",
+      "The check fails on every count past the baseline, and on every entry above what the code has. `holdline oxlint prune` lowers such an entry. It also fails on every entry without a reason, and on every directive that names no rule.",
+      "The check then compares oxlint-baseline.json with the one committed at `--base`, read as that ref names it. It fails when the baseline has grown since that base. The baseline grows through an entry that the base does not hold, a count above the base's, or an entry that the base accepted as `debt` and that now has another reason. Lowering the baseline never fails, whether an entry is removed, a count is lowered, a reason becomes `debt`, or one exception is reworded as another. The answer names the base and lists what grew.",
+      "Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.",
+      "Exit codes:",
+      "- 0: nothing fails.\n- 1: something fails, growth included.\n- 2, when:\n  - stdin holds no Oxlint report\n  - the report covers other files than the ones git lists\n  - the baseline is missing or cannot be read\n  - `--base` names no commit, or its baseline cannot be read\n  - `--base` is given where git does not answer",
+    ].join("\n\n"),
     examples: [`${PIPE} check --base origin/main`],
     input: { flags: reject(CheckFlags) },
     output: reject(Answer),
@@ -96,7 +108,7 @@ const PruneFlags = Schema.Struct({
   base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed oxlint-baseline.json is lowered, for example `--base HEAD`. Required: `prune` reads the baselines git committed, so where git does not answer it is refused, `--base` given or not. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts",
+      "The commit whose committed oxlint-baseline.json is lowered, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's baseline still caps the result. A base other than HEAD can only lower the file further, and it never restores what HEAD no longer accepts",
   }),
 });
 
@@ -104,7 +116,13 @@ const pruneCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
   defineCommand.expecting<GitPresence>()({
     name: "prune",
     summary: "Rewrite oxlint-baseline.json from the base's, lowered to what the code has",
-    help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base and at HEAD, never the working copy: lowers each entry of the base's to the least of its count, HEAD's (0 when HEAD has no such entry) and what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit, or the base or HEAD holds no baseline that can be read, or git does not answer in the folder, and nothing is written then.",
+    help: [
+      "Reads Oxlint's JSON report on stdin, and the oxlint-baseline.json committed at the base and at HEAD. It never reads the working copy's file.",
+      "It lowers each entry of the base's file to the smallest of its count, HEAD's count and what the code has. HEAD's count is 0 when HEAD has no such entry. It drops the entries lowered to 0, keeps every reason, and never adds or raises an entry.",
+      "It then overwrites oxlint-baseline.json with the result. So an entry added since the base is erased, and an entry that HEAD no longer accepts stays dropped.",
+      "Exit codes:",
+      "- 0: the file is written, even when the code still goes past it. Reporting that is `holdline oxlint check`'s job.\n- 2, and nothing is written, when:\n  - stdin holds no Oxlint report\n  - the report covers other files than the ones git lists\n  - the base names no commit\n  - the base or HEAD holds no baseline that can be read\n  - git does not answer in the folder",
+    ].join("\n\n"),
     examples: [`${PIPE} prune --base HEAD`],
     input: { flags: reject(PruneFlags) },
     output: reject(Answer),
