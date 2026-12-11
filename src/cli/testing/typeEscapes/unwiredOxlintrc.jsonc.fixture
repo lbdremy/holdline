@@ -1,0 +1,279 @@
+{
+  // holdline starts with no debt, so Oxlint starts at its strictest: every category but nursery
+  // (unstable rules), as errors, run type-aware. `pedantic`, `restriction` and `perf` are on as a
+  // whole and each rule turned off below says why; `style` is read rule by rule, and only the rules
+  // listed below are on. A rule is an error or it is off: there is no warning.
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error",
+    "perf": "error",
+    "restriction": "error"
+  },
+  "rules": {
+    // The ways out of the type checker, closed from the start. `any` (no-explicit-any), the
+    // non-null assertion (no-non-null-assertion) and the unsafe type assertion
+    // (no-unsafe-type-assertion) are on through their categories; these close the rest.
+    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+    "typescript/ban-ts-comment": [
+      "error",
+      { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true, "ts-check": false }
+    ],
+
+    // --- Exceptions to the categories that are on, each with its reason ---
+
+    // The compiler reports unused locals and parameters (noUnusedLocals, noUnusedParameters).
+    "no-unused-vars": "off",
+    // A `default` in a switch over a union hides the case a new member would need;
+    // typescript/switch-exhaustiveness-check makes the switch name every case instead.
+    "default-case": "off",
+    // With exactOptionalPropertyTypes, passing or returning `undefined` is sometimes the only way
+    // to say "absent"; the value cannot be banned.
+    "no-undefined": "off",
+    // For targets without these features; holdline runs on a current Node.
+    "oxc/no-async-await": "off",
+    "oxc/no-optional-chaining": "off",
+    "oxc/no-rest-spread-properties": "off",
+    // For CommonJS output; holdline is ESM only, where top-level await is the preferred form
+    // (unicorn/prefer-top-level-await).
+    "node/no-top-level-await": "off",
+    // It asks for the non-null assertion that typescript/no-non-null-assertion forbids.
+    "typescript/non-nullable-type-assertion-style": "off",
+    // The scopes reach each other through relative paths until `boundaries` settles how they
+    // import one another.
+    "import/no-relative-parent-imports": "off",
+    // The tests' timeout is set once, in vitest.config.ts.
+    "vitest/require-test-timeout": "off",
+    // Library types (Effect's, Node's) are not deeply readonly; methods and inferred types are
+    // taken as they are, every parameter holdline writes still has to be readonly.
+    "typescript/prefer-readonly-parameter-types": [
+      "error",
+      { "treatMethodsAsReadonly": true, "ignoreInferredTypes": true }
+    ],
+    // ESM under NodeNext: a relative import names its file with its extension, a package never.
+    "import/extensions": ["error", "always", { "ignorePackages": true }],
+
+    // --- style, rule by rule ---
+    "curly": "error",
+    "default-case-last": "error",
+    "default-param-last": "error",
+    "grouped-accessor-pairs": "error",
+    "guard-for-in": "error",
+    "logical-assignment-operators": "error",
+    "max-params": "error",
+    "no-implicit-coercion": "error",
+    "no-label-var": "error",
+    "no-labels": "error",
+    "no-lone-blocks": "error",
+    "no-multi-assign": "error",
+    "no-multi-str": "error",
+    "no-nested-ternary": "error",
+    "no-new-func": "error",
+    "no-return-assign": "error",
+    "no-script-url": "error",
+    "no-template-curly-in-string": "error",
+    "no-useless-computed-key": "error",
+    "object-shorthand": "error",
+    "operator-assignment": "error",
+    "prefer-const": "error",
+    "prefer-exponentiation-operator": "error",
+    "prefer-named-capture-group": "error",
+    "prefer-numeric-literals": "error",
+    "prefer-object-has-own": "error",
+    "prefer-object-spread": "error",
+    "prefer-regex-literals": "error",
+    "prefer-rest-params": "error",
+    "prefer-spread": "error",
+    "prefer-template": "error",
+    "yoda": "error",
+    "import/consistent-type-specifier-style": "error",
+    "import/first": "error",
+    "import/no-anonymous-default-export": "error",
+    "import/no-duplicates": "error",
+    "import/no-mutable-exports": "error",
+    "import/no-named-default": "error",
+    "promise/no-nesting": "error",
+    "promise/no-return-wrap": "error",
+    "promise/param-names": "error",
+    "promise/prefer-await-to-callbacks": "error",
+    "promise/prefer-await-to-then": "error",
+    "promise/prefer-catch": "error",
+    "typescript/adjacent-overload-signatures": "error",
+    "typescript/array-type": "error",
+    "typescript/ban-tslint-comment": "error",
+    "typescript/class-literal-property-style": "error",
+    "typescript/consistent-generic-constructors": "error",
+    "typescript/consistent-indexed-object-style": "error",
+    "typescript/consistent-type-definitions": "error",
+    "typescript/consistent-type-exports": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/method-signature-style": "error",
+    "typescript/no-empty-interface": "error",
+    "typescript/no-inferrable-types": "error",
+    "typescript/no-unnecessary-qualifier": "error",
+    "typescript/parameter-properties": "error",
+    "typescript/prefer-find": "error",
+    "typescript/prefer-for-of": "error",
+    "typescript/prefer-function-type": "error",
+    "typescript/prefer-readonly": "error",
+    "typescript/prefer-reduce-type-parameter": "error",
+    "typescript/prefer-regexp-exec": "error",
+    "typescript/prefer-return-this-type": "error",
+    "typescript/prefer-string-starts-ends-with": "error",
+    "typescript/unified-signatures": "error",
+    "unicorn/catch-error-name": "error",
+    "unicorn/consistent-date-clone": "error",
+    "unicorn/consistent-existence-index-check": "error",
+    "unicorn/consistent-template-literal-escape": "error",
+    "unicorn/custom-error-definition": "error",
+    "unicorn/error-message": "error",
+    "unicorn/filename-case": ["error", { "case": "camelCase" }],
+    "unicorn/no-array-method-this-argument": "error",
+    "unicorn/no-await-expression-member": "error",
+    "unicorn/no-console-spaces": "error",
+    "unicorn/no-nested-ternary": "error",
+    "unicorn/no-unreadable-array-destructuring": "error",
+    "unicorn/no-useless-collection-argument": "error",
+    "unicorn/no-zero-fractions": "error",
+    "unicorn/numeric-separators-style": "error",
+    "unicorn/prefer-array-index-of": "error",
+    "unicorn/prefer-bigint-literals": "error",
+    "unicorn/prefer-class-fields": "error",
+    "unicorn/prefer-default-parameters": "error",
+    "unicorn/prefer-export-from": "error",
+    "unicorn/prefer-global-this": "error",
+    "unicorn/prefer-includes": "error",
+    "unicorn/prefer-logical-operator-over-ternary": "error",
+    "unicorn/prefer-negative-index": "error",
+    "unicorn/prefer-object-from-entries": "error",
+    "unicorn/prefer-optional-catch-binding": "error",
+    "unicorn/prefer-reflect-apply": "error",
+    "unicorn/prefer-spread": "error",
+    "unicorn/prefer-string-raw": "error",
+    "unicorn/prefer-string-trim-start-end": "error",
+    "unicorn/prefer-structured-clone": "error",
+    "unicorn/require-array-join-separator": "error",
+    "unicorn/require-module-attributes": "error",
+    "unicorn/switch-case-braces": "error",
+    "unicorn/text-encoding-identifier-case": "error",
+    "unicorn/throw-new-error": "error",
+    "vitest/consistent-test-filename": "error",
+    "vitest/consistent-test-it": ["error", { "fn": "test", "withinDescribe": "test" }],
+    "vitest/max-nested-describe": "error",
+    "vitest/no-alias-methods": "error",
+    "vitest/no-duplicate-hooks": "error",
+    "vitest/no-identical-title": "error",
+    "vitest/no-import-node-test": "error",
+    "vitest/no-interpolation-in-snapshots": "error",
+    "vitest/no-mocks-import": "error",
+    "vitest/no-test-prefixes": "error",
+    "vitest/no-test-return-statement": "error",
+    "vitest/prefer-comparison-matcher": "error",
+    "vitest/prefer-each": "error",
+    "vitest/prefer-equality-matcher": "error",
+    "vitest/prefer-expect-type-of": "error",
+    "vitest/prefer-hooks-in-order": "error",
+    "vitest/prefer-hooks-on-top": "error",
+    "vitest/prefer-importing-vitest-globals": "error",
+    "vitest/prefer-spy-on": "error",
+    "vitest/prefer-strict-equal": "error",
+    "vitest/prefer-to-be": "error",
+    "vitest/prefer-to-contain": "error",
+    "vitest/prefer-to-have-length": "error",
+    "vitest/prefer-todo": "error"
+  },
+  "overrides": [
+    {
+      // The `any`s phax's command library carries in its types, kept with the copy (spec
+      // command-contracts, q-copy) and leaving with it when the library is imported: a command
+      // read by a runner holds any input, output, errors and answer, and commands of any services
+      // are taken together, which no `unknown` admits under their variance. Named here, file by
+      // file, rather than silenced in the code; every other file of the copy keeps `any` closed.
+      "files": ["src/commands/contract/command.ts", "src/commands/contract/define.ts"],
+      "rules": {
+        "typescript/no-explicit-any": "off"
+      }
+    },
+    {
+      // The command library, copied from phax to be replaced by an import once phax publishes it, is
+      // held to the rules it was proved under (spec command-contracts, q-lint): phax's categories,
+      // correctness and suspicious. These are the rules beyond them that the copy breaks, measured on
+      // phax a5bbcf4; the type escapes stay closed (`as`, `!`, `any`, the compiler's comments).
+      "files": ["src/commands/**"],
+      "rules": {
+        "complexity": "off",
+        "curly": "off",
+        "max-classes-per-file": "off",
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "max-params": "off",
+        "no-negated-condition": "off",
+        "no-nested-ternary": "off",
+        "no-redeclare": "off",
+        "no-use-before-define": "off",
+        "prefer-named-capture-group": "off",
+        "require-unicode-regexp": "off",
+        "import/consistent-type-specifier-style": "off",
+        "import/max-dependencies": "off",
+        "oxc/no-map-spread": "off",
+        "typescript/array-type": "off",
+        "typescript/consistent-indexed-object-style": "off",
+        "typescript/explicit-function-return-type": "off",
+        "typescript/no-invalid-void-type": "off",
+        "typescript/no-namespace": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/prefer-readonly-parameter-types": "off",
+        "typescript/promise-function-async": "off",
+        "unicorn/catch-error-name": "off",
+        "unicorn/import-style": "off",
+        "unicorn/new-for-builtins": "off",
+        "unicorn/no-array-callback-reference": "off",
+        "unicorn/no-array-for-each": "off",
+        "unicorn/no-negated-condition": "off",
+        "unicorn/no-nested-ternary": "off",
+        "unicorn/no-useless-undefined": "off",
+        "unicorn/prefer-set-has": "off",
+        "unicorn/prefer-string-raw": "off",
+        "unicorn/prefer-string-replace-all": "off",
+        "unicorn/switch-case-braces": "off",
+        "unicorn/text-encoding-identifier-case": "off"
+      }
+    },
+    {
+      // The tools' configuration files are loaded through their default export.
+      "files": ["*.config.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      // Knip loads a reporter through its default export: @lbdremy/holdline/knip-reporter's entry has one.
+      "files": ["src/cli/knipReporter.composition.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      // Oxlint loads a JS plugin through its default export: @lbdremy/holdline/oxlint-plugin's entry has one.
+      "files": ["src/cli/typeEscapes.composition.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      // A test file is one function per `describe`, whose length is the number of its tests.
+      "files": ["**/*.test.ts", "**/testing/**"],
+      "rules": {
+        "max-lines-per-function": "off",
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ],
+  "ignorePatterns": ["dist/", "coverage/"]
+}
