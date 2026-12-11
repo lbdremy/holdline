@@ -8,7 +8,7 @@ export const RaiseFlags = Schema.Struct({
   reason: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "text",
     description:
-      "The reason of every entry the raise adds, in place of the one it gives by default; an entry already in the baseline keeps its own. Not empty",
+      "The reason given to every entry that the raise adds, in place of its default reason. An entry already in the baseline keeps its own reason. It cannot be empty",
   }),
 });
 
