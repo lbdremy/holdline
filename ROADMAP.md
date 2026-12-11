@@ -132,8 +132,9 @@ maintainer, 2026-12-03). The rules of the queue:
 
 - [ ] **`baseline-raise`** — `docs/briefs/baseline-raise.md` (the maintainer, 2026-12-11), spec. `holdline <tool>
       raise` accepts what the code has past the baseline after a rule is turned on, keeping every reason, warning on
-      the entries the code no longer has; `--commit` commits the raised baseline alone. A raise stays red against the
-      base until it lands. Its answers change at 0.2.0, the release cycle's first format change.
+      the entries the code no longer has; it writes the file and commits nothing (`--commit` dropped, 2026-12-11). A
+      raise stays red against the base until it lands. Its answers change at 0.2.0, the release cycle's first format
+      change.
 - [ ] **`type-escapes-plugin`** — `docs/briefs/type-escapes-plugin.md` (the maintainer, 2026-12-11), spec. An Oxlint
       JS plugin of holdline's own, published in the package, refusing what no Oxlint rule refuses: a type predicate,
       an assertion function, an ambient value, a definite-assignment `!`, a looser overload; holdline turns it on for
