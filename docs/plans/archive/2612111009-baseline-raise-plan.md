@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612110932-baseline-raise.md
 completes-spec: true
 approved:
