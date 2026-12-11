@@ -42,7 +42,7 @@ mkdir -p reports && rm -f reports/knip-default.json &&
 - When you give no `--report`, holdline reads stdin as the only report.
 - Add `reports/` to `.gitignore`.
 
-Pass the same reports to `init`, `check` and `prune`.
+Pass the same reports to `init`, `check`, `prune` and `raise`.
 
 ## Write the baseline once
 
@@ -160,8 +160,10 @@ with 2 and writes nothing. Once `prune` has written the file, it exits with 0, w
 
 ## Accept a finding
 
-An agent removes the dead code and does not add entries. The maintainer accepts a finding by writing its entry by hand,
-with its reason:
+An agent removes the dead code and does not add entries. The maintainer accepts one finding by hand, many at once
+with `raise`, or a whole kind of file in Knip's configuration.
+
+**One entry, by hand**, with its reason:
 
 ```json
 {
@@ -180,6 +182,31 @@ with its reason:
 - The baseline holds at most one entry for each file, type and name, and the entries are ordered by file, type and name.
   Lines are never recorded.
 
+Commit the entry before you next run `prune`.
+
+**Many at once, with `raise`**, after making Knip stricter:
+
+```sh
+mkdir -p reports && rm -f reports/knip-default.json &&
+  knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter --output-file reports/knip-default.json &&
+  knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter |
+  holdline knip raise --report reports/knip-default.json --report -
+```
+
+```
+✓ raised knip-baseline.json from HEAD (3f2a1c9): 2 added, with the reason `debt`
+  package.json       dependencies  left-pad           new
+  src/cli/run.ts     exports       runLegacy          new
+! no longer found, kept: a type renamed or turned off? `prune` drops them once the raise is on the base
+  src/legacy/old.ts  files         src/legacy/old.ts
+→ format knip-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base
+  git commit -m 'chore(knip): raise knip-baseline.json, 2 added' -- knip-baseline.json
+```
+
+`raise [--reason <text>]` starts from the baseline committed at `HEAD`, adds every finding it holds no entry for, and
+writes the file. You format it, commit it and land it on the base: see
+[Raising a baseline](against-the-base.md#raising-a-baseline).
+
 The baseline has no globs. To accept a whole kind of file, configure Knip with `ignore` or `ignoreDependencies` instead,
 and say why in that configuration.
 
@@ -187,12 +214,12 @@ and say why in that configuration.
 
 Knip reports hints about its own configuration, for example an `entry` that matches no file or an `ignore` that is
 redundant. holdline's reporter keeps these hints. A hint makes `check` fail, and it makes `init` and `prune` refuse to
-run. No baseline can hold a hint, and a configuration that Knip itself calls wrong makes Knip's findings untrustworthy.
+run. A hint also makes `raise` refuse. No baseline can hold a hint, and a configuration that Knip itself calls wrong makes Knip's findings untrustworthy.
 Fix Knip's configuration, and then run the command again.
 
 Only the default run gives hints. Knip gives none in a `--production` run, and none in any run with `--no-config-hints`.
 Each report records whether its run gave hints. When none of the reports you give comes from a run that gave hints,
-`init`, `check` and `prune` refuse with exit 2, and they name the default run as the report to add. So always give the
+`init`, `check`, `prune` and `raise` refuse with exit 2, and they name the default run as the report to add. So always give the
 default run's report, even when the production run's report is the one you care about. Do not use `--no-config-hints` to
 quiet a hint, because the default run's report would then be refused too.
 
@@ -201,16 +228,16 @@ quiet a hint, because the default run's report would then be refused too.
 holdline counts what the reports hold. If you leave out the production report, a finding that only the production run
 gives counts as removed, and `prune` drops its entry. A report may also fail to cover a type that the baseline holds,
 for example when a run with `--include` leaves out `exports`. holdline refuses such a report with exit 2 rather than
-reading it as clean. Pass the default and production reports to `init`, `check` and `prune` alike.
+reading it as clean. Pass the default and production reports to `init`, `check`, `prune` and `raise` alike.
 
 ## Exit codes
 
 | Code | Meaning                                                              |
 | ---- | -------------------------------------------------------------------- |
-| 0    | `check`: nothing fails. `init` and `prune`: the baseline is written. |
+| 0    | `check`: nothing fails. `init`, `prune` and `raise`: the baseline is written. |
 | 1    | `check`: something fails.                                            |
 | 2    | No verdict, and nothing written.                                     |
-| 64   | The call itself is wrong, such as an unknown option or `--report -` twice. |
+| 64   | The call itself is wrong, such as an unknown option, `--report -` twice or an empty `--reason`. |
 | 70   | A defect in holdline, or a file it could not read or write.          |
 
 holdline exits with 2 in these cases:
@@ -222,24 +249,26 @@ holdline exits with 2 in these cases:
 - A report comes from a Knip run that could not load a configuration file. Knip itself exits with 2 in that case.
 - None of the reports given has Knip's configuration hints, which happens with a `--production` run or with
   `--no-config-hints`. Give the default run's report too.
-- `init` or `prune` meets a configuration hint.
+- `init`, `prune` or `raise` meets a configuration hint.
 - The baseline is missing or cannot be read, or it has two entries for one file, type and name.
 - A baseline entry has a type that no report covers.
 - `init` finds a baseline already there, or `prune` finds none at its base.
+- `raise` finds no baseline committed at `HEAD` (`no-baseline`), or the baseline in the working copy differs from
+  `HEAD`'s (`baseline-modified`).
 - `--base` names no commit, which gives the reason `base-unresolved`, or the baseline committed at that commit cannot be
   read.
-- `--base` is given, or `prune` runs, where git does not answer because the folder is in no work tree or git does not
+- `--base` is given, or `prune` or `raise` runs, where git does not answer because the folder is in no work tree or git does not
   run. The reason is then `no-git`.
 - Git cannot list the renames since the base.
 
 ## `--json`
 
-All three commands take `--json`. With it, stdout holds one `knip-answer` document, even when the command refuses, and
+All four commands take `--json`. With it, stdout holds one `knip-answer` document, even when the command refuses, and
 the exit code stays the same. For example:
 
 ```json
 {
-  "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/knip-answer.schema.json",
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.2.0/json/knip-answer.schema.json",
   "tool": "knip",
   "command": "check",
   "ok": false,
@@ -261,8 +290,11 @@ a `renamedFrom` field when the file was renamed:
 
 A refused run has no `base`, and it has `refused: { reason, message }`. When a ref names no commit, the run is refused
 with the reason `base-unresolved`. A `check` that compared with no base has `noBase` in place of `base` and `grown`, and
-the value of `noBase` is `not-a-repository` or `git-not-found`. `prune` adds `pruned`, and `init` adds `written`. For
-the full formats, see [formats](formats.md).
+the value of `noBase` is `not-a-repository` or `git-not-found`. `prune` adds `pruned`, and `init` adds `written`.
+
+`raise` answers with `command: "raise"` and a `raised` key. It holds the commit the raise started `from`, the `reason`,
+and the `added` and `gone` entries, each with its reason. `raise` leaves the failure lists empty. For the full formats,
+see [formats](formats.md).
 
 ## In a phax run
 
@@ -341,8 +373,8 @@ input with exit 2.
 - It does not run Knip or choose its flags.
 - It does not guard Knip's configuration, apart from the hints that Knip itself gives. Turning rules off or adding
   `ignore` patterns makes findings vanish, and `prune` then drops their entries. So guard the configuration itself.
-- It does not raise a baseline. `check --base` fails when the baseline grows, and only the maintainer accepts a new
-  entry, by landing the change on the base branch.
+- It never commits a raise. `raise` writes the file, and `check --base` fails on the raise as growth until the
+  maintainer lands it on the base branch.
 
 ## See also
 

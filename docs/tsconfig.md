@@ -224,8 +224,10 @@ base or `HEAD` does not list the configuration, `prune` exits 2 and names `holdl
 
 ## Accept an exception
 
-An agent fixes the configuration and does not add entries. The maintainer accepts an exception by hand. Each exception
-is one entry of `tsconfig-baseline.json` for one configuration and one option, with its reason:
+An agent fixes the configuration and does not add entries. The maintainer accepts one exception by hand, or many at
+once with `raise`.
+
+**One entry, by hand**, in `tsconfig-baseline.json`, for one configuration and option, with its reason:
 
 ```json
 {
@@ -244,6 +246,29 @@ is one entry of `tsconfig-baseline.json` for one configuration and one option, w
   it is not.
 
 Commit the entry before you next run `prune`.
+
+**Many at once, with `raise`**, for example after a holdline release adds options to the strictest set:
+
+```sh
+tsc --showConfig -p tsconfig.json | holdline tsconfig raise
+```
+
+```
+✓ raised tsconfig-baseline.json from HEAD (3f2a1c9): tsconfig.json, 1 added, with the reason `debt`
+  tsconfig.json  noUncheckedSideEffectImports  new
+! no longer needed, kept: `prune` drops them once the raise is on the base
+  tsconfig.json  skipLibCheck
+→ format tsconfig-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base
+  git commit -m 'chore(tsconfig): raise tsconfig-baseline.json, 1 added' -- tsconfig-baseline.json
+```
+
+`raise [--project <path>] [--reason <text>]` starts from the baseline committed at `HEAD` and adds an entry for every
+looser option of that one configuration that has none. Every other configuration and entry stays. You format the file,
+commit it and land it on the base: see [Raising a baseline](against-the-base.md#raising-a-baseline).
+
+`raise` never lists a configuration: for one that `HEAD`'s baseline does not list, it exits 2 naming
+`holdline tsconfig init`. To raise several configurations, commit each raise before the next: a `raise` of another
+configuration refuses a file that differs from `HEAD`'s (`baseline-modified`).
 
 ## In a phax run
 
@@ -322,10 +347,10 @@ the gate, with one step per configuration:
 
 | Code | Meaning                                                                          |
 | ---- | -------------------------------------------------------------------------------- |
-| 0    | `check`: nothing fails. `init` and `prune`: the files are written.               |
+| 0    | `check`: nothing fails. `init`, `prune` and `raise`: the files are written. |
 | 1    | `check`: something fails.                                                        |
 | 2    | No verdict, and nothing written.                                                 |
-| 64   | The call itself is wrong, such as an unknown option or a `--typescript` not `X.Y.Z`. |
+| 64   | The call itself is wrong, such as an unknown option, a `--typescript` not `X.Y.Z` or an empty `--reason`. |
 | 70   | A defect in holdline, or a file it could not read or write.                      |
 
 holdline exits 2 in each of these cases:
@@ -341,14 +366,16 @@ holdline exits 2 in each of these cases:
   package cannot be read.
 - `check` or `prune` finds no `tsconfig-baseline.json`, or finds one that does not list the configuration.
 - `init` finds that the configuration is already listed.
+- `raise` finds no baseline committed at `HEAD` (`no-baseline`), or finds one that does not list the configuration
+  (`not-listed`), or the baseline in the working copy differs from `HEAD`'s (`baseline-modified`).
 - `--base` names no commit, which is reported as `base-unresolved`.
 - The base of `prune`, or `HEAD`, holds no baseline, or holds one that does not list the configuration.
-- `--base` is given, or `prune` runs, where git does not answer, because the folder is in no work tree or git does not
+- `--base` is given, or `prune` or `raise` runs, where git does not answer, because the folder is in no work tree or git does not
   run. This is reported as `no-git`.
 - The baseline, or the one committed at the base of `check`, cannot be read, comes from a newer holdline, or has two
   entries for one configuration and option.
 
-holdline checks for these refusals in the same order for all three commands:
+holdline checks for these refusals in the same order for all four commands:
 
 1. stdin
 2. the named configuration
@@ -358,12 +385,12 @@ holdline checks for these refusals in the same order for all three commands:
 
 ## `--json`
 
-All three commands take `--json`. With it, stdout holds one `tsconfig-answer` document, even when the run is refused,
+All four commands take `--json`. With it, stdout holds one `tsconfig-answer` document, even when the run is refused,
 and the exit code stays the same:
 
 ```json
 {
-  "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/tsconfig-answer.schema.json",
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.2.0/json/tsconfig-answer.schema.json",
   "tool": "tsconfig",
   "command": "check",
   "ok": false,
@@ -394,7 +421,11 @@ answer also has `newestSet: "7.0"`. A refused run has `refused: { reason, messag
 
 `init` adds `written`, which holds the baseline's file, the options added, the options accepted as debt, and the entries
 and debt of the configuration. `prune` adds `pruned`, which holds `base` and the `dropped` entries with their reasons.
-Both commands leave the failure lists empty. See [formats.md](formats.md) for the format and its JSON Schema.
+Both commands leave the failure lists empty.
+
+`raise` answers with `command: "raise"` and a `raised` key. It holds the commit the raise started `from`, the `reason`,
+and the `added` and `gone` entries of the configuration, by option, with their reasons. `raise` leaves the failure
+lists empty. See [formats.md](formats.md) for the format and its JSON Schema.
 
 ## What holdline does not do
 
@@ -407,10 +438,8 @@ Both commands leave the failure lists empty. See [formats.md](formats.md) for th
   predicates, assertion functions, `declare` and thrown errors, because the linter's rules are for those.
 - It writes an option only into the file that `--project` names, and never into the configuration that this file
   extends.
-- It has no command that adds an entry to a listed configuration. Only the maintainer adds one, by hand, with its
-  reason.
-- It does not raise a baseline. `check --base` fails when the baseline grows, and only the maintainer accepts a new
-  entry or configuration, by landing the change on the base branch.
+- It never commits a raise. `raise` writes the file, and `check --base` fails on the raise as growth until the
+  maintainer lands it on the base branch, as for a configuration newly listed.
 
 ## See also
 

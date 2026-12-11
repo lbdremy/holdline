@@ -11,12 +11,12 @@ report from another tool, and holdline accepts it from a range of that tool's ve
 | Format              | Kind    | Stamp or versions accepted | What it is                                                                 |
 | ------------------- | ------- | -------------------------- | -------------------------------------------------------------------------- |
 | `oxlint-baseline`   | written | 0.1.0                      | The baseline `oxlint-baseline.json`, which lists the Oxlint exceptions that a project accepts and carries a `$comment` |
-| `check-answer`      | written | 0.1.0                      | What `holdline oxlint` answers under `--json`, including a refusal          |
+| `check-answer`      | written | 0.2.0                      | What `holdline oxlint` answers under `--json`, including a refusal          |
 | `tsconfig-baseline` | written | 0.1.0                      | The baseline `tsconfig-baseline.json`, which lists the compiler options that a project keeps looser than the strictest and carries a `$comment` |
-| `tsconfig-answer`   | written | 0.1.0                      | What `holdline tsconfig` answers under `--json`, including a refusal        |
+| `tsconfig-answer`   | written | 0.2.0                      | What `holdline tsconfig` answers under `--json`, including a refusal        |
 | `knip-report`       | written | 0.1.0                      | The output of holdline's Knip reporter, which `knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter` prints and `holdline knip` reads. It holds each finding by file, issue type and name, the reported types, the configuration hints and whether the run gave them, and whether a configuration file failed to load |
 | `knip-baseline`     | written | 0.1.0                      | The baseline `knip-baseline.json`, which lists the dead code that Knip finds and a project accepts, by file, issue type and name, and carries a `$comment` |
-| `knip-answer`       | written | 0.1.0                      | What `holdline knip` answers under `--json`, including a refusal            |
+| `knip-answer`       | written | 0.2.0                      | What `holdline knip` answers under `--json`, including a refusal            |
 | `oxlint-report`     | read    | Oxlint 1.93.0 to 1.96.0    | The JSON report that `oxlint -f json` prints, piped into `holdline oxlint`  |
 | `tsconfig-resolved` | read    | tsc 7.0.2                  | What `tsc --showConfig -p <config>` prints, piped into `holdline tsconfig`  |
 
@@ -169,6 +169,32 @@ An entry that grew in two ways is listed once for each way. Growth makes `ok` fa
 `noBase` is set only when git does not answer and the call named no `--base`. Git does not answer when the folder is in
 no work tree or when git does not run. In that case, a `--base` is refused with the reason `no-git`, and so is every
 `prune`. All three answers list `no-git` beside `base-unresolved`.
+
+## What `raise` adds to the answers
+
+`holdline <tool> raise` raises the baseline committed at `HEAD` to what the code has
+([Raising a baseline](against-the-base.md#raising-a-baseline)). It moves the three answers, `check-answer`,
+`knip-answer` and `tsconfig-answer`, to 0.2.0. Their 0.1.0 shapes are frozen, and a 0.1.0 answer is upgraded
+unchanged. The baseline formats stay at 0.1.0.
+
+At 0.2.0, `command` may be `raise`, and each answer's closed list of refusal reasons gains `baseline-modified`: the
+working copy's baseline differs from `HEAD`'s. A `raise` that was not refused sets `raised`:
+
+| Key of `raised` | In                | What it holds                                                                    |
+| --------------- | ----------------- | -------------------------------------------------------------------------------- |
+| `from`          | all three answers | `{ ref, commit }`: `HEAD`, and the full commit it names                          |
+| `reason`        | all three answers | The `--reason` text, or `debt`                                                   |
+| `added`         | all three answers | The entries added, each with its reason                                          |
+| `raised`        | `check-answer`    | The entries whose count went up                                                  |
+| `gone`          | all three answers | The entries of `HEAD`'s baseline the code no longer has, kept in the file        |
+
+Each row of `added`, `raised` and `gone`:
+
+| Answer            | Fields                                  | Notes                                                                           |
+| ----------------- | --------------------------------------- | ------------------------------------------------------------------------------- |
+| `check-answer`    | `{ file, rule, kind, baseline, found }` | `baseline` is the count at `HEAD` (0 when added), `found` the count in the code; an `added` row also has `reason`: the `--reason` text, `debt`, or its directives' own |
+| `knip-answer`     | `{ file, type, name, reason }`          |                                                                                 |
+| `tsconfig-answer` | `{ option, reason }`                    | Of the configuration the answer's `config` names                                |
 
 ## The tools' reports
 
