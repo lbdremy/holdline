@@ -1,6 +1,6 @@
 {
   "name": "@lbdremy/holdline",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A baseline for Oxlint, Knip and TypeScript that an agent cannot grow.",
   "keywords": [
     "agents",
