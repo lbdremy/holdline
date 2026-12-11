@@ -34,7 +34,7 @@ The guardrail "no way out of the type checker" is held only where Oxlint has a r
 
 ## 3. Product goal
 
-holdline ships, as an export of its package, an Oxlint JS plugin whose rules report each written type predicate, assertion function, ambient value and definite-assignment `!`, so that a project that turns it on sees these claims as diagnostics, and holdline counts them as it counts every other rule: refused by default, accepted only by name in the baseline, with a reason. holdline turns the plugin on for itself in the same change, with each occurrence fixed or accepted by the maintainer, and phax can take it from a release.
+holdline ships, as an export of its package, an Oxlint JS plugin whose rules report each written type predicate, assertion function, ambient value and definite-assignment `!`, so that a project that turns it on sees these claims as diagnostics, and holdline counts them as it counts every other rule: refused by default, accepted only by name in the baseline, with a reason. The change also ships the command that turns the plugin on for holdline itself, which the maintainer runs once the change has merged, with each occurrence fixed in the change or accepted by the maintainer; and phax can take the plugin from a release.
 
 > A claim the compiler does not check is a finding: it is fixed in the code or accepted by name in the baseline, never left uncounted.
 
@@ -51,6 +51,7 @@ holdline ships, as an export of its package, an Oxlint JS plugin whose rules rep
 - **counterpart** — The passing sample that writes the same thing as a failing sample without the escape, paired with it by file name.
 - **expectation** — The record, per rule, of each of its samples and the diagnostics the rule reports on it: the lines it reports for a failing sample, none for a passing one.
 - **rule page** — The generated docs page of one rule of the plugin, built from its samples.
+- **wiring command** — The committed command of holdline's repository that turns the plugin on in holdline's own `.oxlintrc.json` and runs `holdline oxlint raise`; the maintainer runs it once the change has merged. A repository is wired when its `.oxlintrc.json` loads the plugin.
 
 ## 5. Functional requirements
 
@@ -102,9 +103,9 @@ The package SHALL ship the plugin without adding a runtime dependency to the fou
 
 WHEN Oxlint's report holds a diagnostic of the plugin, or the code holds a directive that turns one of its rules off, THE `holdline oxlint` commands SHALL count it under the rule `type-escapes/<rule>` with the kind `diagnostic`, `line` or `file`, as they count every other rule.
 
-### 5.13 holdline turns it on for itself
+### 5.13 holdline turns it on for itself through the wiring command
 
-holdline's own lint SHALL load the plugin and run each of its four rules as an error, on every file it lints, the phax copy and the tests included.
+WHEN the maintainer runs the wiring command after the change has merged THE holdline repository's own lint SHALL load the plugin from source and run each of its four rules as an error on every file it lints, the phax copy and the tests included, except the samples, on which an `overrides` entry turns the four rules off.
 
 ### 5.14 holdline's occurrences are fixed or accepted
 
@@ -145,6 +146,30 @@ The rule page of each rule SHALL be written by a generator the repository runs a
 ### 5.23 A stale rule page fails
 
 IF a rule page differs from what the generator writes from the current samples THEN a test SHALL fail, naming the page and the command that regenerates it.
+
+### 5.24 The change does not wire the plugin
+
+The change SHALL leave holdline's `.oxlintrc.json` and `oxlint-baseline.json` as they are at its base, so that the plugin is not on in holdline's own lint when the change merges.
+
+### 5.25 The wiring command turns the plugin on
+
+WHEN the maintainer runs the wiring command in a repository that is not wired THE command SHALL write into `.oxlintrc.json`, keeping its comments and layout, the plugin under `jsPlugins`, its four rules as `error`, and the `overrides` entry that turns the four rules off on the samples.
+
+### 5.26 The wiring command raises what remains
+
+WHEN the wiring command has turned the plugin on THE command SHALL run `holdline oxlint raise` on Oxlint's report of the repository, so that each remaining occurrence is written into `oxlint-baseline.json` for the maintainer to read, give a reason where `debt` is not the truth, format and commit.
+
+### 5.27 The wiring command commits nothing
+
+The wiring command SHALL commit nothing and SHALL leave every file but `.oxlintrc.json` and `oxlint-baseline.json` as it found it.
+
+### 5.28 Wiring twice changes nothing
+
+IF the wiring command runs in a repository that is already wired THEN it SHALL change no file, say that the repository is already wired, and exit 0.
+
+### 5.29 The wiring command is tested in a scratch project
+
+The wiring command's tests SHALL run it in a scratch git repository and never on holdline's own repository.
 
 ## 6. Surface
 
@@ -239,7 +264,7 @@ Summary: A new type predicate fails the check like any finding past the baseline
 
 ### config: holdline's own .oxlintrc.json — indicative
 
-Summary: holdline's lint runs the four type-escapes rules as errors on its own code, loading the plugin from source.
+Summary: Once the maintainer has run the wiring command, holdline's lint runs the four type-escapes rules as errors on its own code, loading the plugin from source, and turns them off on the samples only.
 
 before:
 
@@ -257,6 +282,36 @@ after:
       "type-escapes/no-assertion-function": "error",
       "type-escapes/no-ambient-value": "error",
       "type-escapes/no-definite-assignment": "error",
+      …
+    },
+    "overrides": [
+      …,
+      {
+        // The samples show each rule's failing forms on purpose; their own tests hold them.
+        "files": ["src/…/typeEscapes/samples/**"],
+        "rules": {
+          "type-escapes/no-type-predicate": "off",
+          "type-escapes/no-assertion-function": "off",
+          "type-escapes/no-ambient-value": "off",
+          "type-escapes/no-definite-assignment": "off"
+        }
+      }
+    ]
+
+### cli: pnpm wire:type-escapes — indicative
+
+Summary: The maintainer turns the plugin on for holdline with one command after the change has merged, then reads, reasons, formats and commits what it wrote.
+
+    $ pnpm wire:type-escapes
+    ✓ .oxlintrc.json: the type-escapes plugin on, its four rules as errors, off on the samples
+    ✓ raised oxlint-baseline.json from HEAD: the added with the reason `debt`
+      src/commands/commander/run.ts  type-escapes/no-type-predicate  diagnostic  0 → 5
+      …
+      Read each entry, give a reason where `debt` is not the truth, then format and commit
+      .oxlintrc.json and oxlint-baseline.json. Nothing was committed.
+
+    $ pnpm wire:type-escapes
+    ✓ already wired: .oxlintrc.json loads the type-escapes plugin; nothing changed
 
 ### file: the samples of each rule — indicative
 
@@ -384,13 +439,13 @@ Given a file with `// oxlint-disable-next-line type-escapes/no-ambient-value` ab
 
 Given a project that has just turned the four rules on and whose code holds two written predicates in `src/a.ts`, when `holdline oxlint raise --reason "…"` reads the report, then it writes one `type-escapes/no-type-predicate` entry for `src/a.ts` with the count 2 and that reason. (refs §5.12)
 
-### holdline runs the four rules on itself
+### holdline runs the four rules on itself once wired
 
-Given holdline's repository after the change, when its `.oxlintrc.json` is read, then `jsPlugins` loads the plugin and each of the four `type-escapes/*` rules is `error`, with no override turning one off. (refs §5.13)
+Given holdline's repository after the maintainer has run `pnpm wire:type-escapes`, when its `.oxlintrc.json` is read, then `jsPlugins` loads the plugin from source, each of the four `type-escapes/*` rules is `error`, and the only override turning one off is the entry for the samples. (refs §5.13, §5.25)
 
 ### holdline's lint passes with every occurrence accounted for
 
-Given holdline's repository after the change, when `pnpm check:full` runs, then it passes, no `oxlint-disable` comment names a `type-escapes` rule, and every `type-escapes/*` entry of `oxlint-baseline.json` has a reason written by the maintainer. (refs §5.14)
+Given holdline's repository once the maintainer has run `pnpm wire:type-escapes`, given its reasons and committed, when `pnpm check:full` runs, then it passes, no `oxlint-disable` comment names a `type-escapes` rule, and every `type-escapes/*` entry of `oxlint-baseline.json` has a reason written by the maintainer. (refs §5.14)
 
 ### Each rule has failing and passing samples
 
@@ -424,9 +479,38 @@ Given the samples of `no-type-predicate`, when `pnpm gen:type-escapes-docs` runs
 
 Given a rule page edited by hand, or a sample changed without running the generator, when `pnpm test` runs, then it fails with `docs/type-escapes/<rule>.md is stale: run pnpm gen:type-escapes-docs`, and passes once the generator has run. (refs §5.23)
 
+### The change leaves holdline's lint configuration and baseline alone
+
+Given the change, against its base, when its diff is read and `pnpm check:full` runs on it, then the diff touches neither `.oxlintrc.json` nor `oxlint-baseline.json`, and `pnpm check:full` passes with the plugin not loaded by holdline's lint. (refs §5.24)
+
+### The wiring command turns the plugin on
+
+Given a scratch git repository holding a copy of holdline's `.oxlintrc.json` (comments included), its source and samples, and a committed empty `oxlint-baseline.json`, when `pnpm wire:type-escapes` runs there, then `.oxlintrc.json` loads the plugin, sets the four `type-escapes/*` rules to `error` and holds the `overrides` entry that turns them off on the samples, and every comment and line it held before is still there. (refs §5.25, §5.29)
+
+### The wiring command raises what remains
+
+Given the same scratch repository, whose code holds two written predicates in `src/a.ts` and none in the samples' reach of the lint, when `pnpm wire:type-escapes` runs there, then `oxlint-baseline.json` holds one `type-escapes/no-type-predicate` entry for `src/a.ts` with the count 2 and the reason `debt`, no entry for a sample, and the output tells the maintainer to give reasons, format and commit. (refs §5.26, §5.29)
+
+### The wiring command commits nothing
+
+Given the same scratch repository, when `pnpm wire:type-escapes` runs there, then `HEAD` is the commit it was before, and `git status` shows `.oxlintrc.json` and `oxlint-baseline.json` modified and no other file changed. (refs §5.27, §5.29)
+
+### Wiring an already wired repository changes nothing
+
+Given a scratch repository whose `.oxlintrc.json` already loads the plugin, when `pnpm wire:type-escapes` runs there, then it exits 0, says the repository is already wired, and every byte of `.oxlintrc.json` and `oxlint-baseline.json` is as it was. (refs §5.28, §5.29)
+
+### The tests never wire holdline itself
+
+Given holdline's repository before `pnpm test`, when `pnpm test` runs, then holdline's own `.oxlintrc.json` and `oxlint-baseline.json` are byte for byte as they were, and every run of the wiring command in the tests happened in a scratch repository. (refs §5.29)
+
 ## 9. Open questions
 
-None.
+### q-wire-partial — What does the wiring command do on a `.oxlintrc.json` that holds part of the wiring (the plugin loaded but a rule or the samples' override missing, or the rules set without the plugin)?
+
+- refuse-partial — It refuses, exits non-zero, names what is there and what is missing, and changes no file — abandons: the convenience of finishing a half-done wiring in one run: the maintainer completes or removes the hand edit first
+- complete-partial — It adds what is missing, keeps what is there, then runs `raise` — abandons: reading the maintainer's intent: a hand edit that set a rule to `off` or narrowed the override is taken as a step toward the command's shape, and the command builds on it unseen
+
+Recommendation: refuse-partial — The command writes one known shape and is run once; a configuration that holds part of it is a hand edit whose intent the command cannot read, so refusing with what is missing keeps the result the one the spec describes, and the maintainer's fix is a single edit.
 
 ## 9b. Arbitrated questions
 
@@ -497,8 +581,8 @@ Why: The samples tests hold each sample more exactly than the lint; every other 
 
 Settled:
 
-- A JS plugin for Oxlint, shipped in `@lbdremy/holdline` as an export of its own; every rule an error in holdline's configuration; an exception is a baseline entry, never a directive.
-- holdline turns the plugin on for itself in the same change, from source, as its lint already runs the Knip reporter from source.
+- A JS plugin for Oxlint, shipped in `@lbdremy/holdline` as an export of its own; every rule an error in holdline's configuration once wired; an exception is a baseline entry, never a directive.
+- The change ships the plugin, its export, its samples and their tests, the generated rule pages, the package verification, holdline's own fixes and the wiring command; it does not turn the plugin on for holdline. The maintainer runs the wiring command after the merge, which loads the plugin from source, as holdline's lint already runs the Knip reporter from source.
 - The rule names `type-escapes/no-type-predicate`, `type-escapes/no-assertion-function`, `type-escapes/no-ambient-value` and `type-escapes/no-definite-assignment` are normative, subject to q-name.
 - holdline's report reader already spells `type-escapes(no-type-predicate)` as `type-escapes/no-type-predicate`; counting needs no change.
 
@@ -507,13 +591,15 @@ Left open:
 - The export path (`./oxlint-plugin` is indicative) and the plugin's file and scope in the source tree.
 - Which of holdline's occurrences a phase can rewrite without an escape, decided occurrence by occurrence under q-occurrences.
 - The exact wording of each diagnostic's message and help.
+- The wiring command's name (`pnpm wire:type-escapes` is indicative) and its wording.
 
 Constraints:
 
 - Oxlint 1.95's JS plugin API offers no parser services and is alpha, not semver: the rules use the syntax tree and scopes only, and the docs name the Oxlint versions the plugin is tested on.
 - The plugin itself is held to holdline's rules: no `as`, no `!`, no `any`; it narrows Oxlint's nodes by their discriminants and decodes what it cannot narrow, and it imports nothing outside Oxlint's plugin types and the boundaries `phax.json` allows.
 - The plugin adds no runtime dependency; the manifest check of `scripts/package/verify.sh` moves from three exports to four and keeps four dependencies.
-- `.oxlintrc.json` and `oxlint-baseline.json` are protected paths: a phase writes the plugin, its tests and the code fixes; turning the plugin on in holdline's configuration and every baseline entry are the maintainer's, landed so that `pnpm lint` passes at each commit (the fixes before or with the configuration).
+- `.oxlintrc.json` and `oxlint-baseline.json` are protected paths and no phase edits them: a phase writes the plugin, its tests, the code fixes and the wiring command; running the wiring command, giving the baseline's reasons, formatting and committing are the maintainer's, after the merge, so `pnpm lint` passes at each commit of the change without the plugin.
+- The wiring command edits `.oxlintrc.json` keeping its comments and layout, as `holdline tsconfig init` edits a tsconfig, and its tests run it only in scratch git repositories.
 - Tests sit beside the plugin and run Oxlint on fixture files, one per acceptance criterion of the rules, with and without `--type-aware` where criteria ask it.
 - The release notes and the docs page carry the `.oxlintrc.json` block and the `raise` step; phax's own adoption is phax's pull request after the release.
 
