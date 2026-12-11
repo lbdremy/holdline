@@ -4,7 +4,9 @@
 // library writes for a required option; where it does not, `check` without `--base` compares with
 // no base, and a `check` that names one, or any `prune`, which reads the baselines committed at the
 // base and at HEAD, is refused with `no-git`. Each command's run then turns the preflight's answer
-// and its `--base` into the base its use case reads, or the refusal it answers instead.
+// and its `--base` into the base its use case reads, or the refusal it answers instead. `raise`
+// takes no `--base`: it reads only HEAD's baseline, and is refused `no-git` where git does not
+// answer.
 import { Effect } from "effect";
 import { PreflightRefused } from "../commands/contract/index.js";
 import type { PreflightCall } from "../commands/contract/index.js";
@@ -84,6 +86,21 @@ export function checkBase(
   return Effect.succeed(
     ref === undefined ? { ok: true, base: { none: git.cause } } : refusedRef(ref, git.cause),
   );
+}
+
+/** Whether a command that reads only the baseline committed at HEAD (`raise`, which takes no
+ *  `--base`) may run, from what the preflight answered (`git`): it may where git answers (or no
+ *  preflight said otherwise), and is refused `no-git` where git does not. */
+export function headBase(git?: GitPresence): Based<null> {
+  return git?.kind === "absent"
+    ? {
+        ok: false,
+        refusal: {
+          reason: "no-git",
+          message: `\`raise\` reads the baseline committed at HEAD: ${NO_GIT_TEXT[git.cause]}`,
+        },
+      }
+    : { ok: true, base: null };
 }
 
 /** The base `prune` starts from, from what the preflight answered (`git`) and the call's `--base`

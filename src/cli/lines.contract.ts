@@ -1,6 +1,7 @@
 // The text output's layout, shared by every renderer: a renderer may not import another one, so
-// the columns their rows are written in, and the lines that name the base a check compared with or
-// why it compared with none, are the contract of the lines they print.
+// the columns their rows are written in, the lines that name the base a check compared with or
+// why it compared with none, and the lines that end a raise, are the contract of the lines they
+// print.
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
 
 /** How a row of cells is written under a heading: indented, each column as wide as its widest cell
@@ -17,9 +18,34 @@ export function columns(rows: readonly (readonly string[])[]): (row: readonly st
     `  ${row.map((cell, index) => cell.padEnd(widths[index] ?? 0)).join("  ")}`.trimEnd();
 }
 
-/** A base as a line names it: its ref and the first 7 characters of its commit. */
+/** A commit as a line names it: the first 7 characters of its full hash. */
+const shortCommit = (commit: string): string => commit.slice(0, 7);
+
+/** A base as a line names it: its ref and its short commit. */
 export const baseText = ({ ref, commit }: Readonly<{ ref: string; commit: string }>): string =>
-  `${ref} (${commit.slice(0, 7)})`;
+  `${ref} (${shortCommit(commit)})`;
+
+/** `text` as one word of a POSIX shell: in single quotes, each `'` written `'\''`. */
+const shellQuoted = (text: string): string => `'${text.replaceAll("'", String.raw`'\''`)}'`;
+
+/** The lines that end a raise that left the file other than HEAD's: what remains the maintainer's,
+ *  then the one command, ready to copy, that commits the file alone under the one-line subject
+ *  `chore(<tool>): raise <file>, <counts>`, `counts` saying how many were added (and raised). */
+export function raisedClosingLines({
+  tool,
+  file,
+  counts,
+}: Readonly<{ tool: string; file: string; counts: string }>): readonly string[] {
+  const subject = `chore(${tool}): raise ${file}, ${counts}`;
+  return [
+    `→ format ${file} as the project does; \`check --base\` reports the raise as grown until it lands on the base`,
+    `  git commit -m ${shellQuoted(subject)} -- ${file}`,
+  ];
+}
+
+/** The line of a raise that found nothing past `file` as HEAD's `commit` holds it. */
+export const nothingRaisedLine = (file: string, commit: string): string =>
+  `✓ nothing past ${file} at HEAD (${shortCommit(commit)}): nothing raised`;
 
 /** What a `check`'s answer says of its base: the command, whether it passed, the base it compared
  *  with, and how many rows grew since. */

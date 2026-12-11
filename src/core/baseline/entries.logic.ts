@@ -92,8 +92,12 @@ export function foundCounts<K extends string>(
   );
 }
 
-/** The first baseline: one entry per count above 0, with that count. Its reason is the reasons the
- *  code gives beside it, joined by `; `, or `debt` when it gives none. */
+/** The reason a first entry takes for what the code has: the reasons the code gives beside it,
+ *  joined by `; `, or `debt` when it gives none. */
+export const initialReason = ({ reasons }: Pick<Found<string>, "reasons">): string =>
+  reasons.length > 0 ? reasons.join("; ") : DEBT;
+
+/** The first baseline: one entry per count above 0, with that count and its initial reason. */
 export function initialEntries<K extends string>(found: readonly Found<K>[]): readonly Entry<K>[] {
   return ordered(
     found
@@ -103,7 +107,7 @@ export function initialEntries<K extends string>(found: readonly Found<K>[]): re
         rule,
         kind,
         count,
-        reason: reasons.length > 0 ? reasons.join("; ") : DEBT,
+        reason: initialReason({ reasons }),
       })),
   );
 }

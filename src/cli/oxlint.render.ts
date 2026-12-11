@@ -1,8 +1,15 @@
 // What the Oxlint commands say without `--json`: the verdict's lines on stdout, and a refusal's
 // sentence on stderr, so that a refused run writes nothing on stdout.
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
-import { counted } from "../core/baseline/index.js";
-import { baseText, columns, notComparedLines, nothingGrownLines } from "./lines.contract.js";
+import { counted, ordered } from "../core/baseline/index.js";
+import {
+  baseText,
+  columns,
+  nothingRaisedLine,
+  notComparedLines,
+  nothingGrownLines,
+  raisedClosingLines,
+} from "./lines.contract.js";
 
 /** The line of a baseline written: its file, its entries and their reasons. */
 function writtenLine(written: NonNullable<CheckAnswer["written"]>): string {
@@ -114,6 +121,61 @@ function prunedLines({ pruned }: CheckAnswer, baselineFile: string): readonly st
   ];
 }
 
+/** How many a raise added and raised, as its header and its commit's subject say it. */
+const raisedCounts = ({ added, raised }: NonNullable<CheckAnswer["raised"]>): string =>
+  `${String(added.length)} added, ${String(raised.length)} raised`;
+
+/** Whether a raise left the file other than HEAD's: it added or raised an entry. */
+const raisedAny = ({ added, raised }: NonNullable<CheckAnswer["raised"]>): boolean =>
+  added.length > 0 || raised.length > 0;
+
+/** The lines of a raise, `baselineFile` by its name: the header (or that nothing was raised), each
+ *  added and raised entry ordered by file, rule and kind, then the entries found 0 times under
+ *  their warning, the columns of every row aligned together. */
+function raisedLines({ raised }: CheckAnswer, baselineFile: string): readonly string[] {
+  if (raised === undefined) {
+    return [];
+  }
+  const { from, reason, added } = raised;
+  const accepted = ordered([
+    ...added.map((item) => ({
+      file: item.file,
+      rule: item.rule,
+      kind: item.kind,
+      text: `${countsText(item)}, new`,
+    })),
+    ...raised.raised.map((item) => ({
+      file: item.file,
+      rule: item.rule,
+      kind: item.kind,
+      text: countsText(item),
+    })),
+  ]).map(({ file, rule, kind, text }) => [file, rule, kind, text]);
+  const gone = raised.gone.map((item) => countedRow(item));
+  const line = columns([...accepted, ...gone]);
+  const header = raisedAny(raised)
+    ? `✓ raised ${baselineFile} from ${baseText(from)}: ${raisedCounts(raised)}, the added with the reason \`${reason}\``
+    : nothingRaisedLine(baselineFile, from.commit);
+  return [
+    header,
+    ...accepted.map((row) => line(row)),
+    ...(gone.length === 0
+      ? []
+      : [
+          "! no longer found, kept: a rule renamed or turned off? `prune` drops them once the raise is on the base",
+          ...gone.map((row) => line(row)),
+        ]),
+  ];
+}
+
+/** The lines that end a raise that left the file other than HEAD's: to format it, and the command
+ *  that commits it alone. */
+function raisedEndLines({ raised }: CheckAnswer, baselineFile: string): readonly string[] {
+  return raised === undefined || !raisedAny(raised)
+    ? []
+    : raisedClosingLines({ tool: "oxlint", file: baselineFile, counts: raisedCounts(raised) });
+}
+
 /** The answer's lines on stdout, the baseline named `baselineFile`; none for a refused run. */
 export function renderAnswer(answer: CheckAnswer, baselineFile: string): string {
   if (answer.refused !== undefined) {
@@ -123,8 +185,10 @@ export function renderAnswer(answer: CheckAnswer, baselineFile: string): string 
     ...passedLines(answer),
     ...prunedLines(answer, baselineFile),
     ...(answer.written === undefined ? [] : [writtenLine(answer.written)]),
+    ...raisedLines(answer, baselineFile),
     ...entryLines(answer),
     ...rulelessLines(answer.ruleless),
+    ...raisedEndLines(answer, baselineFile),
     ...grownLines(answer),
     ...nothingGrownLines({ ...answer, grown: (answer.grown ?? []).length }),
     ...notComparedLines(answer),
