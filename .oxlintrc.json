@@ -5,6 +5,7 @@
   // listed below are on. A rule is an error or it is off: there is no warning.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node", "vitest"],
+  "jsPlugins": ["./src/cli/typeEscapes.composition.ts"],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -182,7 +183,11 @@
     "vitest/prefer-to-be": "error",
     "vitest/prefer-to-contain": "error",
     "vitest/prefer-to-have-length": "error",
-    "vitest/prefer-todo": "error"
+    "vitest/prefer-todo": "error",
+    "type-escapes/no-type-predicate": "error",
+    "type-escapes/no-assertion-function": "error",
+    "type-escapes/no-ambient-value": "error",
+    "type-escapes/no-definite-assignment": "error"
   },
   "overrides": [
     {
@@ -272,6 +277,16 @@
       "rules": {
         "max-lines-per-function": "off",
         "unicorn/consistent-function-scoping": "off"
+      }
+    },
+    // The samples show each rule's failing forms on purpose; their own tests hold them.
+    {
+      "files": ["src/cli/testing/typeEscapes/samples/**"],
+      "rules": {
+        "type-escapes/no-type-predicate": "off",
+        "type-escapes/no-assertion-function": "off",
+        "type-escapes/no-ambient-value": "off",
+        "type-escapes/no-definite-assignment": "off"
       }
     }
   ],

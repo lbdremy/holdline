@@ -1,5 +1,76 @@
 {
   "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/oxlint-baseline.schema.json",
   "$comment": "Written by holdline: the Oxlint findings and disable directives this repository accepts, each with its reason. Fix the code and run `holdline oxlint prune` to remove an entry; only the maintainer adds one, by hand, with its reason.",
-  "entries": []
+  "entries": [
+    {
+      "file": "src/commands/commander/commanderAdapter.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "phax's command library, copied as proved (command-contracts): fixed in phax, which takes this plugin, then copied again."
+    },
+    {
+      "file": "src/commands/commander/json.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "phax's command library, copied as proved (command-contracts): fixed in phax, which takes this plugin, then copied again."
+    },
+    {
+      "file": "src/commands/commander/run.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "phax's command library, copied as proved (command-contracts): fixed in phax, which takes this plugin, then copied again."
+    },
+    {
+      "file": "src/commands/contract/catalogue.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "phax's command library, copied as proved (command-contracts): fixed in phax, which takes this plugin, then copied again."
+    },
+    {
+      "file": "src/commands/contract/conformance/cases.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "phax's command library, copied as proved (command-contracts): fixed in phax, which takes this plugin, then copied again."
+    },
+    {
+      "file": "src/commands/contract/define.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "phax's command library, copied as proved (command-contracts): fixed in phax, which takes this plugin, then copied again."
+    },
+    {
+      "file": "src/commands/contract/usage.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "phax's command library, copied as proved (command-contracts): fixed in phax, which takes this plugin, then copied again."
+    },
+    {
+      "file": "src/commands/testing/boundedSpawn.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 2,
+      "reason": "phax's command library, copied as proved (command-contracts): fixed in phax, which takes this plugin, then copied again."
+    },
+    {
+      "file": "src/commands/testing/renameTodo.ts",
+      "rule": "type-escapes/no-ambient-value",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "The library's sample command declares `rename` so that each test provides its own; phax's command library, copied as proved (command-contracts): fixed in phax, which takes this plugin, then copied again."
+    },
+    {
+      "file": "src/contracts/history.test.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 1,
+      "reason": "A frozen module's shape is imported as unknown; Schema.isSchema narrows only to Schema.Top, and the formats kit takes a codec."
+    }
+  ]
 }
