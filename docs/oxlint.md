@@ -345,6 +345,8 @@ holdline exits 2 and names the field.
 
 ## See also
 
+- [Refusing the type escapes Oxlint does not see](type-escapes.md): holdline's plugin for type predicates, assertion
+  functions, ambient values and definite-assignment `!`.
 - [Holding a baseline against the base](against-the-base.md): `--base`, growth, renames, CI and phax wiring.
 - [Formats](formats.md): `oxlint-baseline`, `check-answer`, `oxlint-report` and their JSON Schemas.
 - [Command reference](cli/reference.md): every command and option.

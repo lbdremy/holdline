@@ -69,6 +69,7 @@ export default defineConfig({
           text: "How-to guides",
           items: [
             { text: "Oxlint", link: "/oxlint" },
+            { text: "Type escapes", link: "/type-escapes" },
             { text: "Knip", link: "/knip" },
             { text: "TypeScript configuration", link: "/tsconfig" },
             { text: "Against the base", link: "/against-the-base" },
@@ -83,6 +84,10 @@ export default defineConfig({
           items: [
             { text: "Command line", link: "/cli/reference" },
             { text: "Formats", link: "/formats" },
+            { text: "no-type-predicate", link: "/type-escapes/no-type-predicate" },
+            { text: "no-assertion-function", link: "/type-escapes/no-assertion-function" },
+            { text: "no-ambient-value", link: "/type-escapes/no-ambient-value" },
+            { text: "no-definite-assignment", link: "/type-escapes/no-definite-assignment" },
           ],
         },
       ],
