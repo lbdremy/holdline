@@ -16,7 +16,7 @@ import {
   REPORT,
   baselineOf,
   consoleEntry,
-  evalEntry,
+  varEntry,
   raiseProject,
 } from "./testing/oxlintRaiseProject.js";
 import type { RaiseProject } from "./testing/oxlintRaiseProject.js";
@@ -24,7 +24,7 @@ import type { RaiseProject } from "./testing/oxlintRaiseProject.js";
 const ROWS = [
   "  src/a.ts    no-debugger  diagnostic  1 → 2",
   "  src/b.ts    no-console   diagnostic  0 → 1, new",
-  "  src/c.ts    no-eval      line        0 → 1, new",
+  "  src/c.ts    no-var       line        0 → 1, new",
   "! no longer found, kept: a rule renamed or turned off? `prune` drops them once the raise is on the base",
   "  src/old.ts  no-alert     diagnostic  1 → 0",
 ];
@@ -81,7 +81,7 @@ describe("ac-reason-flag: --reason names every added entry and no raised one", (
     expect(ran.code).toBe(0);
     expect(ran.stdout.split("\n")[0]).toBe(header(reason));
     expect(project.repository.read(BASELINE)).toBe(
-      baselineOf({ ...KEPT, count: 2 }, consoleEntry(reason), evalEntry(reason), OLD),
+      baselineOf({ ...KEPT, count: 2 }, consoleEntry(reason), varEntry(reason), OLD),
     );
   });
 });
@@ -142,7 +142,7 @@ describe("ac-ruleless: a directive that names no rule fails the run, the rest wr
       "→ name the rules of each directive above, or remove it, then restore the file (`git restore oxlint-baseline.json`) and run `holdline oxlint raise` again",
     );
     expect(project.repository.read(BASELINE)).toBe(
-      baselineOf(KEPT, consoleEntry("debt"), evalEntry("prints the usage"), OLD),
+      baselineOf(KEPT, consoleEntry("debt"), varEntry("prints the usage"), OLD),
     );
   });
 });
@@ -204,7 +204,7 @@ describe("ac-json: raise --json answers a check-answer at 0.2.0", () => {
         reason: "debt",
         added: [
           { ...counted(["src/b.ts", "no-console", "diagnostic"], 0, 1), reason: "debt" },
-          { ...counted(["src/c.ts", "no-eval", "line"], 0, 1), reason: "prints the usage" },
+          { ...counted(["src/c.ts", "no-var", "line"], 0, 1), reason: "prints the usage" },
         ],
         raised: [counted(["src/a.ts", "no-debugger", "diagnostic"], 1, 2)],
         gone: [counted(["src/old.ts", "no-alert", "diagnostic"], 1, 0)],
