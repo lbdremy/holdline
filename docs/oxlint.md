@@ -37,7 +37,7 @@ Commit the file, because `prune` starts from the committed one.
 The `--type-aware` flag needs `oxlint-tsgolint` to be installed in your project. If you lint without type-aware rules,
 drop the flag, and drop it from every command alike.
 
-Pipe the same Oxlint command into `init`, `check` and `prune`. Never use `--quiet` or any other flag that leaves
+Pipe the same Oxlint command into `init`, `check`, `prune` and `raise`. Never use `--quiet` or any other flag that leaves
 diagnostics out of the report, because holdline counts only what the report holds. A diagnostic that is left out counts
 as fixed, so `prune` drops its entry. For example, `--quiet` makes Oxlint leave the warnings out, so `prune` drops every
 entry for a warning. The next run without `--quiet` then fails on all of them.
@@ -132,7 +132,8 @@ you stand.
 
 ## Accept an exception
 
-An agent fixes the code and does not add entries. The maintainer accepts an exception in one of two ways.
+An agent fixes the code and does not add entries. The maintainer accepts one exception by hand, many at once with
+`raise`, or a whole kind of file in Oxlint's configuration.
 
 **One entry, by hand.** Write an entry for one file, rule and kind, with its reason:
 
@@ -158,6 +159,28 @@ An agent fixes the code and does not add entries. The maintainer accepts an exce
 A new directive is an exception of its own, with the kind `line` or `file`. Writing its reason in the comment does not
 accept it. Commit the entry before you next run `prune`.
 
+**Many at once, with `raise`**, after turning a rule on:
+
+```sh
+{ oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint raise
+```
+
+`raise [--reason <text>]` starts from the baseline committed at `HEAD`, adds what is past it, raises the counts and
+writes the file. You format it, commit it and land it on the base: see
+[Raising a baseline](against-the-base.md#raising-a-baseline).
+
+The header says which reason the added entries took:
+
+- ``the added with the reason `debt` ``, or with your `--reason` text;
+- ``the added: 3 with the reason `debt`, 2 with their directives' own``, when some directives give a reason after
+  ` -- `, or `the added 2 with their directives' own` when all do;
+- nothing, when it only raised counts. An entry whose count is raised keeps its reason.
+
+A directive that names no rule cannot be accepted. `raise` writes the rest, names the directive's file and line, exits
+1 and prints no `git commit` command. Name its rules, or remove it, then restore the file (`git restore
+oxlint-baseline.json`) and run `raise` again: the file the first run wrote holds neither `HEAD`'s entries nor the new
+raise, so a run on it is refused with `baseline-modified`.
+
 **For a whole kind of file**, such as every test or every script, turn the rule off in the `overrides` of your Oxlint
 configuration, and say why there. The baseline has no globs, so it cannot do this.
 
@@ -165,10 +188,10 @@ configuration, and say why there. The baseline has no globs, so it cannot do thi
 
 | Code | Meaning                                                                                        |
 | ---- | ---------------------------------------------------------------------------------------------- |
-| 0    | `check`: nothing fails. `init` and `prune`: the baseline is written.                            |
-| 1    | `check`: something fails. `init`: a directive names no rule (the baseline is written).          |
-| 2    | No verdict, and nothing written.                                                               |
-| 64   | The call itself is wrong, such as an unknown option.                                           |
+| 0    | `check`: nothing fails. `init`, `prune` and `raise`: the baseline is written. |
+| 1    | `check`: something fails. `init` and `raise`: a directive names no rule (the baseline is written). |
+| 2    | No verdict, and nothing written. |
+| 64   | The call itself is wrong, such as an unknown option or an empty `--reason`. |
 | 70   | A defect in holdline, or a file it could not read or write.                                    |
 
 holdline exits 2 in each of these cases:
@@ -179,20 +202,22 @@ holdline exits 2 in each of these cases:
 - `init` finds a baseline already there.
 - `check` finds no baseline, or `prune` finds none committed at the base or at `HEAD`. The same holds when the base
   names no commit, which is reported as `base-unresolved`.
+- `raise` finds no baseline committed at `HEAD` (`no-baseline`), or the baseline in the working copy differs from
+  `HEAD`'s (`baseline-modified`).
 - git cannot list the renames since the base.
-- `--base` is given, or `prune` runs, where git does not answer. This happens when the folder is in no work tree or when
+- `--base` is given, or `prune` or `raise` runs, where git does not answer. This happens when the folder is in no work tree or when
   git does not run, and it is reported as `no-git`.
 - The baseline, or the one committed at the base, cannot be read, comes from a newer holdline, or has two entries for
   one file, rule and kind.
 
 ## `--json`
 
-All three commands take `--json`. With it, stdout holds one `check-answer` document, even when the run is refused, and
+All four commands take `--json`. With it, stdout holds one `check-answer` document, even when the run is refused, and
 the exit code stays the same:
 
 ```json
 {
-  "$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/check-answer.schema.json",
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.2.0/json/check-answer.schema.json",
   "tool": "oxlint",
   "command": "check",
   "ok": false,
@@ -216,8 +241,11 @@ was renamed:
 A refused run has no `base`, and it has `refused: { reason, message }`. The Knip and TypeScript answers set a `noBase`
 key when `check` compares with no base. That key never appears in this answer, because Oxlint's `check` is refused
 without git. `prune` adds `pruned`, and `init` adds `written`. `prune` also leaves the four failure lists empty. In
-`pruned`, `found` is the count that was written, which is what the code has, capped by the count at `HEAD`. See
-[formats](formats.md).
+`pruned`, `found` is the count that was written, which is what the code has, capped by the count at `HEAD`.
+
+`raise` answers with `command: "raise"` and a `raised` key. It holds the commit the raise started `from`, the `reason`,
+and the `added`, `raised` and `gone` entries, each added entry with the reason it took. `raise` leaves `past`, `stale`
+and `unreasoned` empty, and `ruleless` lists the directives that name no rule. See [formats](formats.md).
 
 ## The files holdline reads
 
@@ -312,8 +340,8 @@ holdline exits 2 and names the field.
 - It does not read which rules your configuration turns on, and the only thing it reads from the configuration is
   `ignorePatterns`. When a rule is turned off, its findings vanish from the report, and `prune` then drops their
   entries. So guard the configuration itself.
-- It does not raise a baseline. `check --base` fails on growth, and only the maintainer accepts a new entry, by landing
-  the change on the base branch.
+- It never commits a raise. `raise` writes the file, and `check --base` fails on the raise as growth until the
+  maintainer lands it on the base branch.
 
 ## See also
 
