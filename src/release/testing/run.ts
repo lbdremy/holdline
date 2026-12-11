@@ -64,3 +64,25 @@ export function runEach(
 export function git(cwd: string, args: readonly string[], env?: RunOptions["env"]): RunResult {
   return run("git", args, env === undefined ? { cwd } : { cwd, env });
 }
+
+/** The paths `git status --porcelain -z` lists in `stdout`, staged or not, that are none of `paths`
+ *  nor under one of them; a rename or a copy names both its paths. */
+export function changedOutside(stdout: string, paths: readonly string[]): readonly string[] {
+  const entries = stdout.split("\0");
+  const listed: string[] = [];
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i] ?? "";
+    if (entry.length > 3) {
+      listed.push(entry.slice(3));
+    }
+    if (/^[RC]/u.test(entry)) {
+      i += 1;
+      listed.push(entries[i] ?? "");
+    }
+  }
+  const within = (file: string): boolean =>
+    paths.some(
+      (owned) => file === owned || file.startsWith(owned.endsWith("/") ? owned : `${owned}/`),
+    );
+  return listed.filter((file) => !within(file));
+}

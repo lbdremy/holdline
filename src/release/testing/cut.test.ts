@@ -203,6 +203,27 @@ describe("the release checks", () => {
       after: before,
     });
   });
+
+  test("that stages a file the cut did not write fails the cut and rolls it back", () => {
+    const scratch = ready();
+    const before = scratch.state();
+    const stage = fakeCheck(
+      "pnpm build",
+      String.raw`const { writeFileSync } = require("node:fs");
+writeFileSync("README.md", "# changed\n");
+writeFileSync("extra.txt", "staged\n");
+require("node:child_process").execFileSync("git", ["add", "README.md", "extra.txt"]);`,
+    );
+    const { code, err } = scratch.cut({ checks: () => [stage] });
+    expect({ code, err, after: scratch.state() }).toStrictEqual({
+      code: 1,
+      err: [
+        "changed outside the cut's files: README.md, extra.txt",
+        `✗ the commit "release: 0.2.0" failed (output above): ${AS_IT_WAS}`,
+      ],
+      after: before,
+    });
+  });
 });
 
 describe("a refused push", () => {
