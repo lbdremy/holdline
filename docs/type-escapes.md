@@ -14,7 +14,7 @@ new one, unless your baseline accepts it by name, with its reason.
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | [`type-escapes/no-type-predicate`](type-escapes/no-type-predicate.md)           | A return type `x is T` or `this is T`, written on a function that has a body.   |
 | [`type-escapes/no-assertion-function`](type-escapes/no-assertion-function.md)   | A return type `asserts …`, written on a function that has a body.               |
-| [`type-escapes/no-ambient-value`](type-escapes/no-ambient-value.md)             | A value that is declared and not defined: with `declare`, or in a `.d.ts` file. |
+| [`type-escapes/no-ambient-value`](type-escapes/no-ambient-value.md)             | A value that is declared and not defined: with `declare`, or in a declaration file (`.d.ts`, `.d.mts`, `.d.cts`). |
 | [`type-escapes/no-definite-assignment`](type-escapes/no-definite-assignment.md) | The `!` of `let x!: T` or of a class field `field!: T`.                         |
 
 Each rule's page shows the forms that it refuses, what it says about each one, and how to write them without the escape.
@@ -22,7 +22,8 @@ Each rule's page shows the forms that it refuses, what it says about each one, a
 The two predicate rules report nothing for a signature without a body, such as a function type or an interface member.
 `no-type-predicate` also reports nothing for a predicate that you do not write yourself, because the compiler infers it
 or a library function returns it. `no-ambient-value` reports nothing for a declaration of types only, such as an
-interface or a module augmentation that holds only types.
+interface or a module augmentation that holds only types. It reports an ambient function once per signature: a
+`declare function` with two overloads counts as two diagnostics, so its baseline entry counts its signatures.
 
 ## Turn it on
 
@@ -147,6 +148,9 @@ read what `check` and `prune` say before you commit a lower baseline.
   `typescript/ban-ts-comment`. Turn those on in `.oxlintrc.json`.
 - It does not report an overload whose implementation is looser than its signatures, or an array type that could be
   `readonly`. Both need types, which an Oxlint JS plugin cannot read.
+- It does not report a type predicate or an `asserts` written on an overload signature, such as
+  `function isFact(u: unknown): u is Fact;` above an implementation that returns `boolean`. The compiler trusts that
+  signature as it trusts a written predicate, so review overloads that narrow by hand.
 - It does not report a function that throws where your project answers with a value. That is your project's policy, and
   not a type escape.
 - It takes no options and has no list of allowed names or files. Accept one occurrence in the baseline, and a kind of

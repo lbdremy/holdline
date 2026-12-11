@@ -121,10 +121,13 @@ const noAssertionFunction = predicateRule(
     `\`${text}\` makes an assertion function the compiler takes on trust. Return the decoded value instead (\`Schema.decodeUnknownSync(Fact)(value)\`) and use it; ${ACCEPTED}`,
 );
 
+/** A declaration file's name, as TypeScript reads one: `.d.ts`, `.d.mts`, `.d.cts`, or `.d.<ext>.ts`. */
+const DECLARATION_FILE = /\.d\.(?:[cm]?ts|[^./\\]+\.ts)$/u;
+
 /** Whether the context's file is a declaration file, where every value is ambient. */
 function inDeclarationFile(context: unknown): boolean {
   const filename = field(context, "filename");
-  return typeof filename === "string" && filename.endsWith(".d.ts");
+  return typeof filename === "string" && DECLARATION_FILE.test(filename);
 }
 
 /** Whether a module declaration makes what it holds ambient: `declare`d, or `declare global`. */
@@ -157,6 +160,9 @@ function nameOf(node: unknown): unknown {
 const explainAmbient = (text: string): string =>
   `\`${text}\` is an ambient value the compiler takes on trust: nothing checks it exists at run time. Import it from the module that defines it, or define it here; ${ACCEPTED}`;
 
+const explainField = (text: string): string =>
+  `\`${text}\` is a declared field the compiler takes on trust: nothing sets it. Set it in the constructor or where it is declared; ${ACCEPTED}`;
+
 const noAmbientValue: Rule = {
   meta: meta(
     "Reports a value declared without being defined: `declare`, or in a declaration file.",
@@ -182,7 +188,7 @@ const noAmbientValue: Rule = {
       TSEnumDeclaration: declared,
       PropertyDefinition: (node): void => {
         if (flag(node, "declare")) {
-          report(context, field(node, "key"), explainAmbient);
+          report(context, field(node, "key"), explainField);
         }
       },
     };
