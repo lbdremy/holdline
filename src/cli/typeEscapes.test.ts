@@ -3,6 +3,8 @@
 // gives, by its own rule only, the samples cover every form of spec §5.17, the probe's four messages
 // say what to do, and every sample is in the program `pnpm typecheck` checks.
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import typeEscapes from "./typeEscapes.composition.js";
@@ -85,7 +87,7 @@ describe("the samples", () => {
     ["no-ambient-value", "a value in a `declare global` block", "fails/declareGlobal.ts"],
     ["no-ambient-value", "a value in a `.d.ts` file", "fails/declarationFile.d.ts"],
     ["no-ambient-value", "a type-only module augmentation", "passes/moduleAugmentation.ts"],
-    ["no-ambient-value", "a `.d.ts` file of types only", "passes/declarationFile.d.ts"],
+    ["no-ambient-value", "a `.d.ts` file of types only", "passes/typesOnly.d.ts"],
     ["no-definite-assignment", "`let x!: T`", "fails/variable.ts"],
     ["no-definite-assignment", "a class field `x!: T`", "fails/field.ts"],
     ["no-definite-assignment", "a value set at its declaration", "passes/variable.ts"],
@@ -151,6 +153,37 @@ describe("the probe", () => {
     expect(messages).toStrictEqual([expect.stringContaining(words)]);
     expect(messages).toStrictEqual([expect.stringContaining("oxlint-baseline.json")]);
   });
+});
+
+describe("a declared field", () => {
+  test("is told to be set in the constructor, not imported", () => {
+    const file = "src/cli/testing/typeEscapes/samples/noAmbientValue/fails/declareField.ts";
+    expect(plain.filter((diagnostic) => diagnostic.file === file)).toStrictEqual([
+      expect.objectContaining({
+        rule: "no-ambient-value",
+        message:
+          "`id` is a declared field the compiler takes on trust: nothing sets it. Set it in the constructor or where it is declared; an accepted one is an oxlint-baseline.json entry, not a directive.",
+      }),
+    ]);
+  });
+});
+
+describe("a declaration file of any extension TypeScript reads as one", () => {
+  test.each(["values.d.mts", "values.d.cts", "values.d.css.ts"])(
+    "%s: its value is reported, as in a .d.ts file",
+    (name) => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "holdline-declaration-"));
+      try {
+        const file = path.join(dir, name);
+        writeFileSync(file, "export const typeEscapesValue: string;\n");
+        expect(
+          runPlugin([file], { typeAware: false }).map(({ rule, line }) => [rule, line]),
+        ).toStrictEqual([["no-ambient-value", 1]]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 });
 
 describe("holdline's own contracts", () => {

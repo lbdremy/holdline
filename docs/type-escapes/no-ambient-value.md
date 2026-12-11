@@ -18,13 +18,29 @@ export function typeEscapesSampleSpawn(): void;
 
 > `typeEscapesSampleSpawn` is an ambient value the compiler takes on trust: nothing checks it exists at run time. Import it from the module that defines it, or define it here; an accepted one is an oxlint-baseline.json entry, not a directive.
 
+No escape-free form: a declaration file defines nothing; define and export the values in a module instead.
+
+## A declared class
+
+Refused:
+
+```ts
+export declare class Client {
+  public send(message: string): void;
+}
+```
+
+> `Client` is an ambient value the compiler takes on trust: nothing checks it exists at run time. Import it from the module that defines it, or define it here; an accepted one is an oxlint-baseline.json entry, not a directive.
+
 Written without the escape:
 
 ```ts
-export type Id = string;
+export class Client {
+  public readonly sent: string[] = [];
 
-export interface Entry {
-  readonly id: Id;
+  public send(message: string): void {
+    this.sent.push(message);
+  }
 }
 ```
 
@@ -44,6 +60,28 @@ Written without the escape:
 export const rename = (from: string): string => from.toLowerCase();
 ```
 
+## A declared enum
+
+Refused:
+
+```ts
+export declare enum Level {
+  Low = "low",
+  High = "high",
+}
+```
+
+> `Level` is an ambient value the compiler takes on trust: nothing checks it exists at run time. Import it from the module that defines it, or define it here; an accepted one is an oxlint-baseline.json entry, not a directive.
+
+Written without the escape:
+
+```ts
+export enum Level {
+  Low = "low",
+  High = "high",
+}
+```
+
 ## A declared class field
 
 Refused:
@@ -54,7 +92,7 @@ export class Entry {
 }
 ```
 
-> `id` is an ambient value the compiler takes on trust: nothing checks it exists at run time. Import it from the module that defines it, or define it here; an accepted one is an oxlint-baseline.json entry, not a directive.
+> `id` is a declared field the compiler takes on trust: nothing sets it. Set it in the constructor or where it is declared; an accepted one is an oxlint-baseline.json entry, not a directive.
 
 Written without the escape:
 
@@ -108,6 +146,28 @@ export const typeEscapesSampleFlag = false;
 export const flagged = (): boolean => typeEscapesSampleFlag;
 ```
 
+## A value declared in a module augmentation
+
+Refused:
+
+```ts
+import type { TaskMeta } from "vitest";
+
+declare module "vitest" {
+  export const typeEscapesSampleSuite: string;
+}
+
+export type SuiteMeta = TaskMeta;
+```
+
+> `typeEscapesSampleSuite: string` is an ambient value the compiler takes on trust: nothing checks it exists at run time. Import it from the module that defines it, or define it here; an accepted one is an oxlint-baseline.json entry, not a directive.
+
+Written without the escape:
+
+```ts
+export const typeEscapesSampleSuite = "type-escapes";
+```
+
 ## Not reported
 
 ### A module augmentation of types only
@@ -122,4 +182,14 @@ declare module "vitest" {
 }
 
 export type SampleMeta = TaskMeta;
+```
+
+### A declaration file of types only
+
+```ts
+export type Id = string;
+
+export interface Entry {
+  readonly id: Id;
+}
 ```
