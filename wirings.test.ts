@@ -108,9 +108,12 @@ describe(".github/workflows/ci.yml", () => {
     );
   });
 
-  test.each(["pnpm tsconfig:check", "pnpm lint", "pnpm knip"])("still runs %s", (command) => {
-    expect(ci).toContain(`run: ${command}\n`);
-  });
+  test.each(["pnpm tsconfig:check", "pnpm lint", "pnpm knip", "pnpm release:cut --rehearse"])(
+    "still runs %s",
+    (command) => {
+      expect(ci).toContain(`run: ${command}\n`);
+    },
+  );
 });
 
 describe("phax.json", () => {
