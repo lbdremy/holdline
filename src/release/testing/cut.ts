@@ -8,7 +8,7 @@ import { completeNotes, freeze, regenerate } from "./freezing.js";
 import { applyOpening, planOnRepository } from "./opening.js";
 import { firstLine, readiness } from "./readiness.js";
 import type { Git } from "./readiness.js";
-import { git, run } from "./run.js";
+import { changedOutside, git, run } from "./run.js";
 import type { Command, RunOptions } from "./run.js";
 import { nextMinor } from "./versions.js";
 
@@ -65,14 +65,6 @@ export interface Failure {
 
 type Start = Result.Result.Success<ReturnType<typeof readiness>>;
 
-/** The paths `git status --porcelain` lists in `stdout` whose working-tree side is changed. */
-function unstaged(stdout: string): readonly string[] {
-  return stdout
-    .split("\n")
-    .filter((line) => line.length > 3 && line.charAt(1) !== " ")
-    .map((line) => line.slice(3));
-}
-
 /** Runs each check in order, stopping at the first that fails. */
 export function runChecks(
   { root, env, stdio, checks, output }: CutOptions,
@@ -101,7 +93,8 @@ function commitExactly(
   if (added.code !== 0) {
     return { step, detail: added.stderr.trim() };
   }
-  const others = unstaged(inRepository(["status", "--porcelain", "--untracked-files=all"]).stdout);
+  const status = inRepository(["status", "--porcelain", "-z", "--untracked-files=all"]);
+  const others = changedOutside(status.stdout, paths);
   if (others.length > 0) {
     return { step, detail: `changed outside the cut's files: ${others.join(", ")}` };
   }
