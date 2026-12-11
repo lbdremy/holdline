@@ -296,6 +296,10 @@ Given holdline's repository after the change, when `pnpm check:full` runs, then 
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-scope — Which constructs does the first release refuse?
 
 - four-syntactic — The four a syntax tree shows: written predicates, assertion functions, ambient values, definite-assignment `!` — abandons: looser overloads, never-written mutable arrays and throws stay uncounted until a later item, after Oxlint's JS plugins reach types or another tool takes them
@@ -304,12 +308,18 @@ Given holdline's repository after the change, when `pnpm check:full` runs, then 
 
 Recommendation: four-syntactic — Oxlint 1.95's JS plugins offer no parser services, so a rule that needs types cannot be exact; the four syntactic constructs are exact from the tree alone, and leaving the rest for later loses coverage, not correctness.
 
+Decision: four-syntactic — by operator (Rémy Loubradou), 2026-12-11
+Why: Exact from the syntax tree alone; the type-dependent ones wait for types. Advocate: The strongest case for all-six: the brief names six escapes, and an approximate rule at least counts the looser overloads and mutable arrays that otherwise stay invisible, with the baseline there to accept the false positives. Principles: S1. Reversibility: cheap. Revised: none.
+
 ### q-predicate — What may a predicate still be without an entry?
 
 - refuse-written — Every written predicate is reported; a decoder's predicate is used unannotated (`const isFact = Schema.is(Fact)`) and an inferred one is never written — abandons: a written predicate whose body only calls a decoder, which is safe, still needs a rewrite or an entry
 - allow-decoder-body — A written predicate whose body is a decoder's verdict (`Schema.is(…)(value)`) is not reported — abandons: a rule that cannot be fooled: the plugin cannot check that the decoder decodes the type the annotation claims, so `(v): v is A => Schema.is(B)(v)` passes, and the plugin is tied to Effect's spelling
 
 Recommendation: refuse-written — The safe case already has an escape-free spelling (the decoder's own predicate, or the compiler's inferred one), so refusing every written one costs a rewrite, while recognising decoders by name would let a mismatched annotation through unseen.
+
+Decision: refuse-written — by operator (Rémy Loubradou), 2026-12-11
+Why: The safe case already has an escape-free spelling; recognising decoders by name would let a mismatched annotation through. Advocate: The strongest case for allow-decoder-body: wrapping a decoder's verdict is the common safe idiom, and making it need a rewrite or an entry teaches a project that the baseline is for noise. Principles: S1. Reversibility: cheap. Revised: none.
 
 ### q-name — What is the plugin called, and so the prefix of its rules in reports and baselines?
 
@@ -318,12 +328,18 @@ Recommendation: refuse-written — The safe case already has an escape-free spel
 
 Recommendation: type-escapes — A baseline entry is read by name, and the prefix should say why it is there; a later plugin of another concern can take its own name at no cost to this one.
 
+Decision: type-escapes — by operator (Rémy Loubradou), 2026-12-11
+Why: The prefix says why an entry is there. Advocate: The strongest case for holdline: one plugin name under the package's own name holds every later rule, so a project adds one `jsPlugins` entry once and never learns a second prefix. Principles: S1, S10. Reversibility: costly. Revised: none.
+
 ### q-verify — What does the package verification check of the plugin from an installed package?
 
 - probe-with-oxlint — Run the Oxlint holdline pins in the scratch project, on a probe file, and require one diagnostic per rule — abandons: the verification's independence from holdline's own devDependencies: it borrows holdline's Oxlint, as it already borrows holdline's tsc
 - import-only — Import the export and check it has the four rules — abandons: proof that Oxlint loads it as installed: a plugin that imports but that Oxlint refuses, or whose rules report nothing, ships green
 
 Recommendation: probe-with-oxlint — JS plugins are alpha and not semver, so only Oxlint loading the installed export and reporting on a probe proves the door works; borrowing holdline's pinned Oxlint is already the pattern for tsc.
+
+Decision: probe-with-oxlint — by operator (Rémy Loubradou), 2026-12-11
+Why: Only Oxlint loading the installed export proves the door works; JS plugins are alpha. Advocate: The strongest case for import-only: it checks the package using nothing but what a dependent installs, and the rules' behaviour is already proved by the plugin's own tests. Principles: S1, C4. Reversibility: cheap. Revised: none.
 
 ### q-occurrences — What happens to holdline's own 34 predicates and its one ambient value?
 
@@ -333,9 +349,8 @@ Recommendation: probe-with-oxlint — JS plugins are alpha and not semver, so on
 
 Recommendation: fix-then-accept — Only the maintainer accepts, and the baseline is meant to hold what cannot be written otherwise; rewriting what can be keeps it small, and the copy's predicates leave with the copy when phax, which takes the same plugin, fixes them upstream.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: fix-then-accept — by operator (Rémy Loubradou), 2026-12-11
+Why: Rewrite what has an escape-free form outside the phax copy; the maintainer accepts the rest with raise and a reason. Advocate: The strongest case for fix-all: holdline holds itself with an empty lint baseline, and fixing every occurrence, the copy included, keeps it empty and shows the rules can be met in full. Principles: S1. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -368,3 +383,11 @@ Page: docs/type-escapes.md — Refusing the type escapes Oxlint does not see
 Reader: A maintainer of a project that Oxlint lints and holdline holds, who wants written predicates, assertion functions, ambient values and definite-assignment `!` counted, and the agent working in that project, who must know how to remove each one.
 
 Example: Add `"jsPlugins": ["@lbdremy/holdline/oxlint-plugin"]` and the four `type-escapes/*` rules as `error` to `.oxlintrc.json`, run `{ oxlint --type-aware -f json . || true; } | holdline oxlint raise --reason "…"` to accept what the code has today, then rewrite `function isFact(u: unknown): u is Fact { … }` as `const isFact = Schema.is(Fact)` and run `holdline oxlint prune --base HEAD` to drop the entry.
+
+## 12. Decision log
+
+- 2026-12-11 q-scope decided four-syntactic — operator (Rémy Loubradou)
+- 2026-12-11 q-predicate decided refuse-written — operator (Rémy Loubradou)
+- 2026-12-11 q-name decided type-escapes — operator (Rémy Loubradou)
+- 2026-12-11 q-verify decided probe-with-oxlint — operator (Rémy Loubradou)
+- 2026-12-11 q-occurrences decided fix-then-accept — operator (Rémy Loubradou)
