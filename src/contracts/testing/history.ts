@@ -96,6 +96,19 @@ export function frozenModulePath(format: string, stamp: string): string {
   return `src/contracts/frozen/${format}/v${stamp}.ts`;
 }
 
+/** The minor to open instead of `version` when it is a patch, in which no format changes. */
+function minorToOpen(version: string): string | undefined {
+  const [major, minor, patch] = version.split(".").map(Number);
+  return major === undefined || minor === undefined || patch === 0
+    ? undefined
+    : `${major}.${minor + 1}.0`;
+}
+
+/** The refusal of a format change in a patch, naming the minor to open. */
+function minorOnly(minor: string): string {
+  return `a format changes only in a minor or major release; open ${minor} with \`pnpm release:open ${minor}\``;
+}
+
 /** Why the locked (format, stamp) no longer holds, or `null` when it does. Its module's source must
  *  have the locked digest, and the shape the format reads at that stamp must be the module's export
  *  itself: two shapes that derive one JSON Schema may still decode differently. */
@@ -129,9 +142,13 @@ function broken(
   if (read === exported) {
     return null;
   }
-  return written.stamp === stamp
+  if (written.stamp !== stamp) {
+    return "the frozen shape must be the one its frozen module exports";
+  }
+  const minor = minorToOpen(opened);
+  return minor === undefined
     ? `the current shape must be the one its frozen module exports; a change takes the opened version's stamp, ${opened}, in ${frozenModulePath(format, opened)}, which exports the upgrade from ${stamp}`
-    : "the frozen shape must be the one its frozen module exports";
+    : `the current shape must be the one its frozen module exports; ${minorOnly(minor)}`;
 }
 
 /** Why the current stamp of `written`, which the lock does not record, cannot be the next release's,
@@ -144,10 +161,9 @@ function unreleased(
   if (stamp !== opened) {
     return `an unreleased stamp is the opened version, ${opened}`;
   }
-  const [major, minor, patch] = stamp.split(".").map(Number);
-  if (major !== undefined && minor !== undefined && patch !== 0) {
-    const next = `${major}.${minor + 1}.0`;
-    return `a format changes only in a minor or major release; open ${next} with \`pnpm release:open ${next}\``;
+  const minor = minorToOpen(stamp);
+  if (minor !== undefined) {
+    return minorOnly(minor);
   }
   const file = frozenModulePath(format, stamp);
   if (modules.sourceOf(format, stamp) === undefined) {

@@ -136,6 +136,14 @@ describe("the current shape at a locked stamp", () => {
     ]);
   });
 
+  test("fails in a patch cycle naming the minor to open, the one a format change can take", () => {
+    const apart = Schema.Struct({ entries: Schema.Array(Schema.Struct({ file: Schema.String })) });
+    const modules = { shapeOf: exportingAt030(() => apart) };
+    expect(fixtureFailures(RELEASED_LOCK, modules, { opened: "0.3.1" })).toStrictEqual([
+      "fixture-renamed 0.3.0: the current shape must be the one its frozen module exports; a format changes only in a minor or major release; open 0.4.0 with `pnpm release:open 0.4.0`.",
+    ]);
+  });
+
   test("fails when it gained a filter that leaves its JSON Schema as it was", () => {
     const Released = Schema.Struct({ file: Schema.String });
     const tightened = Released.check(Schema.makeFilter(({ file }) => file.length > 0));
