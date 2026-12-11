@@ -90,11 +90,27 @@ Exit codes:
 
 - **Usage:** `holdline oxlint raise [--reason <text>] [--json]`
 
-Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at HEAD, after a rule is turned on: adds an entry for each file, rule and kind past it, with the reason `debt`, the reason its directives give after ` -- `, or `--reason`, raises each count below what the code has, keeps every entry and its reason, and names the entries found 0 times, which `prune` drops once the raise is on the base. Writes oxlint-baseline.json over a working copy that holds HEAD's entries, leaves one that already holds the raise as it is, and refuses one that holds anything else. When it changed the file, ends with the command that commits it alone, unless a directive names no rule. Exits 0 once written or left untouched; 1 when a directive names no rule, which no entry accepts (the rest is written); 2 when stdin holds no Oxlint report, the report covers other files than git lists, HEAD holds no baseline that can be read, the working copy differs from both HEAD's and the raise, or git does not answer in the folder, and nothing is written then; 64 on an empty `--reason`. Never stages or commits.
+Reads Oxlint's JSON report on stdin, and the oxlint-baseline.json committed at HEAD. Run it after a rule is turned on.
+
+It adds an entry for each file, rule and kind that goes past the baseline. Each new entry has the reason `debt`, the reason its directives give after ` -- `, or the one that `--reason` gives. It raises each count that is below what the code has, and it keeps every entry and its reason. It names the entries found 0 times, which `prune` drops once the raise is on the base.
+
+It writes oxlint-baseline.json when the working copy's file holds HEAD's entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone, unless a directive names no rule. It never stages or commits anything itself.
+
+Exit codes:
+
+- 0: the file is written, or left as it is.
+- 1: a directive names no rule, and no entry can accept it. The rest is written.
+- 2, and nothing is written, when:
+  - stdin holds no Oxlint report
+  - the report covers other files than the ones git lists
+  - HEAD holds no baseline that can be read
+  - the working copy's file differs from both HEAD's and the raise
+  - git does not answer in the folder
+- 64: `--reason` is empty.
 
 ### Flags
-- **`--reason <text>`** — The reason of every entry the raise adds, in place of the one it gives by default; an entry already in the baseline keeps its own. Not empty
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--reason <text>`** — The reason given to every entry that the raise adds, in place of its default reason. An entry already in the baseline keeps its own reason. It cannot be empty
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -246,15 +262,32 @@ tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD
 
 - **Usage:** `holdline tsconfig raise [FLAGS]`
 
-Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the tsconfig-baseline.json committed at HEAD, after the strictest set gains an option: adds to the configuration `--project` names an entry, with the reason `debt` or `--reason`, for each option it sets looser than its entries accept, keeps every entry and its reason, every other configuration and the list of configurations, and names the entries no longer needed, which `prune` drops once the raise is on the base. Writes tsconfig-baseline.json over a working copy that holds HEAD's configurations and entries, leaves one that already holds the raise as it is, and refuses one that holds anything else. When it changed the file, ends with the command that commits it alone. Exits 0 once written or left untouched; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, HEAD holds no baseline that can be read, HEAD's does not list the configuration (list it with `holdline tsconfig init`), the working copy differs from both HEAD's and the raise, or git does not answer in the folder, and nothing is written then; 64 on an empty `--reason`. Never stages or commits.
+Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It also reads the tsconfig-baseline.json committed at HEAD. Run it after the strictest set gains an option.
+
+It adds an entry under the configuration that `--project` names, for each option that the configuration sets looser than its entries accept. Each new entry has the reason `debt` or the one that `--reason` gives. It keeps every entry and its reason, every other configuration, and the list of configurations. It names the entries that are no longer needed, which `prune` drops once the raise is on the base.
+
+It writes tsconfig-baseline.json when the working copy's file holds HEAD's configurations and entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone. It never stages or commits anything itself.
+
+Exit codes:
+
+- 0: the file is written, or left as it is.
+- 2, and nothing is written, when:
+  - stdin holds no resolved configuration
+  - the configuration that `--project` names is missing, cannot be read, or is not the one piped
+  - the running TypeScript is unknown
+  - HEAD holds no baseline that can be read
+  - HEAD's baseline does not list the configuration. List it with `holdline tsconfig init`
+  - the working copy's file differs from both HEAD's and the raise
+  - git does not answer in the folder
+- 64: `--reason` is empty.
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, by its path from this folder; it keys tsconfig-baseline.json's entries
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. It keys the entries of tsconfig-baseline.json
 
   **Default:** `tsconfig.json`
-- **`--typescript <version>`** — The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above
-- **`--reason <text>`** — The reason of every entry the raise adds, in place of the one it gives by default; an entry already in the baseline keeps its own. Not empty
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
+- **`--reason <text>`** — The reason given to every entry that the raise adds, in place of its default reason. An entry already in the baseline keeps its own reason. It cannot be empty
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -350,12 +383,30 @@ knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-repo
 
 - **Usage:** `holdline knip raise [FLAGS]`
 
-Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at HEAD, after a stricter setting is turned on: adds an entry for each finding it does not hold, with the reason `debt` or `--reason`, keeps every entry and its reason, and names the entries no finding matches any more, which `prune` drops once the raise is on the base. Writes knip-baseline.json over a working copy that holds HEAD's entries, leaves one that already holds the raise as it is, and refuses one that holds anything else. When it changed the file, ends with the command that commits it alone. Exits 0 once written or left untouched; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), when HEAD holds no baseline that can be read, when an entry's issue type is reported by no report given, when the working copy differs from both HEAD's and the raise, or when git does not answer in the folder, and nothing is written then; 64 on an empty `--reason`. Never stages or commits.
+Reads the reports that holdline's Knip reporter wrote, on stdin or from the files that `--report` names. A `-` names stdin. It also reads the knip-baseline.json committed at HEAD. Run it after a stricter setting is turned on.
+
+It adds an entry for each finding that the baseline does not hold, with the reason `debt` or the one that `--reason` gives. It keeps every entry and its reason. It names the entries that no finding matches any more, which `prune` drops once the raise is on the base.
+
+It writes knip-baseline.json when the working copy's file holds HEAD's entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone. It never stages or commits anything itself.
+
+Exit codes:
+
+- 0: the file is written, or left as it is.
+- 2, and nothing is written, when:
+  - a report is missing, cannot be read, or is not holdline's Knip report
+  - a report comes from a Knip run that could not load a configuration file
+  - no report given had Knip's configuration hints. A `--production` run gives none, so give the default run's report too
+  - a report holds a configuration hint. Fix Knip's configuration first
+  - HEAD holds no baseline that can be read
+  - an entry's issue type is reported by no report given
+  - the working copy's file differs from both HEAD's and the raise
+  - git does not answer in the folder
+- 64: `--reason` is empty.
 
 ### Flags
-- **`--report <file>`** — A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report
-- **`--reason <text>`** — The reason of every entry the raise adds, in place of the one it gives by default; an entry already in the baseline keeps its own. Not empty
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--report <file>`** — A report that holdline's reporter wrote, given by its path. A `-` names stdin. The flag can be repeated, and the reports are then compared as one. Without it, stdin holds the one report
+- **`--reason <text>`** — The reason given to every entry that the raise adds, in place of its default reason. An entry already in the baseline keeps its own reason. It cannot be empty
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 

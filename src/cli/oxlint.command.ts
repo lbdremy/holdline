@@ -142,7 +142,13 @@ const raiseCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
   defineCommand.expecting<GitPresence>()({
     name: "raise",
     summary: "Raise the oxlint-baseline.json committed at HEAD to what the code has",
-    help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at HEAD, after a rule is turned on: adds an entry for each file, rule and kind past it, with the reason `debt`, the reason its directives give after ` -- `, or `--reason`, raises each count below what the code has, keeps every entry and its reason, and names the entries found 0 times, which `prune` drops once the raise is on the base. Writes oxlint-baseline.json over a working copy that holds HEAD's entries, leaves one that already holds the raise as it is, and refuses one that holds anything else. When it changed the file, ends with the command that commits it alone, unless a directive names no rule. Exits 0 once written or left untouched; 1 when a directive names no rule, which no entry accepts (the rest is written); 2 when stdin holds no Oxlint report, the report covers other files than git lists, HEAD holds no baseline that can be read, the working copy differs from both HEAD's and the raise, or git does not answer in the folder, and nothing is written then; 64 on an empty `--reason`. Never stages or commits.",
+    help: [
+      "Reads Oxlint's JSON report on stdin, and the oxlint-baseline.json committed at HEAD. Run it after a rule is turned on.",
+      "It adds an entry for each file, rule and kind that goes past the baseline. Each new entry has the reason `debt`, the reason its directives give after ` -- `, or the one that `--reason` gives. It raises each count that is below what the code has, and it keeps every entry and its reason. It names the entries found 0 times, which `prune` drops once the raise is on the base.",
+      "It writes oxlint-baseline.json when the working copy's file holds HEAD's entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone, unless a directive names no rule. It never stages or commits anything itself.",
+      "Exit codes:",
+      "- 0: the file is written, or left as it is.\n- 1: a directive names no rule, and no entry can accept it. The rest is written.\n- 2, and nothing is written, when:\n  - stdin holds no Oxlint report\n  - the report covers other files than the ones git lists\n  - HEAD holds no baseline that can be read\n  - the working copy's file differs from both HEAD's and the raise\n  - git does not answer in the folder\n- 64: `--reason` is empty.",
+    ].join("\n\n"),
     examples: [`${PIPE} raise`],
     input: { flags: reject(RaiseFlags) },
     output: reject(Answer),
