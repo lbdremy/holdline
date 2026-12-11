@@ -147,12 +147,17 @@ function definitionPath(format: string): string {
   return `src/contracts/${camel}.ts`;
 }
 
+/** A `stamp: "<value>"` literal of a format's definition. */
+const STAMP_LITERAL = /\bstamp: "(?<value>[^"]*)"/gu;
+
 /** `text` with every identifier that ends in the suffix of the stamp `from`, as a frozen module
  *  names its shape (`…V020`), given the suffix of `to`. */
 function renamed(text: string, from: string, to: string): string {
   const suffix = (stamp: string): string => `V${stamp.replaceAll(".", "")}`;
-  const carried = new RegExp(`(?<=[\\w$])${suffix(from)}(?![\\w$])`, "gu");
-  return text.replaceAll(carried, suffix(to));
+  const carried = suffix(from);
+  return text.replaceAll(/(?<=[\w$])V\d+(?![\w$])/gu, (found) =>
+    found === carried ? suffix(to) : found,
+  );
 }
 
 /** The move of one unreleased stamp to the requested version: its module, and its definition's one
@@ -172,8 +177,9 @@ function restamp(
   if (textOf(root, target) !== undefined) {
     return Result.fail(`${name}: ${target} already exists`);
   }
-  const literal = new RegExp(String.raw`\bstamp: "${stamp.replaceAll(".", String.raw`\.`)}"`, "gu");
-  const found = [...text.matchAll(literal)].length;
+  const found = [...text.matchAll(STAMP_LITERAL)].filter(
+    ({ groups }) => groups?.["value"] === stamp,
+  ).length;
   if (found !== 1) {
     return Result.fail(`${definition}: ${found} literals stamp: "${stamp}", not exactly one`);
   }
@@ -182,7 +188,9 @@ function restamp(
     return Result.fail(`${definition}: it does not import ${specifier}`);
   }
   const rewritten = text
-    .replaceAll(literal, `stamp: "${version}"`)
+    .replaceAll(STAMP_LITERAL, (literal, value: string) =>
+      value === stamp ? `stamp: "${version}"` : literal,
+    )
     .replaceAll(specifier, `"./frozen/${name}/v${version}.js"`);
   return Result.succeed({
     writes: [
