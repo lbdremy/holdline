@@ -198,6 +198,65 @@ describe("renderKnipAnswer for prune", () => {
   });
 });
 
+describe("renderKnipAnswer for raise", () => {
+  const raisedWith = (
+    added: NonNullable<KnipAnswer["raised"]>["added"],
+    gone: NonNullable<KnipAnswer["raised"]>["gone"],
+  ): KnipAnswer => ({
+    tool: "knip",
+    command: "raise",
+    ok: true,
+    ...EMPTY,
+    raised: {
+      from: { ref: "HEAD", commit: "3f2a1c9000000000000000000000000000000000" },
+      reason: "debt",
+      added,
+      gone,
+    },
+  });
+
+  const GONE = {
+    file: "src/legacy/old.ts",
+    type: "files",
+    name: "src/legacy/old.ts",
+    reason: "debt",
+  };
+
+  const WARNING =
+    "! no longer found, kept: a type renamed or turned off? `prune` drops them once the raise is on the base";
+
+  test("writes the header, the added rows, the warning and the commit line", () => {
+    const answer = raisedWith(
+      [
+        { file: "package.json", type: "dependencies", name: "left-pad", reason: "debt" },
+        { file: "src/cli/run.ts", type: "exports", name: "runLegacy", reason: "debt" },
+      ],
+      [GONE],
+    );
+    expect(renderKnipAnswer(answer)).toBe(
+      [
+        "✓ raised knip-baseline.json from HEAD (3f2a1c9): 2 added, with the reason `debt`",
+        "  package.json       dependencies  left-pad           new",
+        "  src/cli/run.ts     exports       runLegacy          new",
+        WARNING,
+        "  src/legacy/old.ts  files         src/legacy/old.ts",
+        "→ format knip-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base",
+        "  git commit -m 'chore(knip): raise knip-baseline.json, 2 added' -- knip-baseline.json",
+      ].join("\n"),
+    );
+  });
+
+  test("with nothing added, says so, names the gone entry and offers no commit", () => {
+    expect(renderKnipAnswer(raisedWith([], [GONE]))).toBe(
+      [
+        "✓ nothing past knip-baseline.json at HEAD (3f2a1c9): nothing raised",
+        WARNING,
+        "  src/legacy/old.ts  files  src/legacy/old.ts",
+      ].join("\n"),
+    );
+  });
+});
+
 describe("knipRefusalNote", () => {
   test("is the refusal's sentence", () => {
     expect(knipRefusalNote(refusedFor({ reason: "not-json", message: "stdin is not JSON" }))).toBe(

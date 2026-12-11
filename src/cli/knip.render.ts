@@ -3,9 +3,16 @@
 // configuration hint lists the hints in aligned rows, then what to fix.
 import type { KnipAnswer } from "../contracts/knipAnswer.js";
 import { counted } from "../core/baseline/index.js";
-import { baseText, columns, notComparedLines, nothingGrownLines } from "./lines.contract.js";
+import {
+  baseText,
+  columns,
+  nothingRaisedLine,
+  notComparedLines,
+  nothingGrownLines,
+  raisedClosingLines,
+} from "./lines.contract.js";
 
-/** The baseline a pruned answer names; the core's `BASELINE_FILE` is the composition's to give. */
+/** The baseline a pruned or raised answer names; the core's `BASELINE_FILE` is the composition's to give. */
 const BASELINE_FILE = "knip-baseline.json";
 
 /** The line of a baseline written: its file and its entries, each `debt`. */
@@ -77,6 +84,39 @@ const section = (
   line: (row: readonly string[]) => string,
 ): readonly string[] => (rows.length === 0 ? [] : [heading, ...rows.map((row) => line(row))]);
 
+/** How many a raise added, as its header and its commit's subject say it. */
+const raisedCounts = ({ added }: NonNullable<KnipAnswer["raised"]>): string =>
+  `${String(added.length)} added`;
+
+/** The lines of a raise: the header (or that nothing was raised) and each added entry, then the
+ *  entries no longer found under their warning, the columns of every row aligned together; last,
+ *  when it added anything, to format the file and the command that commits it alone. */
+function raisedLines({ raised }: KnipAnswer): readonly string[] {
+  if (raised === undefined) {
+    return [];
+  }
+  const { from, reason } = raised;
+  const added = raised.added.map((item) => [...placeOf(item), "new"]);
+  const gone = raised.gone.map((item) => placeOf(item));
+  const line = columns([...added, ...gone]);
+  const header =
+    added.length === 0
+      ? nothingRaisedLine(BASELINE_FILE, from.commit)
+      : `✓ raised ${BASELINE_FILE} from ${baseText(from)}: ${raisedCounts(raised)}, with the reason \`${reason}\``;
+  return [
+    header,
+    ...added.map((row) => line(row)),
+    ...section(
+      "! no longer found, kept: a type renamed or turned off? `prune` drops them once the raise is on the base",
+      gone,
+      line,
+    ),
+    ...(added.length === 0
+      ? []
+      : raisedClosingLines({ tool: "knip", file: BASELINE_FILE, counts: raisedCounts(raised) })),
+  ];
+}
+
 /** The lines of what fails: the findings past the baseline, the stale entries and the entries
  *  without a reason, their columns aligned together, then the hints, aligned on their own; each
  *  list under its heading when it holds anything. */
@@ -103,6 +143,7 @@ export function renderKnipAnswer(answer: KnipAnswer): string {
     ...passedLines(answer),
     ...writtenLines(answer),
     ...prunedLines(answer),
+    ...raisedLines(answer),
     ...failureLines(answer),
     ...grownLines(answer),
     ...nothingGrownLines({ ...answer, grown: (answer.grown ?? []).length }),
