@@ -80,4 +80,7 @@ baseline can only shrink.
 
 - To let an agent do the setup, use the setup prompt on the home page and paste it into your coding agent.
 - Each tool has its own page: [Oxlint](oxlint.md), [Knip](knip.md) and [TypeScript configuration](tsconfig.md).
+- To make the code stricter than Oxlint's own rules allow, turn on the plugin that [Type escapes](type-escapes.md)
+  describes. It reports the type claims that the compiler takes on trust, such as type predicates. When you turn it
+  on, `holdline oxlint raise` accepts what the code already has, so the check refuses only what is new.
 - [Why holdline](why.md) explains why it exists and what it does that other baselines do not.
