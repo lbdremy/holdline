@@ -27,11 +27,28 @@ Holds Oxlint's findings against oxlint-baseline.json
 
 - **Usage:** `holdline oxlint check [--base <ref>] [--json]`
 
-Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json: every count past the baseline, every entry above what the code has (lowered by `holdline oxlint prune`), every entry without a reason and every directive that names no rule. It also compares oxlint-baseline.json with the one committed at `--base`, read as that ref names it, and fails when the baseline grew since: an entry the base does not hold, a count above the base's, or an entry the base accepted as `debt` that now has another reason. Lowering never fails: an entry removed, a count lowered, a reason that became `debt`, one exception reworded as another. The answer names the base and lists what grew. Exits 0 when nothing fails; 1 when something does, growth included; 2 when stdin holds no Oxlint report, the report covers other files than git lists, the baseline is missing or cannot be read, or `--base` names no commit or its baseline cannot be read, or is given where git does not answer. Never writes a file. Where git does not answer in the folder (it is in no work tree, or git does not run), `--base` may be left out: `check` then compares with no base and its answer says why; given there, it is refused with 2.
+Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-baseline.json. It never writes a file.
+
+The check fails on every count past the baseline, and on every entry above what the code has. `holdline oxlint prune` lowers such an entry. It also fails on every entry without a reason, and on every directive that names no rule.
+
+The check then compares oxlint-baseline.json with the one committed at `--base`, read as that ref names it. It fails when the baseline has grown since that base. The baseline grows through an entry that the base does not hold, a count above the base's, or an entry that the base accepted as `debt` and that now has another reason. Lowering the baseline never fails, whether an entry is removed, a count is lowered, a reason becomes `debt`, or one exception is reworded as another. The answer names the base and lists what grew.
+
+Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.
+
+Exit codes:
+
+- 0: nothing fails.
+- 1: something fails, growth included.
+- 2, when:
+  - stdin holds no Oxlint report
+  - the report covers other files than the ones git lists
+  - the baseline is missing or cannot be read
+  - `--base` names no commit, or its baseline cannot be read
+  - `--base` is given where git does not answer
 
 ### Flags
-- **`--base <ref>`** — The commit whose committed oxlint-baseline.json the working copy's is compared with, for example `--base origin/main`. Required where git answers; where it does not (the folder is in no work tree, or git does not run), leave it out and `check` compares with no base
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--base <ref>`** — The commit whose committed oxlint-baseline.json the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -43,11 +60,25 @@ Reads Oxlint's JSON report on stdin and compares what the code has with oxlint-b
 
 - **Usage:** `holdline oxlint prune [--base <ref>] [--json]`
 
-Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at the base and at HEAD, never the working copy: lowers each entry of the base's to the least of its count, HEAD's (0 when HEAD has no such entry) and what the code has, drops those lowered to 0, keeps every reason, adds or raises nothing, and overwrites oxlint-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is past, which is `holdline oxlint check`'s to report; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the base names no commit, or the base or HEAD holds no baseline that can be read, or git does not answer in the folder, and nothing is written then.
+Reads Oxlint's JSON report on stdin, and the oxlint-baseline.json committed at the base and at HEAD. It never reads the working copy's file.
+
+It lowers each entry of the base's file to the smallest of its count, HEAD's count and what the code has. HEAD's count is 0 when HEAD has no such entry. It drops the entries lowered to 0, keeps every reason, and never adds or raises an entry.
+
+It then overwrites oxlint-baseline.json with the result. So an entry added since the base is erased, and an entry that HEAD no longer accepts stays dropped.
+
+Exit codes:
+
+- 0: the file is written, even when the code still goes past it. Reporting that is `holdline oxlint check`'s job.
+- 2, and nothing is written, when:
+  - stdin holds no Oxlint report
+  - the report covers other files than the ones git lists
+  - the base names no commit
+  - the base or HEAD holds no baseline that can be read
+  - git does not answer in the folder
 
 ### Flags
-- **`--base <ref>`** — The commit whose committed oxlint-baseline.json is lowered, for example `--base HEAD`. Required: `prune` reads the baselines git committed, so where git does not answer it is refused, `--base` given or not. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--base <ref>`** — The commit whose committed oxlint-baseline.json is lowered, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's baseline still caps the result. A base other than HEAD can only lower the file further, and it never restores what HEAD no longer accepts
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -75,10 +106,21 @@ Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at HE
 
 - **Usage:** `holdline oxlint init [--json]`
 
-Reads Oxlint's JSON report on stdin and writes oxlint-baseline.json: one entry per file, rule and kind the code has today, with its count and the reason `debt`, or the reason its directives give after ` -- `. Exits 0 once written; 1 when a directive names no rule, which no entry accepts; 2 when stdin holds no Oxlint report, the report covers other files than git lists, or the baseline exists, and nothing is written then.
+Reads Oxlint's JSON report on stdin and writes oxlint-baseline.json.
+
+The file has one entry for each file, rule and kind that the code has today. Each entry holds its count and the reason `debt`, or the reason that its directives give after ` -- `.
+
+Exit codes:
+
+- 0: the baseline is written.
+- 1: a directive names no rule, and no entry can accept it.
+- 2, and nothing is written, when:
+  - stdin holds no Oxlint report
+  - the report covers other files than the ones git lists
+  - the baseline already exists
 
 ### Flags
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -96,15 +138,35 @@ Holds the TypeScript compiler options against the strictest set and tsconfig-bas
 
 - **Usage:** `holdline tsconfig check [FLAGS]`
 
-Reads the configuration `tsc --showConfig -p <config>` prints on stdin and holds it against the strictest set of compiler options of the running TypeScript (`--typescript`, or the installed package) and the entries tsconfig-baseline.json accepts for that configuration: every option looser than the strictest without an entry, every entry no longer needed (removed by `holdline tsconfig prune`) and every entry without a reason. It reads the tsconfig-baseline.json committed at `--base` too, names that base in its answer, and fails when the whole file grew since it, whichever configuration is piped: a configuration newly listed, an entry added, or `debt` relabelled as an exception (a file missing there is an empty baseline). Exits 0 when nothing fails; 1 when something does; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the baseline is missing, cannot be read or does not list the configuration, or `--base` names no commit or its baseline cannot be read, or is given where git does not answer. Never writes a file. Where git does not answer in the folder (it is in no work tree, or git does not run), `--base` may be left out: `check` then compares with no base and its answer says why; given there, it is refused with 2.
+Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It never writes a file.
+
+It holds that configuration against the strictest set of compiler options of the running TypeScript, which is the version `--typescript` gives or the installed package. It also holds it against the entries that tsconfig-baseline.json accepts for that configuration.
+
+The check fails on every option looser than the strictest that has no entry, and on every entry without a reason. It also fails on every entry that is no longer needed. `holdline tsconfig prune` removes such an entry.
+
+It also reads the tsconfig-baseline.json committed at `--base`, and names that base in its answer. It fails when the whole file has grown since that base, whichever configuration is piped. The file grows through a configuration newly listed, an entry added, or `debt` relabelled as an exception. A file missing at the base counts as an empty baseline.
+
+Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.
+
+Exit codes:
+
+- 0: nothing fails.
+- 1: something fails.
+- 2, when:
+  - stdin holds no resolved configuration
+  - the configuration that `--project` names is missing, cannot be read, or is not the one piped
+  - the running TypeScript is unknown
+  - the baseline is missing, cannot be read, or does not list the configuration
+  - `--base` names no commit, or its baseline cannot be read
+  - `--base` is given where git does not answer
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, by its path from this folder; it keys tsconfig-baseline.json's entries
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. It keys the entries of tsconfig-baseline.json
 
   **Default:** `tsconfig.json`
-- **`--typescript <version>`** — The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above
-- **`--base <ref>`** — The commit whose committed tsconfig-baseline.json the working copy's is compared with, for example `--base origin/main`. Required where git answers; where it does not (the folder is in no work tree, or git does not run), leave it out and `check` compares with no base
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
+- **`--base <ref>`** — The commit whose committed tsconfig-baseline.json the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -116,14 +178,28 @@ tsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main
 
 - **Usage:** `holdline tsconfig init [FLAGS]`
 
-Reads the configuration `tsc --showConfig -p <config>` prints on stdin. Adds to the configuration `--project` names every option of the strictest set of the running TypeScript (`--typescript`, or the installed package) that it does not set and that is looser, at its strictest, writing `strict: true` instead of the `strict` family's members when it sets no `strict`; every other byte of the file stays, comments and trailing commas included. Then lists the configuration in tsconfig-baseline.json, creating it when there is none, with one entry and the reason `debt` for every option the configuration sets looser, beside the other configurations' entries. Exits 0 once written; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the baseline cannot be read, or the baseline already lists the configuration (lower it with `holdline tsconfig prune`), and nothing is written then.
+Reads on stdin the configuration that `tsc --showConfig -p <config>` prints.
+
+It adds to the configuration file that `--project` names every option of the strictest set that the file does not set and that is looser. Each option is added at its strictest. When the file sets no `strict`, it writes `strict: true` instead of the members of the `strict` family. The strictest set is the one of the running TypeScript, which is the version `--typescript` gives or the installed package. Every other byte of the file stays as it was, comments and trailing commas included.
+
+It then lists the configuration in tsconfig-baseline.json, and creates that file when there is none. Each option that the configuration sets looser gets one entry, with the reason `debt`. The entries of the other configurations stay beside it.
+
+Exit codes:
+
+- 0: the files are written.
+- 2, and nothing is written, when:
+  - stdin holds no resolved configuration
+  - the configuration that `--project` names is missing, cannot be read, or is not the one piped
+  - the running TypeScript is unknown
+  - the baseline cannot be read
+  - the baseline already lists the configuration. Lower it with `holdline tsconfig prune`
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, by its path from this folder; it keys tsconfig-baseline.json's entries
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. It keys the entries of tsconfig-baseline.json
 
   **Default:** `tsconfig.json`
-- **`--typescript <version>`** — The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -135,15 +211,30 @@ tsc --showConfig -p tsconfig.json | holdline tsconfig init
 
 - **Usage:** `holdline tsconfig prune [FLAGS]`
 
-Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the tsconfig-baseline.json committed at the base and at HEAD, never the working copy: drops from the base's the entries of the configuration `--project` names that are no longer needed, keeps every other entry and configuration HEAD also holds with the base's reasons, adds nothing, and overwrites tsconfig-baseline.json with the result, so that an entry added since the base is erased and one HEAD no longer accepts stays dropped. Exits 0 once written, whatever is still looser, which is `holdline tsconfig check`'s to report; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, the base names no commit, the base or HEAD holds no baseline that can be read, or either does not list the configuration, or git does not answer in the folder, and nothing is written then.
+Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It also reads the tsconfig-baseline.json committed at the base and at HEAD. It never reads the working copy's file.
+
+From the base's file, it drops the entries of the configuration `--project` names that are no longer needed. It keeps every other entry and configuration that HEAD also holds, with the base's reasons, and it never adds an entry.
+
+It then overwrites tsconfig-baseline.json with the result. So an entry added since the base is erased, and an entry that HEAD no longer accepts stays dropped.
+
+Exit codes:
+
+- 0: the file is written, even when options are still looser. Reporting those is `holdline tsconfig check`'s job.
+- 2, and nothing is written, when:
+  - stdin holds no resolved configuration
+  - the configuration that `--project` names is missing, cannot be read, or is not the one piped
+  - the running TypeScript is unknown
+  - the base names no commit
+  - the base or HEAD holds no baseline that can be read, or either does not list the configuration
+  - git does not answer in the folder
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, by its path from this folder; it keys tsconfig-baseline.json's entries
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. It keys the entries of tsconfig-baseline.json
 
   **Default:** `tsconfig.json`
-- **`--typescript <version>`** — The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above
-- **`--base <ref>`** — The commit whose committed tsconfig-baseline.json is pruned, for example `--base HEAD`. Required: `prune` reads the baselines git committed, so where git does not answer it is refused, `--base` given or not. HEAD's still caps the result: a base other than HEAD can only lower the file further, never restore what HEAD no longer accepts
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
+- **`--base <ref>`** — The commit whose committed tsconfig-baseline.json is pruned, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's baseline still caps the result. A base other than HEAD can only lower the file further, and it never restores what HEAD no longer accepts
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -181,12 +272,31 @@ Holds Knip's findings against knip-baseline.json
 
 - **Usage:** `holdline knip check [FLAGS]`
 
-Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and holds them against the entries of knip-baseline.json, keyed by file, issue type and name: every finding no entry holds, every entry of a reported issue type no finding matches any more (removed by `holdline knip prune`), every entry without a reason, and every configuration hint, which fails whatever the baseline holds. It reads the knip-baseline.json committed at `--base` too, names that base in its answer, and fails on what the baseline grew since it: an entry the base does not hold, or one whose reason was `debt` and is now an exception (a base without the file is an empty baseline; lowering never fails). Exits 0 when nothing fails; 1 when something does; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when the baseline is missing, cannot be read or holds two entries for a file, issue type and name, when an entry's issue type is reported by no report given, or when `--base` names no commit or its baseline cannot be read, or is given where git does not answer. Never writes a file. Where git does not answer in the folder (it is in no work tree, or git does not run), `--base` may be left out: `check` then compares with no base and its answer says why; given there, it is refused with 2.
+Reads the reports that holdline's Knip reporter wrote, on stdin or from the files that `--report` names. A `-` names stdin. It merges them, so that each finding counts once. It never writes a file.
+
+It holds the findings against the entries of knip-baseline.json, which are keyed by file, issue type and name. The check fails on every finding that no entry holds, and on every entry without a reason. It also fails on every entry of a reported issue type that no finding matches any more. `holdline knip prune` removes such an entry. Every configuration hint fails too, whatever the baseline holds.
+
+It also reads the knip-baseline.json committed at `--base`, and names that base in its answer. It fails on what the baseline has grown since that base. The baseline grows through an entry that the base does not hold, or through an entry whose reason was `debt` and is now an exception. A base without the file counts as an empty baseline, and lowering never fails.
+
+Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.
+
+Exit codes:
+
+- 0: nothing fails.
+- 1: something fails.
+- 2, when:
+  - a report is missing, cannot be read, or is not holdline's Knip report
+  - a report comes from a Knip run that could not load a configuration file
+  - no report given had Knip's configuration hints. A `--production` run gives none, so give the default run's report too
+  - the baseline is missing, cannot be read, or holds two entries for the same file, issue type and name
+  - an entry's issue type is reported by no report given
+  - `--base` names no commit, or its baseline cannot be read
+  - `--base` is given where git does not answer
 
 ### Flags
-- **`--report <file>`** — A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report
-- **`--base <ref>`** — The commit whose committed knip-baseline.json the working copy's is compared with, for example `--base origin/main`. Required where git answers; where it does not (the folder is in no work tree, or git does not run), leave it out and `check` compares with no base
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--report <file>`** — A report that holdline's reporter wrote, given by its path. A `-` names stdin. The flag can be repeated, and the reports are then compared as one. Without it, stdin holds the one report
+- **`--base <ref>`** — The commit whose committed knip-baseline.json the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -202,12 +312,29 @@ knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-repo
 
 - **Usage:** `holdline knip prune [FLAGS]`
 
-Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at the base and at HEAD, never the working copy: drops each entry of the base's that HEAD does not hold, and each of a reported issue type that no finding matches any more, keeps every reason, adds nothing, and overwrites knip-baseline.json with the result, so that an entry added since the base is erased. Exits 0 once written, whatever is past, which is `holdline knip check`'s to report; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), when the base names no commit, when the base or HEAD holds no baseline that can be read, or when an entry's issue type is reported by no report given, or when git does not answer in the folder, and nothing is written then.
+Reads the reports that holdline's Knip reporter wrote, on stdin or from the files that `--report` names. A `-` names stdin. It also reads the knip-baseline.json committed at the base and at HEAD. It never reads the working copy's file.
+
+It drops each entry of the base's file that HEAD does not hold. It also drops each entry of a reported issue type that no finding matches any more. It keeps every reason and never adds an entry.
+
+It then overwrites knip-baseline.json with the result, so an entry added since the base is erased.
+
+Exit codes:
+
+- 0: the file is written, even when the code still goes past it. Reporting that is `holdline knip check`'s job.
+- 2, and nothing is written, when:
+  - a report is missing, cannot be read, or is not holdline's Knip report
+  - a report comes from a Knip run that could not load a configuration file
+  - no report given had Knip's configuration hints. A `--production` run gives none, so give the default run's report too
+  - a report holds a configuration hint. Fix Knip's configuration first
+  - the base names no commit
+  - the base or HEAD holds no baseline that can be read
+  - an entry's issue type is reported by no report given
+  - git does not answer in the folder
 
 ### Flags
-- **`--report <file>`** — A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report
-- **`--base <ref>`** — The commit whose committed knip-baseline.json is pruned, for example `--base HEAD`. Required: `prune` reads the baselines git committed, so where git does not answer it is refused, `--base` given or not. HEAD's still caps the result: a base other than HEAD can only shrink the file further, never restore what HEAD no longer accepts
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--report <file>`** — A report that holdline's reporter wrote, given by its path. A `-` names stdin. The flag can be repeated, and the reports are then compared as one. Without it, stdin holds the one report
+- **`--base <ref>`** — The commit whose committed knip-baseline.json is pruned, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's baseline still caps the result. A base other than HEAD can only shrink the file further, and it never restores what HEAD no longer accepts
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
@@ -240,11 +367,23 @@ knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-repo
 
 - **Usage:** `holdline knip init [--report <file>] [--json]`
 
-Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), merges them so that each finding counts once, and writes knip-baseline.json: one entry per finding, by file, issue type and name, with the reason `debt`. Exits 0 once written; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), or when the baseline exists, and nothing is written then.
+Reads the reports that holdline's Knip reporter wrote, on stdin or from the files that `--report` names. A `-` names stdin. It merges them, so that each finding counts once.
+
+It then writes knip-baseline.json, with one entry for each finding, by file, issue type and name. Each entry has the reason `debt`.
+
+Exit codes:
+
+- 0: the baseline is written.
+- 2, and nothing is written, when:
+  - a report is missing, cannot be read, or is not holdline's Knip report
+  - a report comes from a Knip run that could not load a configuration file
+  - no report given had Knip's configuration hints. A `--production` run gives none, so give the default run's report too
+  - a report holds a configuration hint. Fix Knip's configuration first
+  - the baseline already exists
 
 ### Flags
-- **`--report <file>`** — A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report
-- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+- **`--report <file>`** — A report that holdline's reporter wrote, given by its path. A `-` names stdin. The flag can be repeated, and the reports are then compared as one. Without it, stdin holds the one report
+- **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
 
