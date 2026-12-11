@@ -41,7 +41,7 @@ export const HEAD_BASELINE = baselineOf(KEPT, OLD);
 export const SOURCES = {
   "src/a.ts": "debugger;\ndebugger;\n",
   "src/b.ts": "console.log(1);\n",
-  "src/c.ts": "// oxlint-disable-next-line no-eval -- prints the usage\neval('1');\n",
+  "src/c.ts": "// oxlint-disable-next-line no-var -- prints the usage\nvar usage = 1;\n",
 };
 
 /** Oxlint's report of the three sources: two `no-debugger` in a.ts, one `no-console` in b.ts. */
@@ -61,9 +61,9 @@ export const consoleEntry = (reason: string): Entry => ({
 });
 
 /** The added entry of c.ts's directive, with `reason`. */
-export const evalEntry = (reason: string): Entry => ({
+export const varEntry = (reason: string): Entry => ({
   file: "src/c.ts",
-  rule: "no-eval",
+  rule: "no-var",
   kind: "line",
   count: 1,
   reason,
@@ -73,7 +73,7 @@ export const evalEntry = (reason: string): Entry => ({
 export const RAISED = baselineOf(
   { ...KEPT, count: 2 },
   consoleEntry("debt"),
-  evalEntry("prints the usage"),
+  varEntry("prints the usage"),
   OLD,
 );
 
