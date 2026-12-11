@@ -70,6 +70,11 @@ describe("wiringOf", () => {
       state: "partial",
     },
     {
+      name: "the three parts and another override turning a rule off",
+      config: { ...WIRED, overrides: [OVERRIDE, { files: ["src/**"], rules: at("off") }] },
+      state: "partial",
+    },
+    {
       name: "a rule named by an override only",
       config: { overrides: [{ files: ["src/a.ts"], rules: { [RULES[0]]: "off" } }] },
       state: "partial",
