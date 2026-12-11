@@ -134,6 +134,10 @@ maintainer, 2026-12-03). The rules of the queue:
       raise` accepts what the code has past the baseline after a rule is turned on, keeping every reason, warning on
       the entries the code no longer has; `--commit` commits the raised baseline alone. A raise stays red against the
       base until it lands. Its answers change at 0.2.0, the release cycle's first format change.
+- [ ] **`type-escapes-plugin`** — `docs/briefs/type-escapes-plugin.md` (the maintainer, 2026-12-11), spec. An Oxlint
+      JS plugin of holdline's own, published in the package, refusing what no Oxlint rule refuses: a type predicate,
+      an assertion function, an ambient value, a definite-assignment `!`, a looser overload; holdline turns it on for
+      itself, then phax takes it (phax's brief `type-escapes`). After `baseline-raise`.
 
 ### Later
 
@@ -149,11 +153,7 @@ maintainer, 2026-12-03). The rules of the queue:
 - [ ] **Strictest configurations, written by holdline** — to brief (the maintainer, 2026-12-02); TypeScript's is
       `strictest-tsconfig`, above. Commands that write the strictest Oxlint configuration and the other tools'
       configurations, so that the baseline laid on top holds every finding and is not strong only because the rules
-      are few. The Oxlint configuration includes holdline's own JS plugin, for what no Oxlint rule refuses: a type
-      predicate (`x is T`), an assertion function (`asserts x is T`), an ambient value (`declare const`), an array
-      that can be written, a function that throws, an overload whose implementation is looser than its signature, a
-      definite-assignment `!` (steme's `typescript-soundness-holes`). It is the plugin phax's brief `type-escapes`
-      calls for, which phax may then take from holdline. To settle: what "strictest" is for each tool and how it
+      are few; the Oxlint one turns on `type-escapes-plugin`, its own item above. To settle: what "strictest" is for each tool and how it
       follows the tool's releases; whether `init` merges into an existing configuration; whether `check` also fails
       when a configuration is looser than the base branch's.
 - [ ] **The schemas in a package of their own** — when a reader wants `@lbdremy/holdline/schemas` without `oxc-parser`.
