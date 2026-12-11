@@ -2,6 +2,7 @@
 // baseline, Oxlint's report on stdin, its exit code, stdout, stderr and the baseline's bytes the
 // real ones. One `describe` per acceptance criterion; its refusals are in
 // oxlintRaiseRefusals.test.ts, and what it does to git in oxlintRaiseGit.test.ts.
+import { execFileSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { hashOf } from "../adapters/testing/fixtureRepository.js";
 import { holdline } from "../contracts/holdline.js";
@@ -138,10 +139,30 @@ describe("ac-ruleless: a directive that names no rule fails the run, the rest wr
     expect(ran.stdout).toContain("src/d.ts:1");
     expect(ran.stdout).not.toContain("git commit");
     expect(ran.stdout.trimEnd().split("\n").at(-1)).toBe(
-      "→ name the rules of each directive above, or remove it, then run `holdline oxlint raise` again",
+      "→ name the rules of each directive above, or remove it, then restore the file (`git restore oxlint-baseline.json`) and run `holdline oxlint raise` again",
     );
     expect(project.repository.read(BASELINE)).toBe(
       baselineOf(KEPT, consoleEntry("debt"), evalEntry("prints the usage"), OLD),
+    );
+  });
+});
+
+describe("ac-ruleless: the step the ruleless run names is the one that succeeds", () => {
+  test("named, restored and raised again, the raise passes and offers its commit", () => {
+    project.commit();
+    project.repository.write({ "src/d.ts": "// eslint-disable-next-line\nalert(1);\n" });
+    project.repository.commit();
+    const report = reportOf(4, [diagnostic("src/b.ts", "eslint(no-console)", "error")]);
+    expect(project.raise(report).code).toBe(1);
+    project.repository.write({
+      "src/d.ts": "// eslint-disable-next-line no-alert -- the legacy prompt\nalert(1);\n",
+    });
+    expect(project.raise(report, ["--json"]).code).toBe(2);
+    execFileSync("git", ["restore", BASELINE], { cwd: project.repository.dir });
+    const ran = project.raise(report);
+    expect(ran.code).toBe(0);
+    expect(ran.stdout.trimEnd().split("\n").at(-1)).toMatch(
+      /^ {2}git commit -m 'chore\(oxlint\): raise /u,
     );
   });
 });

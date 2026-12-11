@@ -198,7 +198,7 @@ function raisedEndLines(
   }
   if (ruleless.length > 0) {
     return [
-      "→ name the rules of each directive above, or remove it, then run `holdline oxlint raise` again",
+      `→ name the rules of each directive above, or remove it, then restore the file (\`git restore ${baselineFile}\`) and run \`holdline oxlint raise\` again`,
     ];
   }
   return raisedAny(raised)
