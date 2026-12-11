@@ -126,6 +126,49 @@ describe("a configuration the wiring does not edit", () => {
       ].join("\n"),
     },
     {
+      name: "a wired one with another override turning a rule off",
+      text: `${JSON.stringify({
+        jsPlugins: ["./src/cli/typeEscapes.composition.ts"],
+        rules: Object.fromEntries(
+          [
+            "no-type-predicate",
+            "no-assertion-function",
+            "no-ambient-value",
+            "no-definite-assignment",
+          ].map((rule) => [`type-escapes/${rule}`, "error"]),
+        ),
+        overrides: [
+          {
+            files: [`${SAMPLES}/**`],
+            rules: Object.fromEntries(
+              [
+                "no-type-predicate",
+                "no-assertion-function",
+                "no-ambient-value",
+                "no-definite-assignment",
+              ].map((rule) => [`type-escapes/${rule}`, "off"]),
+            ),
+          },
+          { files: ["src/**"], rules: { "type-escapes/no-type-predicate": "off" } },
+        ],
+      })}\n`,
+      stderr: [
+        "✗ .oxlintrc.json holds part of the type-escapes wiring",
+        "  there:",
+        '    jsPlugins loads "./src/cli/typeEscapes.composition.ts"',
+        '    rules sets "type-escapes/no-type-predicate" to "error"',
+        '    rules sets "type-escapes/no-assertion-function" to "error"',
+        '    rules sets "type-escapes/no-ambient-value" to "error"',
+        '    rules sets "type-escapes/no-definite-assignment" to "error"',
+        `    the override turning the four rules off on ${SAMPLES}/**`,
+        '    an override on ["src/**"] naming type-escapes/no-type-predicate',
+        "  missing:",
+        "    nothing: an override above turns a type-escapes rule off",
+        "  Complete or remove the hand edit, then run `pnpm wire:type-escapes` again. Nothing was changed.",
+        "",
+      ].join("\n"),
+    },
+    {
       name: "an unreadable one",
       text: "[]\n",
       stderr: "✗ .oxlintrc.json cannot be read: its root is not an object\n",

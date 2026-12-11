@@ -141,7 +141,7 @@ export function wiringOf(text: string): Wiring {
     ),
     ...(samples === undefined ? [`the override turning the four rules off on ${SAMPLES}`] : []),
   ];
-  if (missing.length === 0) {
+  if (missing.length === 0 && strays.length === 0) {
     return { kind: "wired" };
   }
   return present.length === 0 && strays.length === 0

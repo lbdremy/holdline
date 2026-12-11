@@ -48,7 +48,9 @@ function refusePartial({ present, missing }: Extract<Wiring, { readonly kind: "p
       "  there:",
       indented(present),
       "  missing:",
-      indented(missing),
+      missing.length === 0
+        ? indented(["nothing: an override above turns a type-escapes rule off"])
+        : indented(missing),
       "  Complete or remove the hand edit, then run `pnpm wire:type-escapes` again. Nothing was changed.",
     ].join("\n"),
   );
