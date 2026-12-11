@@ -253,6 +253,8 @@ export function scratchCut({ canSign = true }: { readonly canSign?: boolean } = 
   scratch.commit("ready");
   scratch.git(["remote", "add", "origin", origin]);
   scratch.git(["push", "--quiet", "origin", "main"]);
+  // As a clone has it; from git 2.48 the cut's fetch would create it, a change of its own.
+  scratch.git(["remote", "set-head", "origin", "main"]);
   inFolder(["clone", "--quiet", origin, other]);
   const elsewhere = gitIn(other, env);
   elsewhere(["config", "user.name", "elsewhere"]);
