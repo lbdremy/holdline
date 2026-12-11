@@ -123,8 +123,17 @@ maintainer, 2026-12-03). The rules of the queue:
       the next minor; `pnpm release:cut --rehearse` and `pnpm release:open` (`docs/release.md`). Rehearsed on the
       real repository before the merge. CI rehearses it on every pull request and push to `main` (#41).
 - [ ] **What makes 1.0** — decided once holdline has users (spec `npm-release`, q-one-zero).
-- [ ] **phax uses holdline** — phax's `scripts/lint-baseline.ts` and `scripts/knip-baseline.ts` replaced by the
-      published package; phax's baselines read as they are or upgraded once. After the first release.
+- [x] **phax uses holdline** — (the maintainer, 2026-12-09), direct. phax's `scripts/lint-baseline.ts` and
+      `scripts/knip-baseline.ts` replaced by `@lbdremy/holdline` 0.1.0 (lbdremy/phax#313), its baselines migrated
+      once to holdline's formats, every entry and reason kept; its checks held against `origin/main`
+      (lbdremy/phax#321).
+
+### Then — after the first release
+
+- [ ] **`baseline-raise`** — `docs/briefs/baseline-raise.md` (the maintainer, 2026-12-11), spec. `holdline <tool>
+      raise` accepts what the code has past the baseline after a rule is turned on, keeping every reason, warning on
+      the entries the code no longer has; `--commit` commits the raised baseline alone. A raise stays red against the
+      base until it lands. Its answers change at 0.2.0, the release cycle's first format change.
 
 ### Later
 
