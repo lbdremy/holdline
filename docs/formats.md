@@ -113,7 +113,7 @@ oxlint-baseline 0.1.0: the current shape must be the one its frozen module expor
 ```
 
 Until a release locks it, the 0.2.0 module may still change. No format changes in a patch cycle: when a patch is
-opened, re-open a minor with `pnpm release:open <X.Y.Z>`.
+opened, the history check names the minor to open instead, with `pnpm release:open <X.Y.Z>`.
 
 ## When a file cannot be read
 
