@@ -1,11 +1,8 @@
 ---
-status: Approved
+status: Draft
 date: 2026-12-11
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
-approved:
-  date: 2026-12-11
-  baseline: "760e089"
 ---
 # An Oxlint plugin that refuses the type escapes no Oxlint rule sees
 
