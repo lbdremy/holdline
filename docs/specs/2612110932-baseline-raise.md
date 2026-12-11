@@ -1,11 +1,8 @@
 ---
-status: Approved
+status: Draft
 date: 2026-12-11
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
-approved:
-  date: 2026-12-11
-  baseline: 082f40d
 ---
 # Raise a baseline after turning a rule on
 
