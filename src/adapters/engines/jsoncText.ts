@@ -11,7 +11,7 @@ const decodeObject = Schema.decodeUnknownResult(Schema.Record(Schema.String, Sch
 
 /** The byte-order mark a file may start with, which TypeScript reads past and jsonc-parser does
  *  not. */
-const BOM = "﻿";
+const BOM = "\uFEFF";
 
 /** `text` without the byte-order mark it starts with, if it does. */
 export const withoutBom = (text: string): string =>
