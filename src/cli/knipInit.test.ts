@@ -213,7 +213,7 @@ describe("holdline knip init --json", () => {
     const ran = init(["--json", "--report", "default.json", "--report", "production.json"]);
     expect(ran.code).toBe(0);
     expect(ran.stdout).toMatch(
-      /^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/@lbdremy\/holdline@0\.1\.0\/json\/knip-answer\.schema\.json",\n/u,
+      /^\{\n {2}"\$schema": "https:\/\/unpkg\.com\/@lbdremy\/holdline@0\.2\.0\/json\/knip-answer\.schema\.json",\n/u,
     );
     expect(holdline.parseDocument(ran.stdout)).toMatchObject({
       ok: true,

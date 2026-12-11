@@ -108,14 +108,66 @@ describe("knip-answer", () => {
     hints: [{ type: "entry-empty", identifier: "src/nope.ts" }],
   };
 
-  test("is written stamped and read back by parseDocument, at stamp 0.1.0", () => {
+  test("is written stamped and read back by parseDocument, at stamp 0.2.0", () => {
     const text = holdline.write("knip-answer", ANSWER);
     expect(holdline.parseDocument(text)).toStrictEqual({
       ok: true,
       format: "knip-answer",
-      stamp: "0.1.0",
+      stamp: "0.2.0",
       upgradedFrom: null,
       value: ANSWER,
+    });
+  });
+
+  const ENTRY = { file: "src/b.ts", type: "exports", name: "unusedB", reason: "debt" };
+  const BODY = {
+    tool: "knip",
+    command: "raise",
+    ok: true,
+    past: [],
+    stale: [],
+    unreasoned: [],
+    hints: [],
+  };
+  const RAISED = {
+    from: { ref: "HEAD", commit: "a".repeat(40) },
+    reason: "debt",
+    added: [ENTRY],
+    gone: [{ ...ENTRY, name: "goneB" }],
+  };
+  const read = (body: object, url = holdline.parse["knip-answer"].url): unknown =>
+    holdline.parse["knip-answer"](JSON.stringify({ $schema: url, ...body }));
+
+  test.each([
+    ["a raise with what it raised", { ...BODY, raised: RAISED }],
+    [
+      "a raise refused for a modified baseline",
+      { ...BODY, ok: false, refused: { reason: "baseline-modified", message: "Modified." } },
+    ],
+  ])("reads %s, at stamp 0.2.0", (_case, body) => {
+    expect(read(body)).toMatchObject({ ok: true, stamp: "0.2.0", value: body });
+  });
+
+  test("refuses a key `raised` does not name, naming its path", () => {
+    expect(read({ ...BODY, raised: { ...RAISED, written: true } })).toMatchObject({
+      ok: false,
+      failure: { kind: "invalid", path: "raised.written" },
+    });
+  });
+
+  test("reads a 0.1.0 prune answer, upgraded to the same value", () => {
+    const body = {
+      ...BODY,
+      command: "prune",
+      pruned: { base: "origin/main", dropped: [ENTRY] },
+    };
+    const url = holdline.parse["knip-answer"].url.replace("@0.2.0", "@0.1.0");
+    expect(read(body, url)).toStrictEqual({
+      ok: true,
+      format: "knip-answer",
+      stamp: "0.2.0",
+      upgradedFrom: "0.1.0",
+      value: body,
     });
   });
 

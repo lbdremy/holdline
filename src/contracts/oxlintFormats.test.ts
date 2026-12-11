@@ -71,16 +71,71 @@ describe("oxlint-baseline", () => {
   });
 });
 
+describe("check-answer", () => {
+  const COUNTED = { file: "src/a.ts", rule: "no-console", kind: "line", baseline: 0, found: 2 };
+  const BODY = {
+    tool: "oxlint",
+    command: "raise",
+    ok: true,
+    past: [],
+    stale: [],
+    unreasoned: [],
+    ruleless: [],
+  };
+  const RAISED = {
+    from: { ref: "HEAD", commit: "a".repeat(40) },
+    reason: "debt",
+    added: [COUNTED],
+    raised: [{ ...COUNTED, baseline: 1 }],
+    gone: [{ ...COUNTED, baseline: 1, found: 0 }],
+  };
+  const read = (body: object, url = holdline.parse["check-answer"].url): unknown =>
+    holdline.parse["check-answer"](JSON.stringify({ $schema: url, ...body }));
+
+  test.each([
+    ["a raise with what it raised", { ...BODY, raised: RAISED }],
+    [
+      "a raise refused for a modified baseline",
+      { ...BODY, ok: false, refused: { reason: "baseline-modified", message: "Modified." } },
+    ],
+  ])("reads %s, at stamp 0.2.0", (_case, body) => {
+    expect(read(body)).toMatchObject({ ok: true, stamp: "0.2.0", value: body });
+  });
+
+  test("refuses a key `raised` does not name, naming its path", () => {
+    expect(read({ ...BODY, raised: { ...RAISED, written: true } })).toMatchObject({
+      ok: false,
+      failure: { kind: "invalid", path: "raised.written" },
+    });
+  });
+
+  test("reads a 0.1.0 prune answer, upgraded to the same value", () => {
+    const body = {
+      ...BODY,
+      command: "prune",
+      pruned: { base: "origin/main", lowered: [], dropped: [COUNTED] },
+    };
+    const url = holdline.parse["check-answer"].url.replace("@0.2.0", "@0.1.0");
+    expect(read(body, url)).toStrictEqual({
+      ok: true,
+      format: "check-answer",
+      stamp: "0.2.0",
+      upgradedFrom: "0.1.0",
+      value: body,
+    });
+  });
+});
+
 describe("the formats the door lists", () => {
-  test("are the seven written formats at 0.1.0 and the two read ones", () => {
+  test("are the seven written formats, the answers at 0.2.0, and the two read ones", () => {
     expect(holdline.formats).toStrictEqual([
       expect.objectContaining({ kind: "written", name: "oxlint-baseline", stamp: "0.1.0" }),
-      expect.objectContaining({ kind: "written", name: "check-answer", stamp: "0.1.0" }),
+      expect.objectContaining({ kind: "written", name: "check-answer", stamp: "0.2.0" }),
       expect.objectContaining({ kind: "written", name: "tsconfig-baseline", stamp: "0.1.0" }),
-      expect.objectContaining({ kind: "written", name: "tsconfig-answer", stamp: "0.1.0" }),
+      expect.objectContaining({ kind: "written", name: "tsconfig-answer", stamp: "0.2.0" }),
       expect.objectContaining({ kind: "written", name: "knip-report", stamp: "0.1.0" }),
       expect.objectContaining({ kind: "written", name: "knip-baseline", stamp: "0.1.0" }),
-      expect.objectContaining({ kind: "written", name: "knip-answer", stamp: "0.1.0" }),
+      expect.objectContaining({ kind: "written", name: "knip-answer", stamp: "0.2.0" }),
       expect.objectContaining({ kind: "read", name: "oxlint-report" }),
       expect.objectContaining({ kind: "read", name: "tsconfig-resolved", accepts: "tsc 7.0.2" }),
     ]);

@@ -73,7 +73,59 @@ describe("tsconfig-baseline", () => {
 });
 
 describe("tsconfig-answer", () => {
-  test("is read back by parseDocument as written, at stamp 0.1.0", () => {
+  const ENTRY = { option: "skipLibCheck", reason: "debt" };
+  const BODY = {
+    tool: "tsconfig",
+    command: "raise",
+    ok: true,
+    config: "tsconfig.json",
+    looser: [],
+    stale: [],
+    unreasoned: [],
+  };
+  const RAISED = {
+    from: { ref: "HEAD", commit: "a".repeat(40) },
+    reason: "debt",
+    added: [ENTRY],
+    gone: [{ ...ENTRY, option: "allowUnreachableCode" }],
+  };
+  const read = (body: object, url = holdline.parse["tsconfig-answer"].url): unknown =>
+    holdline.parse["tsconfig-answer"](JSON.stringify({ $schema: url, ...body }));
+
+  test.each([
+    ["a raise with what it raised", { ...BODY, raised: RAISED }],
+    [
+      "a raise refused for a modified baseline",
+      { ...BODY, ok: false, refused: { reason: "baseline-modified", message: "Modified." } },
+    ],
+  ])("reads %s, at stamp 0.2.0", (_case, body) => {
+    expect(read(body)).toMatchObject({ ok: true, stamp: "0.2.0", value: body });
+  });
+
+  test("refuses a key `raised` does not name, naming its path", () => {
+    expect(read({ ...BODY, raised: { ...RAISED, written: true } })).toMatchObject({
+      ok: false,
+      failure: { kind: "invalid", path: "raised.written" },
+    });
+  });
+
+  test("reads a 0.1.0 prune answer, upgraded to the same value", () => {
+    const body = {
+      ...BODY,
+      command: "prune",
+      pruned: { base: "origin/main", dropped: [ENTRY] },
+    };
+    const url = holdline.parse["tsconfig-answer"].url.replace("@0.2.0", "@0.1.0");
+    expect(read(body, url)).toStrictEqual({
+      ok: true,
+      format: "tsconfig-answer",
+      stamp: "0.2.0",
+      upgradedFrom: "0.1.0",
+      value: body,
+    });
+  });
+
+  test("is read back by parseDocument as written, at stamp 0.2.0", () => {
     const value = {
       tool: "tsconfig" as const,
       command: "check" as const,

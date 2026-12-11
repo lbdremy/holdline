@@ -240,7 +240,7 @@ describe("holdline oxlint check --json", () => {
       expect(holdline.parseDocument(json.stdout)).toMatchObject({
         ok: true,
         format: "check-answer",
-        stamp: "0.1.0",
+        stamp: "0.2.0",
       });
       expect(answerOf(json.stdout)).toMatchObject({
         ok,
