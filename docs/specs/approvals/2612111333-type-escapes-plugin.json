@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-approval-record/0.25.0.json",
+  "artifact": "docs/specs/2612111333-type-escapes-plugin.md",
+  "specFingerprint": "ee3e8ce7c2aae6c1ed775ba710cbf41ad787f71a99e645b3e26ed4ae20fc3926",
+  "approvedAt": "2026-12-11T13:52:39.222Z",
+  "baseline": "e5a58c171929a627538d3bfe229e0ebb9bd24ffa",
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
