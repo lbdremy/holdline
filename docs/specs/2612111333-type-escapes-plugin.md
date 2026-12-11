@@ -426,13 +426,7 @@ Given a rule page edited by hand, or a sample changed without running the genera
 
 ## 9. Open questions
 
-### q-samples-gates — How do holdline's own gates treat the failing samples, which the plugin reports by design?
-
-- override-off — An `overrides` entry of `.oxlintrc.json` turns the four `type-escapes` rules off on the samples, every other rule stays on, and Knip takes the samples as files the tests read — abandons: the plugin running on literally every file holdline lints: r-self and ac-self-on, which say no override turns a rule off, are revised to except the samples, which their own tests hold instead
-- baseline-entries — The maintainer accepts each failing sample in `oxlint-baseline.json`, with the reason that it is a sample of the rule — abandons: a baseline that holds only real exceptions: every new failing sample grows it, and the count of accepted escapes is inflated by examples
-- ignore-samples — `ignorePatterns` leaves the samples out of holdline's lint altogether — abandons: every other Oxlint rule on the samples, so a page can show code that holdline's lint would refuse for another reason
-
-Recommendation: override-off — The samples tests already hold each sample more exactly than the lint can (its rule, its lines, no other plugin rule), so turning the four rules off there loses no check, keeps every other rule on the code the pages show, and keeps the baseline for real exceptions; an `overrides` entry is how the configuration already names a whole kind of file, and it is the maintainer's change like the rest of `.oxlintrc.json`.
+None.
 
 ## 9b. Arbitrated questions
 
@@ -488,6 +482,17 @@ Recommendation: fix-then-accept — Only the maintainer accepts, and the baselin
 Decision: fix-then-accept — by operator (Rémy Loubradou), 2026-12-11
 Why: Rewrite what has an escape-free form outside the phax copy; the maintainer accepts the rest with raise and a reason. Advocate: The strongest case for fix-all: holdline holds itself with an empty lint baseline, and fixing every occurrence, the copy included, keeps it empty and shows the rules can be met in full. Principles: S1. Reversibility: cheap. Revised: none.
 
+### q-samples-gates — How do holdline's own gates treat the failing samples, which the plugin reports by design?
+
+- override-off — An `overrides` entry of `.oxlintrc.json` turns the four `type-escapes` rules off on the samples, every other rule stays on, and Knip takes the samples as files the tests read — abandons: the plugin running on literally every file holdline lints: r-self and ac-self-on, which say no override turns a rule off, are revised to except the samples, which their own tests hold instead
+- baseline-entries — The maintainer accepts each failing sample in `oxlint-baseline.json`, with the reason that it is a sample of the rule — abandons: a baseline that holds only real exceptions: every new failing sample grows it, and the count of accepted escapes is inflated by examples
+- ignore-samples — `ignorePatterns` leaves the samples out of holdline's lint altogether — abandons: every other Oxlint rule on the samples, so a page can show code that holdline's lint would refuse for another reason
+
+Recommendation: override-off — The samples tests already hold each sample more exactly than the lint can (its rule, its lines, no other plugin rule), so turning the four rules off there loses no check, keeps every other rule on the code the pages show, and keeps the baseline for real exceptions; an `overrides` entry is how the configuration already names a whole kind of file, and it is the maintainer's change like the rest of `.oxlintrc.json`.
+
+Decision: override-off — by operator (Rémy Loubradou), 2026-12-11
+Why: The samples tests hold each sample more exactly than the lint; every other rule stays on the code the pages show; the baseline keeps real exceptions. Advocate: The strongest case for baseline-entries: the plugin keeps running on every file holdline lints with no override at all, and each failing sample is accepted by name with its reason, as the guiding rule asks of every uncounted claim. Principles: S1. Reversibility: cheap. Revised: none.
+
 ## 10. Implementation-planning note
 
 Settled:
@@ -527,3 +532,4 @@ Example: Add `"jsPlugins": ["@lbdremy/holdline/oxlint-plugin"]` and the four `ty
 - 2026-12-11 q-name decided type-escapes — operator (Rémy Loubradou)
 - 2026-12-11 q-verify decided probe-with-oxlint — operator (Rémy Loubradou)
 - 2026-12-11 q-occurrences decided fix-then-accept — operator (Rémy Loubradou)
+- 2026-12-11 q-samples-gates decided override-off — operator (Rémy Loubradou)
