@@ -100,7 +100,7 @@ describe("holdline oxlint prune lowers the base's baseline", () => {
     expect(holdline.parseDocument(ran.stdout)).toMatchObject({
       ok: true,
       format: "check-answer",
-      stamp: "0.1.0",
+      stamp: "0.2.0",
     });
     expect(answerOf(ran.stdout)).toMatchObject({
       command: "prune",

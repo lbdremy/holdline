@@ -241,7 +241,7 @@ describe("holdline oxlint check --json", () => {
     expect(holdline.parseDocument(ran.stdout)).toMatchObject({
       ok: true,
       format: "check-answer",
-      stamp: "0.1.0",
+      stamp: "0.2.0",
       value: { command: "check", ok: code === 0 },
     });
   });

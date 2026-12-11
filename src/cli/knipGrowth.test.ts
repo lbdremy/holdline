@@ -157,7 +157,7 @@ describe("holdline knip check --json", () => {
       expect(holdline.parseDocument(json.stdout)).toMatchObject({
         ok: true,
         format: "knip-answer",
-        stamp: "0.1.0",
+        stamp: "0.2.0",
       });
       expect(answerOf(json.stdout)).toMatchObject({
         ok,

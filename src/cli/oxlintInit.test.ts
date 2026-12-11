@@ -223,7 +223,7 @@ describe("holdline oxlint init --json", () => {
     expect(init(row.input).code).toBe(row.code);
     expect(ran.code).toBe(row.code);
     const read = holdline.parseDocument(ran.stdout);
-    expect(read).toMatchObject({ ok: true, format: "check-answer", stamp: "0.1.0" });
+    expect(read).toMatchObject({ ok: true, format: "check-answer", stamp: "0.2.0" });
     expect(read).toHaveProperty("value.ok", row.code === 0);
     expect(ran.stdout.startsWith('{\n  "$schema": ')).toBe(true);
   });
