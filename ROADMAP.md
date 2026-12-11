@@ -121,7 +121,7 @@ maintainer, 2026-12-03). The rules of the queue:
       2026-12-11). 0.2.0 is opened; the history check holds every unreleased stamp to it; `pnpm release:cut` freezes
       the cycle's shapes, completes the notes, runs the release's checks, commits, tags signed and pushes, then opens
       the next minor; `pnpm release:cut --rehearse` and `pnpm release:open` (`docs/release.md`). Rehearsed on the
-      real repository before the merge. Left to the maintainer: the CI job that rehearses on every pull request.
+      real repository before the merge. CI rehearses it on every pull request and push to `main` (#41).
 - [ ] **What makes 1.0** — decided once holdline has users (spec `npm-release`, q-one-zero).
 - [ ] **phax uses holdline** — phax's `scripts/lint-baseline.ts` and `scripts/knip-baseline.ts` replaced by the
       published package; phax's baselines read as they are or upgraded once. After the first release.
