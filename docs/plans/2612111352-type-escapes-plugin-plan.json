@@ -26,7 +26,8 @@
       "The wiring command lives at `src/cli/testing/typeEscapes/wire.ts` as repository tooling, like the release scripts. Its JSONC edit is an `adapters.engines` module, the only scope allowed `jsonc-parser`. It runs the same Oxlint command as `pnpm lint:prune` and calls `raise` with no `--reason`, so added entries take `debt`. A configuration that holds only part of the wiring is refused with exit 2 (q-wire-partial). When `raise` fails without writing, `.oxlintrc.json` is put back byte for byte. Loss accepted: a half-done wiring needs a hand edit before a rerun.",
       "The wiring tests read a committed byte copy of holdline's `.oxlintrc.json` as at the run's base, so they still hold once the maintainer has wired holdline. Loss accepted: the fixture drifts from the live configuration as the maintainer changes it."
     ],
-    "openQuestions": [
+    "openQuestions": [],
+    "arbitratedQuestions": [
       {
         "id": "q-default-export",
         "question": "Oxlint reads a plugin's default export, which `import/no-default-export` refuses in holdline's own lint. `.oxlintrc.json` is protected and must stay as at the change's base (§5.24, ac-unwired-change). How does the plugin's entry pass holdline's lint during the run?",
@@ -48,7 +49,30 @@
           }
         ],
         "recommendation": "maintainer-override",
-        "rationale": "The configuration already accepts a door's default export by name for the Knip reporter, so a second door takes the same entry. The maintainer writes it, as every loosening of a check is theirs, and the change's diff still leaves `.oxlintrc.json` alone. Lifting the file would hand the agent the lint configuration and break §5.24. A baseline entry would spend the empty baseline on something the configuration already says how to name."
+        "rationale": "The configuration already accepts a door's default export by name for the Knip reporter, so a second door takes the same entry. The maintainer writes it, as every loosening of a check is theirs, and the change's diff still leaves `.oxlintrc.json` alone. Lifting the file would hand the agent the lint configuration and break §5.24. A baseline entry would spend the empty baseline on something the configuration already says how to name.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "maintainer-override",
+          "abandoned": [
+            "lift-oxlintrc",
+            "baseline-entry"
+          ],
+          "why": "The maintainer first chose baseline-entry, then the override once told that an entry for a file that does not exist yet fails check on main until the run merges. The configuration already names the Knip reporter's default export the same way.",
+          "advocate": "The strongest case for baseline-entry: the exception is accepted by name with its reason in the file made to hold accepted findings, and the lint configuration is not loosened at all.",
+          "principles": [
+            "C1",
+            "E0"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-11T14:22:17.125Z",
+          "revised": [],
+          "phase": "phase-01"
+        },
+        "history": []
       },
       {
         "id": "q-protected-predicates",
@@ -66,7 +90,29 @@
           }
         ],
         "recommendation": "leave-to-maintainer",
-        "rationale": "Two one-line predicates are cheap for the maintainer to rewrite in the commit that wires the plugin. Lifting would let an agent edit two guardrail tests for that gain, and every other edit to them is the maintainer's anyway."
+        "rationale": "Two one-line predicates are cheap for the maintainer to rewrite in the commit that wires the plugin. Lifting would let an agent edit two guardrail tests for that gain, and every other edit to them is the maintainer's anyway.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "leave-to-maintainer",
+          "abandoned": [
+            "lift-two-tests"
+          ],
+          "why": "Two one-line predicates the maintainer rewrites or accepts after the merge.",
+          "advocate": "The strongest case for lift-two-tests: both predicates have an escape-free form, and rewriting them in phase-04 meets q-occurrences in full, so the wiring's raise holds no avoidable entry.",
+          "principles": [
+            "C2",
+            "P4"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-11T14:22:17.125Z",
+          "revised": [],
+          "phase": "phase-04"
+        },
+        "history": []
       },
       {
         "id": "q-gen-grant",
@@ -84,10 +130,31 @@
           }
         ],
         "recommendation": "grant",
-        "rationale": "The grant gives the session no reach beyond what the existing `gen:` grants give, since `package.json` is already writable. §5.22 asks for pages a generator writes, and the staleness test holds them to its output either way. Without the grant, the same result costs many gate iterations of hand-copying."
+        "rationale": "The grant gives the session no reach beyond what the existing `gen:` grants give, since `package.json` is already writable. §5.22 asks for pages a generator writes, and the staleness test holds them to its output either way. Without the grant, the same result costs many gate iterations of hand-copying.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "grant",
+          "abandoned": [
+            "no-grant"
+          ],
+          "why": "No reach beyond the existing gen: grants; the pages come from the generator.",
+          "advocate": "The strongest case for no-grant: the session gets no further command whose script line it can write itself, and the staleness test still holds every page to the generator's exact output.",
+          "principles": [
+            "C1",
+            "C4"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-11T14:22:17.125Z",
+          "revised": [],
+          "phase": "phase-03"
+        },
+        "history": []
       }
-    ],
-    "arbitratedQuestions": []
+    ]
   },
   "phases": [
     {

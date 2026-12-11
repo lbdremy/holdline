@@ -77,7 +77,7 @@ Add `pnpm gen:type-escapes-docs` to `security.agentCommands` in `phax.json` befo
 - The wiring command lives at `src/cli/testing/typeEscapes/wire.ts` as repository tooling, like the release scripts. Its JSONC edit is an `adapters.engines` module, the only scope allowed `jsonc-parser`. It runs the same Oxlint command as `pnpm lint:prune` and calls `raise` with no `--reason`, so added entries take `debt`. A configuration that holds only part of the wiring is refused with exit 2 (q-wire-partial). When `raise` fails without writing, `.oxlintrc.json` is put back byte for byte. Loss accepted: a half-done wiring needs a hand edit before a rerun.
 - The wiring tests read a committed byte copy of holdline's `.oxlintrc.json` as at the run's base, so they still hold once the maintainer has wired holdline. Loss accepted: the fixture drifts from the live configuration as the maintainer changes it.
 
-## Open questions
+## Arbitrated questions
 
 ### q-default-export — Oxlint reads a plugin's default export, which `import/no-default-export` refuses in holdline's own lint. `.oxlintrc.json` is protected and must stay as at the change's base (§5.24, ac-unwired-change). How does the plugin's entry pass holdline's lint during the run?
 
@@ -87,6 +87,9 @@ Add `pnpm gen:type-escapes-docs` to `security.agentCommands` in `phax.json` befo
 
 Recommendation: maintainer-override — The configuration already accepts a door's default export by name for the Knip reporter, so a second door takes the same entry. The maintainer writes it, as every loosening of a check is theirs, and the change's diff still leaves `.oxlintrc.json` alone. Lifting the file would hand the agent the lint configuration and break §5.24. A baseline entry would spend the empty baseline on something the configuration already says how to name.
 
+Decision: maintainer-override — by operator (Rémy Loubradou), 2026-12-11
+Why: The maintainer first chose baseline-entry, then the override once told that an entry for a file that does not exist yet fails check on main until the run merges. The configuration already names the Knip reporter's default export the same way. Advocate: The strongest case for baseline-entry: the exception is accepted by name with its reason in the file made to hold accepted findings, and the lint configuration is not loosened at all. Principles: C1, E0. Reversibility: cheap. Revised: none. Phase: phase-01.
+
 ### q-protected-predicates — Two written predicates outside the phax copy sit in protected files: `wirings.test.ts` (`isRecord`) and `src/contracts/history.test.ts` (`isShape`). Does a phase rewrite them?
 
 - leave-to-maintainer — No lift: the run leaves both. After the merge the maintainer rewrites them by hand, or accepts them in the raise the wiring command writes — abandons: q-occurrences' 'phases rewrite what has an escape-free form' for these two: they reach the wiring's raise as `debt` until the maintainer acts
@@ -94,12 +97,24 @@ Recommendation: maintainer-override — The configuration already accepts a door
 
 Recommendation: leave-to-maintainer — Two one-line predicates are cheap for the maintainer to rewrite in the commit that wires the plugin. Lifting would let an agent edit two guardrail tests for that gain, and every other edit to them is the maintainer's anyway.
 
+Decision: leave-to-maintainer — by operator (Rémy Loubradou), 2026-12-11
+Why: Two one-line predicates the maintainer rewrites or accepts after the merge. Advocate: The strongest case for lift-two-tests: both predicates have an escape-free form, and rewriting them in phase-04 meets q-occurrences in full, so the wiring's raise holds no avoidable entry. Principles: C2, P4. Reversibility: cheap. Revised: none. Phase: phase-04.
+
 ### q-gen-grant — Does the run grant the session `pnpm gen:type-escapes-docs`, so that phase-03 writes the rule pages by running their generator?
 
 - grant — Add `pnpm gen:type-escapes-docs` to `security.agentCommands` in `phax.json` before the run — abandons: one more granted command whose action the session decides. The session writes that script's line in `package.json`, which is not protected, so it can run any command it writes there through the grant. The three `gen:` grants `phax.json` already holds give it the same reach
 - no-grant — No new grant: phase-03 writes the four pages by hand, from the staleness test's diffs, until the test passes — abandons: pages written by running their generator during the run: the agent copies them page by page, and a page that is a byte off fails the gate until it matches
 
 Recommendation: grant — The grant gives the session no reach beyond what the existing `gen:` grants give, since `package.json` is already writable. §5.22 asks for pages a generator writes, and the staleness test holds them to its output either way. Without the grant, the same result costs many gate iterations of hand-copying.
+
+Decision: grant — by operator (Rémy Loubradou), 2026-12-11
+Why: No reach beyond the existing gen: grants; the pages come from the generator. Advocate: The strongest case for no-grant: the session gets no further command whose script line it can write itself, and the staleness test still holds every page to the generator's exact output. Principles: C1, C4. Reversibility: cheap. Revised: none. Phase: phase-03.
+
+## Decision log
+
+- 2026-12-11 q-default-export decided maintainer-override — operator (Rémy Loubradou)
+- 2026-12-11 q-protected-predicates decided leave-to-maintainer — operator (Rémy Loubradou)
+- 2026-12-11 q-gen-grant decided grant — operator (Rémy Loubradou)
 
 ---
 
