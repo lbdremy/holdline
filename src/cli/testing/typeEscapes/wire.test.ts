@@ -5,6 +5,7 @@ import path from "node:path";
 import { Result, Schema } from "effect";
 import { beforeAll, describe, expect, test } from "vitest";
 import { readJsonc } from "../../../adapters/engines/jsoncText.js";
+import { wire, wiringOf } from "../../../adapters/engines/testing/oxlintConfig.js";
 import { git, hashOf } from "../../../adapters/testing/fixtureRepository.js";
 import type { FixtureRepository } from "../../../adapters/testing/fixtureRepository.js";
 import type { Ran } from "../runHoldline.js";
@@ -232,5 +233,30 @@ describe("package.json", () => {
     );
     const { scripts } = decode(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     expect(scripts["wire:type-escapes"]).toBe("tsx src/cli/testing/typeEscapes/wire.ts");
+  });
+});
+
+/** holdline's own .oxlintrc.json; that file wired, by the command when it is not yet; and whether
+ *  the wiring tests' fixture is a copy of it, which matters only until it is wired. */
+function ownConfig(): {
+  readonly text: string;
+  readonly wired: string;
+  readonly fixtureHolds: boolean;
+} {
+  const text = readFileSync(path.join(ROOT, CONFIG), "utf8");
+  const already = wiringOf(text).kind === "wired";
+  return {
+    text,
+    wired: already ? text : wire(text),
+    fixtureHolds: already || readFileSync(wiring.FIXTURE, "utf8") === text,
+  };
+}
+
+describe("holdline's own .oxlintrc.json", () => {
+  test("is what the wiring tests edit, or is already wired", () => {
+    const { text, wired, fixtureHolds } = ownConfig();
+    expect(wiringOf(wired).kind).toBe("wired");
+    expect(wiring.linesLost(text, wired)).toStrictEqual([]);
+    expect(fixtureHolds).toBe(true);
   });
 });
