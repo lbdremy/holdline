@@ -98,6 +98,10 @@ describe("package.json", () => {
     const pruning = script("lint:prune").replace(" --base HEAD", "");
     expect(prunesEndWithBase(holdlineCommands(pruning))).toBe(false);
   });
+
+  test("gen:json-schemas formats what it writes, so that a release cut passes format:check", () => {
+    expect(script("gen:json-schemas")).toMatch(/ && oxfmt json$/u);
+  });
 });
 
 describe(".github/workflows/ci.yml", () => {
