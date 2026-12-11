@@ -4,13 +4,15 @@
       "0.1.0": "sha256-5+BWYovaLYl/MAlVXGGFBmngNrjDHZDZ4EVOACXKYF4="
     },
     "check-answer": {
-      "0.1.0": "sha256-UWfDho5zdbgYGUJFfYDbO6PFeEaRwNkhYdWCMNNUlwo="
+      "0.1.0": "sha256-UWfDho5zdbgYGUJFfYDbO6PFeEaRwNkhYdWCMNNUlwo=",
+      "0.2.0": "sha256-459RUTAZgoSEAPqStMibo8ktLN51/W1yJwK7ohXjAGM="
     },
     "tsconfig-baseline": {
       "0.1.0": "sha256-9QWtxAYdJ+PycaLpQZR0Y2FZtzoyFQ1TJoy+bOwZvXg="
     },
     "tsconfig-answer": {
-      "0.1.0": "sha256-3hKcUcNwlD3HDB3smgj/sRckYgJSsj3wWUmh+Ug0gus="
+      "0.1.0": "sha256-3hKcUcNwlD3HDB3smgj/sRckYgJSsj3wWUmh+Ug0gus=",
+      "0.2.0": "sha256-hPL21pGQ9w8KiehQUnHojYkC5A0sCmBap9z1d0eO/xc="
     },
     "knip-report": {
       "0.1.0": "sha256-usufbOhvXIHqWy6o324Fev1Y0YAz7DD1ZgXc/jL/kEo="
@@ -19,7 +21,8 @@
       "0.1.0": "sha256-UEQizBGYbRLwuTRIc2AmfjG3kXrO9jMcUM8/flhL0Vw="
     },
     "knip-answer": {
-      "0.1.0": "sha256-Rjep+tJ82nrC4xrCp3aGTgP1Hu1asPi4o0nfDUCJZXA="
+      "0.1.0": "sha256-Rjep+tJ82nrC4xrCp3aGTgP1Hu1asPi4o0nfDUCJZXA=",
+      "0.2.0": "sha256-hDeS7Uue7i0fVWNYvl+LSfqS8uUu87GBI/rNZ2/sXuo="
     }
   }
 }
