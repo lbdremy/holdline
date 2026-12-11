@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612111333-type-escapes-plugin.md
 completes-spec: true
 approved:
