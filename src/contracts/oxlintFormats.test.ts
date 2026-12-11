@@ -86,6 +86,7 @@ describe("check-answer", () => {
     from: { ref: "HEAD", commit: "a".repeat(40) },
     reason: "debt",
     added: [COUNTED],
+    ownReasons: 0,
     raised: [{ ...COUNTED, baseline: 1 }],
     gone: [{ ...COUNTED, baseline: 1, found: 0 }],
   };

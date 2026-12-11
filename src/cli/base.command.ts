@@ -12,6 +12,7 @@ import { PreflightRefused } from "../commands/contract/index.js";
 import type { PreflightCall } from "../commands/contract/index.js";
 import type { CheckBase, GitPresence, NoGit } from "../core/baseline/index.js";
 import { NO_GIT_TEXT } from "./lines.contract.js";
+import { EMPTY_REASON, emptyReason } from "./reason.contract.js";
 
 /** The commands that read a base, each of every tool. */
 const BASED: ReadonlySet<string> = new Set(["check", "prune"]);
@@ -22,18 +23,30 @@ const REFUSED = 64;
 /** What the command library writes for a required option the call does not give. */
 const REQUIRED = "error: required option '--base <ref>' not specified";
 
-/** The program's preflight: whether git answers in the working directory, read through `git`;
- *  where it does, a `check` or `prune` that gives no `--base` is refused with 64, `hint` written
- *  after the text as after every refusal of the program, but not under `--json`. */
+/** The program's preflight: a `raise` whose `--reason` has no text is refused with 64; then
+ *  whether git answers in the working directory, read through `git`; where it does, a `check` or
+ *  `prune` that gives no `--base` is refused with 64. `hint` is written after each text as after
+ *  every refusal of the program, but not under `--json`. */
 export const basePreflight =
   (git: () => Effect.Effect<GitPresence>, hint: string) =>
-  (call: PreflightCall): Effect.Effect<GitPresence, PreflightRefused> =>
-    Effect.flatMap(git(), (presence) => {
+  (call: PreflightCall): Effect.Effect<GitPresence, PreflightRefused> => {
+    const json = call.options["json"] === true;
+    if (call.words.at(-1) === "raise" && emptyReason(call.input)) {
+      return Effect.fail(
+        new PreflightRefused({
+          source: "flags",
+          path: ["--reason"],
+          expected: "a text",
+          text: json ? EMPTY_REASON : `${EMPTY_REASON}\n${hint}`,
+          exit: REFUSED,
+        }),
+      );
+    }
+    return Effect.flatMap(git(), (presence) => {
       const based = BASED.has(call.words.at(-1) ?? "");
       if (presence.kind === "absent" || !based || call.options["base"] === true) {
         return Effect.succeed(presence);
       }
-      const json = call.options["json"] === true;
       return Effect.fail(
         new PreflightRefused({
           source: "flags",
@@ -44,6 +57,7 @@ export const basePreflight =
         }),
       );
     });
+  };
 
 /** The refusal of a command that needs git where git does not answer. */
 interface NoGitRefusal {

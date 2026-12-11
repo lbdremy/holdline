@@ -125,6 +125,23 @@ function prunedLines({ pruned }: CheckAnswer, baselineFile: string): readonly st
 const raisedCounts = ({ added, raised }: NonNullable<CheckAnswer["raised"]>): string =>
   `${String(added.length)} added, ${String(raised.length)} raised`;
 
+/** The reasons of the entries a raise added, as its header ends: none when it added none, the one
+ *  reason when every added entry carries it, else how many carry it and how many their directives'
+ *  own, as `init` counts them. */
+function addedReasons({ reason, added, ownReasons }: NonNullable<CheckAnswer["raised"]>): string {
+  if (added.length === 0) {
+    return "";
+  }
+  if (ownReasons === 0) {
+    return `, the added with the reason \`${reason}\``;
+  }
+  const given = added.length - ownReasons;
+  const own = `${String(ownReasons)} with their directives' own`;
+  return given === 0
+    ? `, the added ${own}`
+    : `, the added: ${String(given)} with the reason \`${reason}\`, ${own}`;
+}
+
 /** Whether a raise left the file other than HEAD's: it added or raised an entry. */
 const raisedAny = ({ added, raised }: NonNullable<CheckAnswer["raised"]>): boolean =>
   added.length > 0 || raised.length > 0;
@@ -136,7 +153,7 @@ function raisedLines({ raised }: CheckAnswer, baselineFile: string): readonly st
   if (raised === undefined) {
     return [];
   }
-  const { from, reason, added } = raised;
+  const { from, added } = raised;
   const accepted = ordered([
     ...added.map((item) => ({
       file: item.file,
@@ -154,7 +171,7 @@ function raisedLines({ raised }: CheckAnswer, baselineFile: string): readonly st
   const gone = raised.gone.map((item) => countedRow(item));
   const line = columns([...accepted, ...gone]);
   const header = raisedAny(raised)
-    ? `✓ raised ${baselineFile} from ${baseText(from)}: ${raisedCounts(raised)}, the added with the reason \`${reason}\``
+    ? `✓ raised ${baselineFile} from ${baseText(from)}: ${raisedCounts(raised)}${addedReasons(raised)}`
     : nothingRaisedLine(baselineFile, from.commit);
   return [
     header,
@@ -168,12 +185,24 @@ function raisedLines({ raised }: CheckAnswer, baselineFile: string): readonly st
   ];
 }
 
-/** The lines that end a raise that left the file other than HEAD's: to format it, and the command
- *  that commits it alone. */
-function raisedEndLines({ raised }: CheckAnswer, baselineFile: string): readonly string[] {
-  return raised === undefined || !raisedAny(raised)
-    ? []
-    : raisedClosingLines({ tool: "oxlint", file: baselineFile, counts: raisedCounts(raised) });
+/** The lines that end a raise: with a directive that names no rule, which fails the run, what to
+ *  do before raising again; else, when it left the file other than HEAD's, to format it and the
+ *  command that commits it alone. */
+function raisedEndLines(
+  { raised, ruleless }: CheckAnswer,
+  baselineFile: string,
+): readonly string[] {
+  if (raised === undefined) {
+    return [];
+  }
+  if (ruleless.length > 0) {
+    return [
+      "→ name the rules of each directive above, or remove it, then run `holdline oxlint raise` again",
+    ];
+  }
+  return raisedAny(raised)
+    ? raisedClosingLines({ tool: "oxlint", file: baselineFile, counts: raisedCounts(raised) })
+    : [];
 }
 
 /** The answer's lines on stdout, the baseline named `baselineFile`; none for a refused run. */

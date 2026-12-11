@@ -43,8 +43,14 @@ afterEach(() => {
   project.repository.remove();
 });
 
-const header = (reason = "debt"): string =>
-  `✓ raised oxlint-baseline.json from HEAD (${project.short()}): 2 added, 1 raised, the added with the reason \`${reason}\``;
+/** The header of the fixture's raise: with `--reason`, every added entry takes it; without, one
+ *  takes `debt` and `src/c.ts` its directive's own. */
+const header = (reason?: string): string =>
+  `✓ raised oxlint-baseline.json from HEAD (${project.short()}): 2 added, 1 raised, ${
+    reason === undefined
+      ? "the added: 1 with the reason `debt`, 1 with their directives' own"
+      : `the added with the reason \`${reason}\``
+  }`;
 
 describe("ac-oxlint-raise: accepts what is past HEAD's baseline, keeping every entry and reason", () => {
   test("writes the raise, and says what it added, raised and found gone, then what is left to do", () => {
@@ -122,7 +128,7 @@ describe("ac-rerun: a raise run again over the formatted raise leaves the format
 });
 
 describe("ac-ruleless: a directive that names no rule fails the run, the rest written", () => {
-  test("exit 1, its file and line named, the added entries written", () => {
+  test("exit 1, its file and line named, the added entries written, and no commit offered", () => {
     project.commit();
     project.repository.write({ "src/d.ts": "// eslint-disable-next-line\nalert(1);\n" });
     project.repository.commit();
@@ -130,8 +136,9 @@ describe("ac-ruleless: a directive that names no rule fails the run, the rest wr
     expect(ran.code).toBe(1);
     expect(ran.stdout).toContain("✗ a directive that names no rule");
     expect(ran.stdout).toContain("src/d.ts:1");
-    expect(ran.stdout).toContain(
-      "  git commit -m 'chore(oxlint): raise oxlint-baseline.json, 2 added, 0 raised' -- oxlint-baseline.json",
+    expect(ran.stdout).not.toContain("git commit");
+    expect(ran.stdout.trimEnd().split("\n").at(-1)).toBe(
+      "→ name the rules of each directive above, or remove it, then run `holdline oxlint raise` again",
     );
     expect(project.repository.read(BASELINE)).toBe(
       baselineOf(KEPT, consoleEntry("debt"), evalEntry("prints the usage"), OLD),
@@ -178,6 +185,7 @@ describe("ac-json: raise --json answers a check-answer at 0.2.0", () => {
           counted(["src/b.ts", "no-console", "diagnostic"], 0, 1),
           counted(["src/c.ts", "no-eval", "line"], 0, 1),
         ],
+        ownReasons: 1,
         raised: [counted(["src/a.ts", "no-debugger", "diagnostic"], 1, 2)],
         gone: [counted(["src/old.ts", "no-alert", "diagnostic"], 1, 0)],
       },

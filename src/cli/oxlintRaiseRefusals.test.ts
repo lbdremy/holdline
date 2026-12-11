@@ -38,7 +38,7 @@ describe("ac-reason-empty: an empty --reason is a wrong call", () => {
     project.commit();
     const ran = project.raise(REPORT, ["--reason", reason]);
     expect(ran).toMatchObject({ code: 64, stdout: "" });
-    expect(ran.stderr).toContain("--reason: needs a text");
+    expect(ran.stderr.split("\n")[0]).toBe("error: option '--reason <text>' needs a text");
     expect(project.repository.read(BASELINE)).toBe(HEAD_BASELINE);
   });
 });

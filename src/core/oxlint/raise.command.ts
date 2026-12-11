@@ -16,7 +16,7 @@ import { BASELINE_FILE } from "./baseline.reader.js";
 import type { Decision } from "./baseline.reader.js";
 import { foundIn, readReportAndFiles } from "./code.reader.js";
 import type { CodeInputs } from "./code.reader.js";
-import type { OxlintKind } from "./found.logic.js";
+import type { OxlintKind, Ruleless } from "./found.logic.js";
 
 /** What `raise` gathers: the code, the reason of the added entries (`null`: init's), the baseline
  *  committed at HEAD, and the working copy's text (`null`: no such file). */
@@ -52,6 +52,62 @@ const workingEntries = (text: string | null): readonly Entry<OxlintKind>[] | nul
   return read.ok ? read.entries : null;
 };
 
+/** The key an entry and a row of the answer share: its file, rule and kind. */
+const keyOf = ({
+  file,
+  rule,
+  kind,
+}: Readonly<{ file: string; rule: string; kind: string }>): string =>
+  JSON.stringify([file, rule, kind]);
+
+/** How many of the `added` rows carry, in the raised `entries`, their directives' own reason
+ *  rather than `debt`. */
+function ownReasonsOf(
+  entries: readonly Entry<OxlintKind>[],
+  added: readonly Readonly<{ file: string; rule: string; kind: string }>[],
+): number {
+  const keys = new Set(added.map((item) => keyOf(item)));
+  return entries.filter((entry) => entry.reason !== DEBT && keys.has(keyOf(entry))).length;
+}
+
+/** The decision of a raise the working copy lets through: its answer, and the raised baseline's
+ *  text when it is to be written. */
+function decided({
+  counted,
+  ruleless,
+  reason,
+  commit,
+  write,
+}: Readonly<{
+  counted: ReturnType<typeof raiseCounted<OxlintKind>>;
+  ruleless: readonly Ruleless[];
+  reason: string | null;
+  commit: string;
+  write: boolean;
+}>): Decision {
+  const { entries, added, raised, gone } = counted;
+  return {
+    answer: answerWith({
+      tool: "oxlint",
+      command: "raise",
+      past: [],
+      stale: [],
+      unreasoned: [],
+      ruleless,
+      baseline: sizeOf(entries),
+      raised: {
+        from: { ref: HEAD, commit },
+        reason: reason ?? DEBT,
+        added,
+        ownReasons: reason === null ? ownReasonsOf(entries, added) : 0,
+        raised,
+        gone,
+      },
+    }),
+    write: write ? holdline.write("oxlint-baseline", { entries }) : null,
+  };
+}
+
 /** Decides `raise`: the answer, and the raised baseline's text when the working copy is HEAD's. */
 export function raise(inputs: RaiseInputs): Effect.Effect<Decision> {
   return Effect.gen(function* () {
@@ -69,37 +125,15 @@ export function raise(inputs: RaiseInputs): Effect.Effect<Decision> {
     }
     const { found, ruleless } = yield* foundIn(inputs, read.report, read.files);
     const { reason } = inputs;
-    const { entries, added, raised, gone } = raiseCounted(
-      found,
-      head.entries,
-      (item) => reason ?? initialReason(item),
-    );
+    const counted = raiseCounted(found, head.entries, (item) => reason ?? initialReason(item));
     const working = workingEntries(yield* inputs.baselineText());
     const copy: WorkingCopy = workingCopyOf(
-      { working, head: head.entries, raised: entries },
+      { working, head: head.entries, raised: counted.entries },
       entryText,
     );
     if (copy === "modified") {
       return refused("raise", MODIFIED);
     }
-    return {
-      answer: answerWith({
-        tool: "oxlint",
-        command: "raise",
-        past: [],
-        stale: [],
-        unreasoned: [],
-        ruleless,
-        baseline: sizeOf(entries),
-        raised: {
-          from: { ref: HEAD, commit: atHead.commit },
-          reason: reason ?? DEBT,
-          added,
-          raised,
-          gone,
-        },
-      }),
-      write: copy === "as-head" ? holdline.write("oxlint-baseline", { entries }) : null,
-    } satisfies Decision;
+    return decided({ counted, ruleless, reason, commit: atHead.commit, write: copy === "as-head" });
   });
 }
