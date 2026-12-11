@@ -182,10 +182,9 @@ describe("ac-json: raise --json answers a check-answer at 0.2.0", () => {
         from: { ref: "HEAD", commit: hashOf(project.repository.dir) },
         reason: "debt",
         added: [
-          counted(["src/b.ts", "no-console", "diagnostic"], 0, 1),
-          counted(["src/c.ts", "no-eval", "line"], 0, 1),
+          { ...counted(["src/b.ts", "no-console", "diagnostic"], 0, 1), reason: "debt" },
+          { ...counted(["src/c.ts", "no-eval", "line"], 0, 1), reason: "prints the usage" },
         ],
-        ownReasons: 1,
         raised: [counted(["src/a.ts", "no-debugger", "diagnostic"], 1, 2)],
         gone: [counted(["src/old.ts", "no-alert", "diagnostic"], 1, 0)],
       },

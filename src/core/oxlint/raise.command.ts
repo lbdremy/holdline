@@ -60,14 +60,14 @@ const keyOf = ({
 }: Readonly<{ file: string; rule: string; kind: string }>): string =>
   JSON.stringify([file, rule, kind]);
 
-/** How many of the `added` rows carry, in the raised `entries`, their directives' own reason
- *  rather than `debt`. */
-function ownReasonsOf(
+/** Each of the `added` rows with the reason the raised `entries` give it: `--reason`, `debt`, or
+ *  its directives' own. */
+function withReasons<R extends Readonly<{ file: string; rule: string; kind: string }>>(
   entries: readonly Entry<OxlintKind>[],
-  added: readonly Readonly<{ file: string; rule: string; kind: string }>[],
-): number {
-  const keys = new Set(added.map((item) => keyOf(item)));
-  return entries.filter((entry) => entry.reason !== DEBT && keys.has(keyOf(entry))).length;
+  added: readonly R[],
+): readonly (R & { readonly reason: string })[] {
+  const reasons = new Map(entries.map((entry) => [keyOf(entry), entry.reason]));
+  return added.map((item) => ({ ...item, reason: reasons.get(keyOf(item)) ?? DEBT }));
 }
 
 /** The decision of a raise the working copy lets through: its answer, and the raised baseline's
@@ -98,8 +98,7 @@ function decided({
       raised: {
         from: { ref: HEAD, commit },
         reason: reason ?? DEBT,
-        added,
-        ownReasons: reason === null ? ownReasonsOf(entries, added) : 0,
+        added: withReasons(entries, added),
         raised,
         gone,
       },
