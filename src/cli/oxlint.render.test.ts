@@ -161,7 +161,7 @@ type Raised = NonNullable<CheckAnswer["raised"]>;
 
 /** A raise's answer from HEAD at `BASE.commit`, with `lists` of `raised`. */
 const raisedAnswer = (
-  lists: Partial<Pick<Raised, "added" | "raised" | "gone">>,
+  lists: Partial<Pick<Raised, "added" | "ownReasons" | "raised" | "gone">>,
   body: Partial<CheckAnswer> = {},
   reason = "debt",
 ): CheckAnswer => ({
@@ -176,6 +176,7 @@ const raisedAnswer = (
     from: { ref: "HEAD", commit: BASE.commit },
     reason,
     added: [],
+    ownReasons: 0,
     raised: [],
     gone: [],
     ...lists,
@@ -258,16 +259,35 @@ test("says nothing was raised, lists the gone entries, and prints no closing lin
   );
 });
 
-test("names a ruleless directive before the closing lines, and prints nothing when refused", () => {
+test("names no reason in a header that added nothing", () => {
+  const answer = raisedAnswer({ raised: [row(["a.ts", "r", "line"], 1, 2)] });
+  expect(renderAnswer(answer, "oxlint-baseline.json").split("\n")[0]).toBe(
+    "✓ raised oxlint-baseline.json from HEAD (3f2a1c9): 0 added, 1 raised",
+  );
+});
+
+test("counts the added entries by reason when some carry their directives' own", () => {
+  const added = [row(["a.ts", "r", "line"], 0, 1), row(["b.ts", "r", "line"], 0, 1)];
+  const header = (ownReasons: number): string | undefined =>
+    renderAnswer(raisedAnswer({ added, ownReasons }), "oxlint-baseline.json").split("\n")[0];
+  expect(header(1)).toBe(
+    "✓ raised oxlint-baseline.json from HEAD (3f2a1c9): 2 added, 0 raised, the added: 1 with the reason `debt`, 1 with their directives' own",
+  );
+  expect(header(2)).toBe(
+    "✓ raised oxlint-baseline.json from HEAD (3f2a1c9): 2 added, 0 raised, the added 2 with their directives' own",
+  );
+});
+
+test("names a ruleless directive and offers no commit, and prints nothing when refused", () => {
   const ruleless = [{ file: "a.ts", line: 3, directive: "eslint-disable" }];
   const answer = raisedAnswer(
     { added: [row(["b.ts", "r", "line"], 0, 1)] },
     { ok: false, ruleless },
   );
-  expect(renderAnswer(answer, "oxlint-baseline.json").split("\n").slice(2, 5)).toStrictEqual([
+  expect(renderAnswer(answer, "oxlint-baseline.json").split("\n").slice(2)).toStrictEqual([
     "✗ a directive that names no rule",
     "  a.ts:3  eslint-disable",
-    FORMAT_LINE,
+    "→ name the rules of each directive above, or remove it, then run `holdline oxlint raise` again",
   ]);
   const refused = raisedAnswer(
     {},

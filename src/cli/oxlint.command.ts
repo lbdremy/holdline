@@ -6,7 +6,7 @@
 // a refusal's sentence without; the exit is derived from it in verdicts.contract.ts, the same for
 // every command.
 import { Effect, Schema } from "effect";
-import { defineCommand, defineGroup, refusalMessage, reject } from "../commands/contract/index.js";
+import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
 import type { CheckBase, GitPresence } from "../core/baseline/index.js";
@@ -20,6 +20,7 @@ import type {
 } from "../core/oxlint/index.js";
 import { checkBase, headBase, pruneBase } from "./base.command.js";
 import { refusalNote, renderAnswer } from "./oxlint.render.js";
+import { RaiseFlags } from "./reason.contract.js";
 import { Answer, stamped, verdicts } from "./verdicts.contract.js";
 
 /** What the composition gives the `oxlint` commands: each use case's inputs, `check`'s and `prune`'s
@@ -118,22 +119,6 @@ const pruneCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
     render,
     notes: refusalNote,
   });
-
-/** `raise`'s options. */
-const RaiseFlags = Schema.Struct({
-  reason: Schema.optionalKey(
-    Schema.String.check(
-      Schema.isPattern(
-        /\S/u,
-        refusalMessage(() => "needs a text"),
-      ),
-    ),
-  ).annotateKey({
-    identifier: "text",
-    description:
-      "The reason of every added entry, in place of `debt` or its directives' own; a raised entry keeps its reason. Not empty",
-  }),
-});
 
 const raiseCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
   defineCommand.expecting<GitPresence>()({

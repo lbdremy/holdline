@@ -88,13 +88,15 @@ export const CheckAnswerV020 = Schema.Struct({
   /** The baseline the run wrote: its file, its entries and how many of them carry `debt`. */
   written: Schema.optionalKey(Schema.Struct({ file: Schema.String, entries: Count, debt: Count })),
   /** What `raise` did: the ref it started from and the full commit that names, the reason given to
-   *  every added entry that has none of its own, the entries it added, the entries whose count it
-   *  raised, and the entries the code no longer has. */
+   *  every added entry that has none of its own, the entries it added and how many of them carry
+   *  their directives' own reason, the entries whose count it raised, and the entries the code no
+   *  longer has. */
   raised: Schema.optionalKey(
     Schema.Struct({
       from: Schema.Struct({ ref: Schema.String, commit: Schema.String }),
       reason: Schema.String,
       added: Schema.Array(Counted),
+      ownReasons: Count,
       raised: Schema.Array(Counted),
       gone: Schema.Array(Counted),
     }),

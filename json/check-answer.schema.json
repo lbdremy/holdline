@@ -352,6 +352,11 @@
             "additionalProperties": false
           }
         },
+        "ownReasons": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
         "raised": {
           "type": "array",
           "items": {
@@ -411,7 +416,7 @@
           }
         }
       },
-      "required": ["from", "reason", "added", "raised", "gone"],
+      "required": ["from", "reason", "added", "ownReasons", "raised", "gone"],
       "additionalProperties": false
     }
   },
