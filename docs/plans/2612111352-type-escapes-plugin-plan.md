@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612111333-type-escapes-plugin.md
 completes-spec: true
+approved:
+  date: 2026-12-11
+  baseline: ccf94e0
 ---
 # Type escapes plugin
 
