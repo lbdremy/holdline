@@ -16,10 +16,18 @@ import {
   init,
   normalisedProject,
   prune,
+  raise,
   refuse,
 } from "../core/tsconfig/index.js";
-import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/tsconfig/index.js";
-import { checkBase, pruneBase } from "./base.command.js";
+import type {
+  CheckInputs,
+  Decision,
+  InitInputs,
+  PruneInputs,
+  RaiseInputs,
+} from "../core/tsconfig/index.js";
+import { checkBase, headBase, pruneBase } from "./base.command.js";
+import { RaiseFlags } from "./reason.contract.js";
 import { renderTsconfigAnswer, tsconfigRefusalNote } from "./tsconfig.render.js";
 import { stampedTsconfig, TsconfigAnswerOutput, verdicts } from "./verdicts.contract.js";
 
@@ -36,6 +44,7 @@ export interface TsconfigInputs {
   readonly check: (call: TsconfigCall, base: CheckBase) => CheckInputs;
   readonly init: (call: TsconfigCall) => InitInputs;
   readonly prune: (call: TsconfigCall, base: string) => PruneInputs;
+  readonly raise: (call: TsconfigCall, reason: string | null) => RaiseInputs;
   readonly writeFile: (file: string, text: string) => Effect.Effect<void>;
 }
 
@@ -159,11 +168,47 @@ const pruneCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
     notes: tsconfigRefusalNote,
   });
 
+/** `raise`'s options: the ones every command takes, and the reason of the added entries. */
+const TsconfigRaiseFlags = Schema.Struct({
+  ...ConfigFlags.fields,
+  ...RaiseFlags.fields,
+});
+
+const raiseCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
+  defineCommand.expecting<GitPresence>()({
+    name: "raise",
+    summary:
+      "Raise the tsconfig-baseline.json committed at HEAD to what a configuration sets looser",
+    help: "Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the tsconfig-baseline.json committed at HEAD, after the strictest set gains an option: adds to the configuration `--project` names an entry, with the reason `debt` or `--reason`, for each option it sets looser than its entries accept, keeps every entry and its reason, every other configuration and the list of configurations, and names the entries no longer needed, which `prune` drops once the raise is on the base. Writes tsconfig-baseline.json over a working copy that holds HEAD's configurations and entries, leaves one that already holds the raise as it is, and refuses one that holds anything else. Ends with the command that commits the file alone. Exits 0 once written or left untouched; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, HEAD holds no baseline that can be read, HEAD's does not list the configuration (list it with `holdline tsconfig init`), the working copy differs from both HEAD's and the raise, or git does not answer in the folder, and nothing is written then; 64 on an empty `--reason`. Never stages or commits.",
+    examples: [`${PIPE} raise`],
+    input: { flags: reject(TsconfigRaiseFlags) },
+    output: reject(TsconfigAnswerOutput),
+    exits: {},
+    verdicts,
+    run: ({ input, preflight }) => {
+      const call = callOf(input.flags);
+      const based = headBase(preflight);
+      return based.ok
+        ? Effect.flatMap(
+            raise(inputs.raise(call, input.flags.reason ?? null)),
+            answeredWith(inputs),
+          )
+        : Effect.flatMap(refuse("raise", call.project, based.refusal), answeredWith(inputs));
+    },
+    render: renderTsconfigAnswer,
+    notes: tsconfigRefusalNote,
+  });
+
 /** The `tsconfig` group, its commands run with the inputs the composition gives. */
 export const tsconfigGroup = (inputs: TsconfigInputs): Group<never, GitPresence> =>
   defineGroup({
     name: "tsconfig",
     summary:
       "Holds the TypeScript compiler options against the strictest set and tsconfig-baseline.json",
-    commands: [checkCommand(inputs), initCommand(inputs), pruneCommand(inputs)],
+    commands: [
+      checkCommand(inputs),
+      initCommand(inputs),
+      pruneCommand(inputs),
+      raiseCommand(inputs),
+    ],
   });

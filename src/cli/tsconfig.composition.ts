@@ -19,7 +19,7 @@ const namedConfig = (project: string): Effect.Effect<NamedConfig> =>
     text === null ? { kind: "missing" } : compilerOptionsOf(text),
   );
 
-/** What `check` and `init` read for a call: stdin, the named configuration, the installed
+/** What `check`, `init` and `raise` read for a call: stdin, the named configuration, the installed
  *  TypeScript, and the baseline of the working directory. */
 const workingFor = ({
   project,
@@ -65,11 +65,20 @@ const pruneFor: TsconfigInputs["prune"] = ({ project, typescript }, base) => ({
   baselineAtHead: () => baselineAt("HEAD", BASELINE_FILE),
 });
 
+/** `raise`'s inputs for a call and a reason: what every command reads of the working directory,
+ *  with the baseline committed at HEAD. */
+const raiseFor: TsconfigInputs["raise"] = (call, reason) => ({
+  ...workingFor(call),
+  reason,
+  baselineAtHead: () => baselineAt("HEAD", BASELINE_FILE),
+});
+
 /** The `tsconfig` group, each use case reading through the adapters of the working directory. */
 export const tsconfig: ReturnType<typeof tsconfigGroup> = tsconfigGroup({
   check: checkFor,
   init: initFor,
   prune: pruneFor,
+  raise: raiseFor,
   writeFile: (file, text) =>
     file === BASELINE_FILE ? writeBaseline(file, text) : writeConfigFile(file, text),
 });

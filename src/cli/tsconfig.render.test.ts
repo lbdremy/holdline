@@ -160,6 +160,39 @@ describe("renderTsconfigAnswer", () => {
   });
 });
 
+describe("renderTsconfigAnswer, a raise", () => {
+  const { baseline: _checked, ...unchecked } = PASSED;
+  const raised = (added: readonly string[], gone: readonly string[]): TsconfigAnswer => ({
+    ...unchecked,
+    command: "raise",
+    raised: {
+      from: { ref: "HEAD", commit: "3f2a1c9000000000000000000000000000000000" },
+      reason: "debt",
+      added: added.map((option) => ({ option, reason: "debt" })),
+      gone: gone.map((option) => ({ option, reason: "debt" })),
+    },
+  });
+
+  test("prints the header, the rows, the warning and the command that commits the file", () => {
+    expect(
+      renderTsconfigAnswer(raised(["noUncheckedSideEffectImports"], ["skipLibCheck"])).split("\n"),
+    ).toStrictEqual([
+      "✓ raised tsconfig-baseline.json from HEAD (3f2a1c9): tsconfig.json, 1 added, with the reason `debt`",
+      "  tsconfig.json  noUncheckedSideEffectImports  new",
+      "! no longer needed, kept: `prune` drops them once the raise is on the base",
+      "  tsconfig.json  skipLibCheck",
+      "→ format tsconfig-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base",
+      "  git commit -m 'chore(tsconfig): raise tsconfig-baseline.json, 1 added' -- tsconfig-baseline.json",
+    ]);
+  });
+
+  test("says nothing was raised, with no warning and no command", () => {
+    expect(renderTsconfigAnswer(raised([], []))).toBe(
+      "✓ nothing past tsconfig-baseline.json at HEAD (3f2a1c9): nothing raised",
+    );
+  });
+});
+
 describe("renderTsconfigAnswer, growth since the base", () => {
   const base = { ref: "origin/main", commit: "0123456789abcdef0123456789abcdef01234567" };
 
