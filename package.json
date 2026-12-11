@@ -56,7 +56,7 @@
     "tsconfig:prune": "tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig prune --base HEAD && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig prune --project tsconfig.test.json --base HEAD && oxfmt tsconfig-baseline.json",
     "check:full": "pnpm typecheck && pnpm tsconfig:check && pnpm test && pnpm lint && pnpm format:check && pnpm knip",
     "holdline": "tsx src/cli/main.ts",
-    "gen:json-schemas": "tsx src/contracts/testing/writeJsonSchemas.ts",
+    "gen:json-schemas": "tsx src/contracts/testing/writeJsonSchemas.ts && oxfmt json",
     "gen:usage-spec": "(echo '// Generated from the command definitions of holdline — do not edit by hand.'; echo '// Regenerate with: pnpm gen:usage-spec'; echo; tsx src/cli/main.ts --usage) > holdline.usage.kdl",
     "gen:reference": "usage generate markdown -f holdline.usage.kdl --out-file docs/cli/reference.md",
     "gen:type-escapes-docs": "tsx src/cli/testing/typeEscapes/writeRulePages.ts",
