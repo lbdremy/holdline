@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Abandoned
 source-spec: docs/specs/2612110848-baseline-raise.md
 completes-spec: true
 ---
