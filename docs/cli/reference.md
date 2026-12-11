@@ -199,6 +199,23 @@ knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip p
 knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip prune --report reports/knip-default.json --report - --base HEAD
 ```
 
+## `holdline knip raise`
+
+- **Usage:** `holdline knip raise [FLAGS]`
+
+Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at HEAD, after a stricter setting is turned on: adds an entry for each finding it does not hold, with the reason `debt` or `--reason`, keeps every entry and its reason, and names the entries no finding matches any more, which `prune` drops once the raise is on the base. Writes knip-baseline.json over a working copy that holds HEAD's entries, leaves one that already holds the raise as it is, and refuses one that holds anything else. Ends with the command that commits the file alone. Exits 0 once written or left untouched; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), when HEAD holds no baseline that can be read, when an entry's issue type is reported by no report given, when the working copy differs from both HEAD's and the raise, or when git does not answer in the folder, and nothing is written then; 64 on an empty `--reason`. Never stages or commits.
+
+### Flags
+- **`--report <file>`** — A report holdline's reporter wrote, by its path; `-` names stdin. Repeatable: the reports are compared as one. Without it, stdin holds the one report
+- **`--reason <text>`** — The reason of every entry the raise adds, in place of the one it gives by default; an entry already in the baseline keeps its own. Not empty
+- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+
+### Examples
+
+```
+knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip raise --report reports/knip-default.json --report -
+```
+
 ## `holdline knip init`
 
 - **Usage:** `holdline knip init [--report <file>] [--json]`

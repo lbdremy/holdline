@@ -34,5 +34,11 @@ export const knip: ReturnType<typeof knipGroup> = knipGroup({
     ...reportsOf(reports),
     baselineExists: () => baselineExists(BASELINE_FILE),
   }),
+  raise: (reports, reason) => ({
+    ...reportsOf(reports),
+    reason,
+    baselineAtHead: () => baselineAt("HEAD", BASELINE_FILE),
+    baselineText: () => readBaseline(BASELINE_FILE),
+  }),
   writeBaseline: (text) => writeBaseline(BASELINE_FILE, text),
 });

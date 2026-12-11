@@ -10,10 +10,17 @@ import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
 import type { CheckBase, GitPresence } from "../core/baseline/index.js";
-import { check, init, prune, refuse } from "../core/knip/index.js";
-import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/knip/index.js";
-import { checkBase, pruneBase } from "./base.command.js";
+import { check, init, prune, raise, refuse } from "../core/knip/index.js";
+import type {
+  CheckInputs,
+  Decision,
+  InitInputs,
+  PruneInputs,
+  RaiseInputs,
+} from "../core/knip/index.js";
+import { checkBase, headBase, pruneBase } from "./base.command.js";
 import { knipRefusalNote, renderKnipAnswer } from "./knip.render.js";
+import { RaiseFlags } from "./reason.contract.js";
 import { KnipAnswerOutput, stampedKnip, verdicts } from "./verdicts.contract.js";
 
 /** What the composition gives the `knip` commands: each use case's inputs for the call's
@@ -22,6 +29,7 @@ export interface KnipInputs {
   readonly check: (reports: readonly string[], base: CheckBase) => CheckInputs;
   readonly prune: (reports: readonly string[], base: string) => PruneInputs;
   readonly init: (reports: readonly string[]) => InitInputs;
+  readonly raise: (reports: readonly string[], reason: string | null) => RaiseInputs;
   readonly writeBaseline: (text: string) => Effect.Effect<void>;
 }
 
@@ -64,6 +72,12 @@ const PruneFlags = Schema.Struct({
     description:
       "The commit whose committed knip-baseline.json is pruned, for example `--base HEAD`. Required: `prune` reads the baselines git committed, so where git does not answer it is refused, `--base` given or not. HEAD's still caps the result: a base other than HEAD can only shrink the file further, never restore what HEAD no longer accepts",
   }),
+});
+
+/** `raise`'s options: the reports, and the reason of the added entries. */
+const KnipRaiseFlags = Schema.Struct({
+  ...ReportFlags.fields,
+  ...RaiseFlags.fields,
 });
 
 /** The stamped answer of a decision, once `writeBaseline` has written its baseline, when it has
@@ -125,6 +139,31 @@ const pruneCommand = (inputs: KnipInputs): Command<never, GitPresence> =>
     notes: knipRefusalNote,
   });
 
+const raiseCommand = (inputs: KnipInputs): Command<never, GitPresence> =>
+  defineCommand.expecting<GitPresence>()({
+    name: "raise",
+    summary: "Raise the knip-baseline.json committed at HEAD to what Knip reports",
+    help: "Reads the reports holdline's Knip reporter wrote, on stdin or from the files `--report` names (`-` naming stdin), and the knip-baseline.json committed at HEAD, after a stricter setting is turned on: adds an entry for each finding it does not hold, with the reason `debt` or `--reason`, keeps every entry and its reason, and names the entries no finding matches any more, which `prune` drops once the raise is on the base. Writes knip-baseline.json over a working copy that holds HEAD's entries, leaves one that already holds the raise as it is, and refuses one that holds anything else. Ends with the command that commits the file alone. Exits 0 once written or left untouched; 2 when a report is missing, cannot be read or is not holdline's Knip report, when a report comes from a Knip run that could not load a configuration file, when no report given had Knip's configuration hints (a `--production` run gives none: give the default run's report too), when a report holds a configuration hint (fix Knip's configuration first), when HEAD holds no baseline that can be read, when an entry's issue type is reported by no report given, when the working copy differs from both HEAD's and the raise, or when git does not answer in the folder, and nothing is written then; 64 on an empty `--reason`. Never stages or commits.",
+    examples: [
+      "knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-reporter | holdline knip raise --report reports/knip-default.json --report -",
+    ],
+    input: { flags: reject(KnipRaiseFlags) },
+    output: reject(KnipAnswerOutput),
+    exits: {},
+    verdicts,
+    run: ({ input, preflight }) => {
+      const based = headBase(preflight);
+      return based.ok
+        ? Effect.flatMap(
+            raise(inputs.raise(input.flags.report, input.flags.reason ?? null)),
+            answeredWith(inputs),
+          )
+        : Effect.flatMap(refuse("raise", based.refusal), answeredWith(inputs));
+    },
+    render: renderKnipAnswer,
+    notes: knipRefusalNote,
+  });
+
 const initCommand = (inputs: KnipInputs): Command<never, unknown> =>
   defineCommand({
     name: "init",
@@ -148,5 +187,10 @@ export const knipGroup = (inputs: KnipInputs): Group<never, GitPresence> =>
   defineGroup({
     name: "knip",
     summary: "Holds Knip's findings against knip-baseline.json",
-    commands: [checkCommand(inputs), pruneCommand(inputs), initCommand(inputs)],
+    commands: [
+      checkCommand(inputs),
+      pruneCommand(inputs),
+      raiseCommand(inputs),
+      initCommand(inputs),
+    ],
   });
