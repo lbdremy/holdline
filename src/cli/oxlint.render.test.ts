@@ -156,3 +156,122 @@ test("aligns the columns of the lines under a heading", () => {
     ].join("\n"),
   );
 });
+
+type Raised = NonNullable<CheckAnswer["raised"]>;
+
+/** A raise's answer from HEAD at `BASE.commit`, with `lists` of `raised`. */
+const raisedAnswer = (
+  lists: Partial<Pick<Raised, "added" | "raised" | "gone">>,
+  body: Partial<CheckAnswer> = {},
+  reason = "debt",
+): CheckAnswer => ({
+  tool: "oxlint",
+  command: "raise",
+  ok: true,
+  past: [],
+  stale: [],
+  unreasoned: [],
+  ruleless: [],
+  raised: {
+    from: { ref: "HEAD", commit: BASE.commit },
+    reason,
+    added: [],
+    raised: [],
+    gone: [],
+    ...lists,
+  },
+  ...body,
+});
+
+/** A row of a raise: its file, rule and kind, its count at HEAD and the count found. */
+const row = (
+  [file, rule, kind]: readonly [string, string, string],
+  baseline: number,
+  found: number,
+): Raised["added"][number] => ({ file, rule, kind, baseline, found });
+
+const GONE = [row(["src/legacy/old.ts", "unicorn/no-process-exit", "line"], 1, 0)];
+const GONE_HEADING =
+  "! no longer found, kept: a rule renamed or turned off? `prune` drops them once the raise is on the base";
+const FORMAT_LINE =
+  "→ format oxlint-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base";
+
+test("prints a raise as the spec's surface does: header, merged rows, warning, closing lines", () => {
+  const answer = raisedAnswer({
+    added: [
+      row(["src/cli/run.ts", "no-console", "line"], 0, 1),
+      row(["src/core/io.ts", "unicorn/prefer-node-protocol", "diagnostic"], 0, 4),
+    ],
+    raised: [row(["src/core/parse.ts", "typescript/no-explicit-any", "diagnostic"], 2, 3)],
+    gone: GONE,
+  });
+  expect(renderAnswer(answer, "oxlint-baseline.json")).toBe(
+    [
+      "✓ raised oxlint-baseline.json from HEAD (3f2a1c9): 2 added, 1 raised, the added with the reason `debt`",
+      "  src/cli/run.ts     no-console                    line        0 → 1, new",
+      "  src/core/io.ts     unicorn/prefer-node-protocol  diagnostic  0 → 4, new",
+      "  src/core/parse.ts  typescript/no-explicit-any    diagnostic  2 → 3",
+      GONE_HEADING,
+      "  src/legacy/old.ts  unicorn/no-process-exit       line        1 → 0",
+      FORMAT_LINE,
+      "  git commit -m 'chore(oxlint): raise oxlint-baseline.json, 2 added, 1 raised' -- oxlint-baseline.json",
+    ].join("\n"),
+  );
+});
+
+test("orders added and raised rows together by file, rule and kind, and names 0 raised", () => {
+  const answer = raisedAnswer(
+    {
+      added: [row(["b.ts", "r", "line"], 0, 1)],
+      raised: [row(["a.ts", "r", "line"], 1, 2), row(["c.ts", "r", "line"], 1, 3)],
+    },
+    {},
+    "It's turned on",
+  );
+  expect(renderAnswer(answer, "oxlint-baseline.json").split("\n")).toStrictEqual([
+    "✓ raised oxlint-baseline.json from HEAD (3f2a1c9): 1 added, 2 raised, the added with the reason `It's turned on`",
+    "  a.ts  r  line  1 → 2",
+    "  b.ts  r  line  0 → 1, new",
+    "  c.ts  r  line  1 → 3",
+    FORMAT_LINE,
+    "  git commit -m 'chore(oxlint): raise oxlint-baseline.json, 1 added, 2 raised' -- oxlint-baseline.json",
+  ]);
+});
+
+test("quotes the commit's subject for the shell, each quote closed, escaped and reopened", () => {
+  const added = raisedAnswer({ added: [row(["b.ts", "r", "line"], 0, 1)] });
+  expect(renderAnswer(added, "o'b.json").split("\n").at(-1)).toBe(
+    String.raw`  git commit -m 'chore(oxlint): raise o'\''b.json, 1 added, 0 raised' -- o'b.json`,
+  );
+});
+
+test("says nothing was raised, lists the gone entries, and prints no closing line", () => {
+  expect(renderAnswer(raisedAnswer({ gone: GONE }), "oxlint-baseline.json")).toBe(
+    [
+      "✓ nothing past oxlint-baseline.json at HEAD (3f2a1c9): nothing raised",
+      GONE_HEADING,
+      "  src/legacy/old.ts  unicorn/no-process-exit  line  1 → 0",
+    ].join("\n"),
+  );
+  expect(renderAnswer(raisedAnswer({}), "oxlint-baseline.json")).toBe(
+    "✓ nothing past oxlint-baseline.json at HEAD (3f2a1c9): nothing raised",
+  );
+});
+
+test("names a ruleless directive before the closing lines, and prints nothing when refused", () => {
+  const ruleless = [{ file: "a.ts", line: 3, directive: "eslint-disable" }];
+  const answer = raisedAnswer(
+    { added: [row(["b.ts", "r", "line"], 0, 1)] },
+    { ok: false, ruleless },
+  );
+  expect(renderAnswer(answer, "oxlint-baseline.json").split("\n").slice(2, 5)).toStrictEqual([
+    "✗ a directive that names no rule",
+    "  a.ts:3  eslint-disable",
+    FORMAT_LINE,
+  ]);
+  const refused = raisedAnswer(
+    {},
+    { ok: false, refused: { reason: "baseline-modified", message: "m" } },
+  );
+  expect(renderAnswer(refused, "oxlint-baseline.json")).toBe("");
+});

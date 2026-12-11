@@ -6,13 +6,19 @@
 // a refusal's sentence without; the exit is derived from it in verdicts.contract.ts, the same for
 // every command.
 import { Effect, Schema } from "effect";
-import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
+import { defineCommand, defineGroup, refusalMessage, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
 import type { CheckBase, GitPresence } from "../core/baseline/index.js";
-import { BASELINE_FILE, check, init, prune, refuse } from "../core/oxlint/index.js";
-import type { CheckInputs, Decision, InitInputs, PruneInputs } from "../core/oxlint/index.js";
-import { checkBase, pruneBase } from "./base.command.js";
+import { BASELINE_FILE, check, init, prune, raise, refuse } from "../core/oxlint/index.js";
+import type {
+  CheckInputs,
+  Decision,
+  InitInputs,
+  PruneInputs,
+  RaiseInputs,
+} from "../core/oxlint/index.js";
+import { checkBase, headBase, pruneBase } from "./base.command.js";
 import { refusalNote, renderAnswer } from "./oxlint.render.js";
 import { Answer, stamped, verdicts } from "./verdicts.contract.js";
 
@@ -22,6 +28,7 @@ export interface OxlintInputs {
   readonly check: (base: CheckBase) => CheckInputs;
   readonly init: InitInputs;
   readonly prune: (base: string) => PruneInputs;
+  readonly raise: (reason: string | null) => RaiseInputs;
   readonly writeBaseline: (text: string) => Effect.Effect<void>;
 }
 
@@ -112,10 +119,51 @@ const pruneCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
     notes: refusalNote,
   });
 
+/** `raise`'s options. */
+const RaiseFlags = Schema.Struct({
+  reason: Schema.optionalKey(
+    Schema.String.check(
+      Schema.isPattern(
+        /\S/u,
+        refusalMessage(() => "needs a text"),
+      ),
+    ),
+  ).annotateKey({
+    identifier: "text",
+    description:
+      "The reason of every added entry, in place of `debt` or its directives' own; a raised entry keeps its reason. Not empty",
+  }),
+});
+
+const raiseCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
+  defineCommand.expecting<GitPresence>()({
+    name: "raise",
+    summary: "Raise the oxlint-baseline.json committed at HEAD to what the code has",
+    help: "Reads Oxlint's JSON report on stdin and the oxlint-baseline.json committed at HEAD, after a rule is turned on: adds an entry for each file, rule and kind past it, with the reason `debt`, the reason its directives give after ` -- `, or `--reason`, raises each count below what the code has, keeps every entry and its reason, and names the entries found 0 times, which `prune` drops once the raise is on the base. Writes oxlint-baseline.json over a working copy that holds HEAD's entries, leaves one that already holds the raise as it is, and refuses one that holds anything else. Ends with the command that commits the file alone. Exits 0 once written or left untouched; 1 when a directive names no rule, which no entry accepts (the rest is written); 2 when stdin holds no Oxlint report, the report covers other files than git lists, HEAD holds no baseline that can be read, the working copy differs from both HEAD's and the raise, or git does not answer in the folder, and nothing is written then; 64 on an empty `--reason`. Never stages or commits.",
+    examples: [`${PIPE} raise`],
+    input: { flags: reject(RaiseFlags) },
+    output: reject(Answer),
+    exits: {},
+    verdicts,
+    run: ({ input, preflight }) => {
+      const based = headBase(preflight);
+      return based.ok
+        ? Effect.flatMap(raise(inputs.raise(input.flags.reason ?? null)), answeredWith(inputs))
+        : Effect.flatMap(refuse("raise", based.refusal), answeredWith(inputs));
+    },
+    render,
+    notes: refusalNote,
+  });
+
 /** The `oxlint` group, its commands run with the inputs the composition gives. */
 export const oxlintGroup = (inputs: OxlintInputs): Group<never, GitPresence> =>
   defineGroup({
     name: "oxlint",
     summary: "Holds Oxlint's findings against oxlint-baseline.json",
-    commands: [checkCommand(inputs), pruneCommand(inputs), initCommand(inputs)],
+    commands: [
+      checkCommand(inputs),
+      pruneCommand(inputs),
+      raiseCommand(inputs),
+      initCommand(inputs),
+    ],
   });

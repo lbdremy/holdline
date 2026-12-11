@@ -36,5 +36,11 @@ export const oxlint: ReturnType<typeof oxlintGroup> = oxlintGroup({
   }),
   init: { ...code, baselineExists: () => baselineExists(BASELINE_FILE) },
   prune: pruneFrom,
+  raise: (reason) => ({
+    ...code,
+    reason,
+    baselineAtHead: () => baselineAt("HEAD", BASELINE_FILE),
+    baselineText: () => readBaseline(BASELINE_FILE),
+  }),
   writeBaseline: (text) => writeBaseline(BASELINE_FILE, text),
 });

@@ -4,7 +4,7 @@ import { Cause, Effect, Exit, Option } from "effect";
 import { describe, expect, test } from "vitest";
 import type { PreflightCall } from "../commands/contract/index.js";
 import type { GitPresence } from "../core/baseline/index.js";
-import { basePreflight, checkBase, pruneBase } from "./base.command.js";
+import { basePreflight, checkBase, headBase, pruneBase } from "./base.command.js";
 
 const PRESENT: GitPresence = { kind: "present" };
 const NO_REPOSITORY: GitPresence = { kind: "absent", cause: "not-a-repository" };
@@ -53,6 +53,38 @@ describe("basePreflight", () => {
     expect(preflightOf(PRESENT, callOf(["tsconfig", "init"]))).toStrictEqual(PRESENT);
     expect(preflightOf(NOT_FOUND, callOf(["tsconfig", "check"]))).toStrictEqual(NOT_FOUND);
     expect(preflightOf(NO_REPOSITORY, callOf(["knip", "prune"]))).toStrictEqual(NO_REPOSITORY);
+  });
+});
+
+describe("raise takes no --base", () => {
+  test("passes the preflight without --base where git answers, and where it does not", () => {
+    expect(preflightOf(PRESENT, callOf(["oxlint", "raise"]))).toStrictEqual(PRESENT);
+    expect(preflightOf(PRESENT, callOf(["oxlint", "raise"], ["json"]))).toStrictEqual(PRESENT);
+    expect(preflightOf(NO_REPOSITORY, callOf(["oxlint", "raise"]))).toStrictEqual(NO_REPOSITORY);
+  });
+});
+
+describe("headBase", () => {
+  test("lets the call run where git answers, or where no preflight ran", () => {
+    expect(headBase(PRESENT)).toStrictEqual({ ok: true, base: null });
+    expect(headBase()).toStrictEqual({ ok: true, base: null });
+  });
+
+  test("refuses no-git where git does not answer, naming the cause", () => {
+    expect(headBase(NO_REPOSITORY)).toStrictEqual({
+      ok: false,
+      refusal: {
+        reason: "no-git",
+        message: "`raise` reads the baseline committed at HEAD: not a git repository",
+      },
+    });
+    expect(headBase(NOT_FOUND)).toStrictEqual({
+      ok: false,
+      refusal: {
+        reason: "no-git",
+        message: "`raise` reads the baseline committed at HEAD: git not found",
+      },
+    });
   });
 });
 
