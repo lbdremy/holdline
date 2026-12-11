@@ -2,7 +2,7 @@
 # The package as a dependent gets it: packs holdline, checks what the tarball holds and what its manifest declares,
 # installs it into an empty project with nothing but npm, and runs every door from there, on the node found on the
 # PATH (CI runs it on the floor engines.node declares). Run `pnpm build` first. Spec npm-release: §5.1-§5.7, §5.13,
-# §5.18, §5.23.
+# §5.18, §5.23. Spec type-escapes-plugin: §5.1, §5.11, §5.15.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -74,12 +74,12 @@ if (m.homepage !== "https://holdline.lesecretairedefernand.co") problems.push(`h
 if (!String(m.repository?.url).includes("github.com/lbdremy/holdline")) problems.push("repository is not lbdremy/holdline");
 if (m.bin?.holdline !== "./dist/cli/main.js") problems.push("bin.holdline is not ./dist/cli/main.js");
 const doors = Object.keys(m.exports ?? {}).sort().join(",");
-if (doors !== "./json/*,./knip-reporter,./schemas") problems.push(`exports are ${doors}`);
+if (doors !== "./json/*,./knip-reporter,./oxlint-plugin,./schemas") problems.push(`exports are ${doors}`);
 if (problems.length > 0) {
   console.error(`✗ the manifest: ${problems.join("; ")}`);
   process.exit(1);
 }
-console.log(`· the manifest: ${m.name} ${m.version}, four dependencies, node ${m.engines.node}, three exports and the bin`);
+console.log(`· the manifest: ${m.name} ${m.version}, four dependencies, node ${m.engines.node}, four exports and the bin`);
 NODE
 version="$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).version)' "$pkg/package.json")"
 
@@ -93,10 +93,12 @@ const schemas = await import("@lbdremy/holdline/schemas");
 if (typeof schemas.parseDocument !== "function") throw new Error("schemas has no parseDocument");
 const reporter = await import("@lbdremy/holdline/knip-reporter");
 if (typeof reporter.default !== "function") throw new Error("knip-reporter has no default export");
+const plugin = await import("@lbdremy/holdline/oxlint-plugin");
+if (plugin.default.meta.name !== "type-escapes") throw new Error("oxlint-plugin is not named type-escapes");
 const schema = import.meta.resolve("@lbdremy/holdline/json/oxlint-baseline.schema.json");
 const { readFileSync } = await import("node:fs");
 JSON.parse(readFileSync(new URL(schema), "utf8"));
-console.log("· imports: @lbdremy/holdline/schemas, @lbdremy/holdline/knip-reporter (default), json/oxlint-baseline.schema.json");
+console.log("· imports: @lbdremy/holdline/schemas, @lbdremy/holdline/knip-reporter (default), @lbdremy/holdline/oxlint-plugin (default), json/oxlint-baseline.schema.json");
 '
 
 # The library door's types: a strict project imports parseDocument and typechecks against the shipped declarations.
@@ -112,6 +114,47 @@ TS
 "$root/node_modules/.bin/tsc" -p tsconfig.json || fail "a strict project does not typecheck against the shipped declarations"
 step "types: parseDocument typechecks from the shipped declarations"
 
+# --- The plugin, in Oxlint ---------------------------------------------------------------------------------------
+# holdline's pinned Oxlint, as its tsc above, without --type-aware: the app has no oxlint-tsgolint.
+cp "$root/src/cli/testing/typeEscapes/samples/probe.ts" "$app/probe.ts"
+cat > .oxlintrc.json <<'JSON'
+{
+  "jsPlugins": ["@lbdremy/holdline/oxlint-plugin"],
+  "rules": {
+    "type-escapes/no-type-predicate": "error",
+    "type-escapes/no-assertion-function": "error",
+    "type-escapes/no-ambient-value": "error",
+    "type-escapes/no-definite-assignment": "error"
+  }
+}
+JSON
+# Oxlint exits 1 on the errors it is meant to find; the report is judged below.
+"$root/node_modules/.bin/oxlint" -f json probe.ts > "$work/oxlint.json" || true
+node - "$work/oxlint.json" <<'NODE'
+const text = require("node:fs").readFileSync(process.argv[2], "utf8");
+let report;
+try {
+  report = JSON.parse(text);
+} catch {
+  console.error(`✗ Oxlint wrote no JSON report:\n${text}`);
+  process.exit(1);
+}
+const codes = report.diagnostics.map((d) => String(d.code)).filter((code) => code.startsWith("type-escapes("));
+const wanted = ["no-type-predicate", "no-assertion-function", "no-ambient-value", "no-definite-assignment"].map(
+  (rule) => `type-escapes(${rule})`,
+);
+const problems = wanted
+  .map((code) => [code, codes.filter((found) => found === code).length])
+  .filter(([, count]) => count !== 1)
+  .map(([code, count]) => `${code} reported ${count} times, expected once`);
+problems.push(...codes.filter((code) => !wanted.includes(code)).map((code) => `${code} is not expected`));
+if (problems.length > 0) {
+  console.error(`✗ the plugin on the probe: ${problems.join("; ")}`);
+  process.exit(1);
+}
+NODE
+step "plugin: one diagnostic of each type-escapes rule on the probe, in holdline's Oxlint ($("$root/node_modules/.bin/oxlint" --version))"
+
 # --- The command, on a fixture -----------------------------------------------------------------------------------
 fixture="$work/fixture"
 mkdir -p "$fixture/src"
@@ -126,4 +169,4 @@ echo "$report" | "$app/node_modules/.bin/holdline" oxlint check --base HEAD \
   || fail "holdline oxlint check --base HEAD failed on a clean fixture"
 grep -q '"https://unpkg.com/@lbdremy/holdline@' oxlint-baseline.json || fail "the baseline does not carry the scoped stamp"
 
-echo "✓ the package installs, answers and typechecks on node $(node --version)"
+echo "✓ the package installs, answers, lints and typechecks on node $(node --version)"
