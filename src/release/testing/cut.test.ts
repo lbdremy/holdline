@@ -253,3 +253,28 @@ describe("a refused push", () => {
     expect(scratch.snapshot().status).toBe("");
   });
 });
+
+describe("an opening that fails before its push", () => {
+  test("says the release is out and leaves main at the release commit with a clean tree", () => {
+    const scratch = ready();
+    // The next version's notes, already started: the opening refuses to write them over.
+    scratch.write({ "docs/releases/0.3.0.md": "# 0.3.0\n" });
+    scratch.git(["add", "docs/releases/0.3.0.md"]);
+    scratch.git(["commit", "--quiet", "-m", "next notes"]);
+    scratch.git(["push", "--quiet", "origin", "main"]);
+    const { code, out, err } = scratch.cut();
+    expect({ code, out: out.at(-1), err: err.slice(-3) }).toStrictEqual({
+      code: 1,
+      out: "✓ pushed main and v0.2.0: the release workflow publishes 0.2.0",
+      err: [
+        "docs/releases/0.3.0.md already exists",
+        "✗ the opening of 0.3.0 failed (output above)",
+        "✗ the release is out (v0.2.0 is pushed), but 0.3.0 is not opened: open 0.3.0 with `pnpm release:open 0.3.0` and commit it in a pull request",
+      ],
+    });
+    expect(scratch.inOrigin(["tag", "--list"])).toBe("v0.2.0\n");
+    expect(scratch.inOrigin(["log", "-1", "--format=%s", "main"])).toBe("release: 0.2.0\n");
+    expect(scratch.git(["rev-parse", "main"])).toBe(scratch.inOrigin(["rev-parse", "main"]));
+    expect(scratch.snapshot().status).toBe("");
+  });
+});
