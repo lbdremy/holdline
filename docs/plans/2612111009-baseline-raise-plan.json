@@ -28,7 +28,8 @@
       "The short commit in the text is the first 7 characters of the full hash `baselineAt` resolves, as `baseText` in src/cli/lines.contract.ts already does. The subject is single-quoted for the shell, with any `'` written `'\\''`.",
       "One interactive review phase (phase-03) follows the Oxlint raise, because phases 04 and 05 repeat its use case, refusal order and text."
     ],
-    "openQuestions": [
+    "openQuestions": [],
+    "arbitratedQuestions": [
       {
         "id": "q-lift",
         "question": "How narrow is the pre-run lift of `src/contracts/frozen/**` that lets phase-01 create the three `v0.2.0.ts` answer modules?",
@@ -45,7 +46,29 @@
           }
         ],
         "recommendation": "answer-folders",
-        "rationale": "This is a security boundary: the lift widens what a phase may write. The narrower lift opens only the three answer folders the spec changes. The released 0.1.0 modules and the untouched formats' folders stay protected, at the cost of a few extra globs in two maintainer commits."
+        "rationale": "This is a security boundary: the lift widens what a phase may write. The narrower lift opens only the three answer folders the spec changes. The released 0.1.0 modules and the untouched formats' folders stay protected, at the cost of a few extra globs in two maintainer commits.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "answer-folders",
+          "abandoned": [
+            "released-only"
+          ],
+          "why": "Open only the three answer folders; the released modules and the untouched formats stay protected.",
+          "advocate": "The strongest case for released-only: it is a one-glob replacement that the maintainer can write and restore without error, it keeps every released module protected, and a stray baseline-format module would still be visible in the pull request's review.",
+          "principles": [
+            "C2",
+            "C4"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-11T10:24:13.152Z",
+          "revised": [],
+          "phase": "phase-01"
+        },
+        "history": []
       },
       {
         "id": "q-untouched",
@@ -63,10 +86,31 @@
           }
         ],
         "recommendation": "no-key",
-        "rationale": "A reader needs to know whether there is something to commit, and the added and raised lists already say so. A formatter is idempotent, so running it whether or not holdline wrote costs nothing. A key added to a shape that freezes at the cut is cheap to add later and costly to remove."
+        "rationale": "A reader needs to know whether there is something to commit, and the added and raised lists already say so. A formatter is idempotent, so running it whether or not holdline wrote costs nothing. A key added to a shape that freezes at the cut is cheap to add later and costly to remove.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "no-key",
+          "abandoned": [
+            "written-flag"
+          ],
+          "why": "added and raised already say whether there is something to commit; a key frozen at the cut is costly to remove.",
+          "advocate": "The strongest case for written-flag: the JSON answer is read by machines, and a `written` boolean states outright what the run did to the file, so a script formats only when holdline wrote and never has to infer it.",
+          "principles": [
+            "C1",
+            "C5"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-11T10:24:13.152Z",
+          "revised": [],
+          "phase": "phase-01"
+        },
+        "history": []
       }
-    ],
-    "arbitratedQuestions": []
+    ]
   },
   "phases": [
     {

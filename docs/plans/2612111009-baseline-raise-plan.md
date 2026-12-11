@@ -42,7 +42,7 @@ All three are already granted in `security.agentCommands` of phax.json. They reg
 - The short commit in the text is the first 7 characters of the full hash `baselineAt` resolves, as `baseText` in src/cli/lines.contract.ts already does. The subject is single-quoted for the shell, with any `'` written `'\''`.
 - One interactive review phase (phase-03) follows the Oxlint raise, because phases 04 and 05 repeat its use case, refusal order and text.
 
-## Open questions
+## Arbitrated questions
 
 ### q-lift — How narrow is the pre-run lift of `src/contracts/frozen/**` that lets phase-01 create the three `v0.2.0.ts` answer modules?
 
@@ -51,12 +51,23 @@ All three are already granted in `security.agentCommands` of phax.json. They reg
 
 Recommendation: answer-folders — This is a security boundary: the lift widens what a phase may write. The narrower lift opens only the three answer folders the spec changes. The released 0.1.0 modules and the untouched formats' folders stay protected, at the cost of a few extra globs in two maintainer commits.
 
+Decision: answer-folders — by operator (Rémy Loubradou), 2026-12-11
+Why: Open only the three answer folders; the released modules and the untouched formats stay protected. Advocate: The strongest case for released-only: it is a one-glob replacement that the maintainer can write and restore without error, it keeps every released module protected, and a stray baseline-format module would still be visible in the pull request's review. Principles: C2, C4. Reversibility: cheap. Revised: none. Phase: phase-01.
+
 ### q-untouched — Does a `raise --json` answer say whether the run wrote the file or left it untouched (spec §10, left open)?
 
 - no-key — No such key. `raised.added` and `raised.raised` non-empty mean the file differs from HEAD's and is the maintainer's to commit; whether holdline rewrote the bytes is not said — abandons: Telling a rerun that left the formatted file as it was from a run that wrote it: a script that formats the file after holdline writes cannot tell whether formatting is needed.
 - written-flag — A `written: boolean` inside `raised`, true when the run wrote the file — abandons: A 0.2.0 shape that carries only what the spec compares: the frozen answer pins a fact about bytes, which the spec says are never compared, and every later stamp must keep it.
 
 Recommendation: no-key — A reader needs to know whether there is something to commit, and the added and raised lists already say so. A formatter is idempotent, so running it whether or not holdline wrote costs nothing. A key added to a shape that freezes at the cut is cheap to add later and costly to remove.
+
+Decision: no-key — by operator (Rémy Loubradou), 2026-12-11
+Why: added and raised already say whether there is something to commit; a key frozen at the cut is costly to remove. Advocate: The strongest case for written-flag: the JSON answer is read by machines, and a `written` boolean states outright what the run did to the file, so a script formats only when holdline wrote and never has to infer it. Principles: C1, C5. Reversibility: cheap. Revised: none. Phase: phase-01.
+
+## Decision log
+
+- 2026-12-11 q-lift decided answer-folders — operator (Rémy Loubradou)
+- 2026-12-11 q-untouched decided no-key — operator (Rémy Loubradou)
 
 ---
 
