@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-approval-record/0.25.0.json",
+  "artifact": "docs/specs/2612110932-baseline-raise.md",
+  "specFingerprint": "f90e36ea732cf0ac762e44c12b56c283c5c529cc521fe5f16305b0b6f53b035b",
+  "approvedAt": "2026-12-11T10:09:19.328Z",
+  "baseline": "01a70f2d0df0aae24ba44a8317a0d875689231c3",
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
