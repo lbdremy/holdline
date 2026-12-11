@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612110932-baseline-raise.md
 completes-spec: true
+approved:
+  date: 2026-12-11
+  baseline: "3081253"
 ---
 # Baseline raise
 
