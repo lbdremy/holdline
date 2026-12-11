@@ -1,0 +1,370 @@
+---
+status: Draft
+date: 2026-12-11
+audience: implementation planning with Claude Code
+scope: functional behavior and consumption surface
+---
+# An Oxlint plugin that refuses the type escapes no Oxlint rule sees
+
+## 1. Context
+
+holdline lints itself with Oxlint 1.95 (package.json pins ^1.93.0), type-aware, every category but nursery as errors, and judges the report through `holdline oxlint check` against `oxlint-baseline.json`, which is empty today. The type escapes Oxlint has rules for are closed: a narrowing `as` (typescript/no-unsafe-type-assertion, and consistent-type-assertions set to `never`), the non-null `!` (typescript/no-non-null-assertion), `any` (typescript/no-explicit-any and the no-unsafe-* rules) and the compiler's comments (typescript/ban-ts-comment).
+
+Some constructs make the same unchecked claim in another syntax, and no Oxlint rule reports them. A written type predicate, `(value: unknown): value is Dictionary`, is trusted as soon as the body returns a boolean. An assertion function, `asserts value is T`, is trusted as soon as it does not throw. An ambient value, `declare const rename: (...) => ...`, is trusted with no value behind it (holdline has one, in src/commands/testing/renameTodo.ts). A definite-assignment `!` (`let x!: T`, `field!: T`) is trusted to be set before it is read. holdline's code holds 34 written predicates, tests and the phax copy under src/commands/** included; several are filter callbacks (`(id): id is number => id !== undefined`) that the compiler would infer by itself.
+
+Oxlint loads JS plugins named under `jsPlugins` in `.oxlintrc.json`; their diagnostics carry the code `<plugin>(<rule>)`, which holdline already reads as `<plugin>/<rule>`, and a directive that turns one off is a line or file entry like any other. Oxlint's JS plugin API is alpha and offers no parser services at 1.95: a JS plugin rule sees the syntax tree and its scopes, never types. The package exposes three exports (`./schemas`, `./json/*`, `./knip-reporter`), and `scripts/package/verify.sh` installs the packed tarball into an empty project and requires exactly those three and exactly four runtime dependencies. `holdline oxlint raise` (landed with baseline-raise) accepts at once what a project's code has after it turns a rule on.
+
+Ground read:
+
+- `docs/briefs/type-escapes-plugin.md` — The brief: the constructs, what is settled, the open questions, what is out of scope.
+- `.oxlintrc.json` — Every category but nursery as errors; the type escapes Oxlint has rules for are closed (consistent-type-assertions never, ban-ts-comment); no jsPlugins today; src/commands/** is the phax copy, which keeps the type escapes closed.
+- `package.json` — Exports ./schemas, ./json/*, ./knip-reporter; four runtime dependencies; oxlint ^1.93.0 and oxlint-tsgolint as devDependencies; the lint script pipes oxlint into holdline oxlint check from source.
+- `node_modules/oxlint/package.json` — Oxlint 1.95.0 installed; it exports ./plugins-dev for JS plugin types.
+- `node_modules/oxlint/dist/plugins-dev.d.ts` — A JS plugin's SourceCode carries parserServices, documented as 'Oxlint does not offer any parser services': a JS plugin rule sees syntax and scopes, never types.
+- `node_modules/oxlint/configuration_schema.json` — jsPlugins at the top level and per override; JS plugins are in alpha and not subject to semver.
+- `docs/oxlint.md` — How holdline counts: a diagnostic's code plugin(rule) becomes plugin/rule, a directive is a line or file entry, raise accepts what the code has after a rule is turned on.
+- `src/core/oxlint/report.logic.ts` — The rule spelling regex accepts a hyphenated plugin name such as type-escapes(no-type-predicate).
+- `scripts/package/verify.sh` — Packs, installs into an empty project, checks the manifest (exactly four dependencies, exactly three exports) and runs each door; it already borrows holdline's own tsc.
+- `ROADMAP.md` — The type-escapes-plugin item, 'The copy's remaining hidden assertions' (overloads looser than their signatures) and 'Strictest configurations, written by holdline'.
+- `AGENTS.md` — No as, no !, no any; no comment that silences a checker; the tools' configurations and the baselines are protected paths, and only the maintainer adds a baseline entry.
+
+## 2. Problem
+
+The guardrail "no way out of the type checker" is held only where Oxlint has a rule. A written predicate whose body checks less than it claims narrows a value to a type it does not have, and the compiler, the linter and holdline all stay silent: nothing counts it, nothing names it, and nothing stops an agent from adding the thirty-fifth. An assertion function, an ambient value and a definite-assignment `!` are the same claim in other syntaxes. So an agent barred from `as` can write `(x): x is T => true` instead, and the baseline, which is meant to hold every accepted exception by name with its reason, holds none of them. phax has the same escapes and no rule for them either.
+
+## 3. Product goal
+
+holdline ships, as an export of its package, an Oxlint JS plugin whose rules report each written type predicate, assertion function, ambient value and definite-assignment `!`, so that a project that turns it on sees these claims as diagnostics, and holdline counts them as it counts every other rule: refused by default, accepted only by name in the baseline, with a reason. holdline turns the plugin on for itself in the same change, with each occurrence fixed or accepted by the maintainer, and phax can take it from a release.
+
+> A claim the compiler does not check is a finding: it is fixed in the code or accepted by name in the baseline, never left uncounted.
+
+## 4. Terminology
+
+- **type escape** — A construct by which the code states a type the compiler takes on trust instead of checking: an `as`, a non-null `!`, an `any`, a compiler comment, and the four constructs this plugin reports.
+- **written type predicate** — A return type of the form `x is T` or `this is T` written in the linted source on a function, method or arrow function that has a body. A predicate the compiler infers (an arrow with no return type) or that a library function returns (`Schema.is(X)`) is not written.
+- **assertion function** — A function, method or arrow function with a body whose written return type is `asserts x`, `asserts x is T`, `asserts this` or `asserts this is T`.
+- **ambient value** — A variable, function, class or enum declared in an ambient context (a `declare` modifier, a `declare global`, `declare module` or `declare namespace` block, or a `.d.ts` file), and a class field with the `declare` modifier. A type, interface or type-only augmentation is not an ambient value.
+- **definite-assignment `!`** — The `!` after a variable's or class field's name before its type annotation (`let x!: T`, `field!: T`), which tells the compiler the value is set before it is read.
+- **the plugin** — The Oxlint JS plugin holdline ships, whose name is `type-escapes` and whose rules are `no-type-predicate`, `no-assertion-function`, `no-ambient-value` and `no-definite-assignment`.
+- **probe file** — A source file written by the package verification that holds one occurrence of each construct the plugin reports.
+
+## 5. Functional requirements
+
+### 5.1 The plugin is an export of the package
+
+The package SHALL expose the plugin at an export of its own, which a project names in the `jsPlugins` of its `.oxlintrc.json` and Oxlint loads from the installed package.
+
+### 5.2 Rule names
+
+The plugin SHALL be named `type-escapes` and SHALL define exactly the rules `no-type-predicate`, `no-assertion-function`, `no-ambient-value` and `no-definite-assignment`, so that each diagnostic's code reads `type-escapes(<rule>)` in Oxlint's report.
+
+### 5.3 Written type predicates
+
+WHEN a linted file holds a written type predicate THE `type-escapes/no-type-predicate` rule SHALL report one diagnostic at that return type.
+
+### 5.4 Predicates the code does not write
+
+IF a function's predicate is inferred by the compiler, or is a predicate a library function returns, or is written on a signature without a body (a function type, an interface or type-literal member), THEN the `type-escapes/no-type-predicate` rule SHALL report nothing for it.
+
+### 5.5 Assertion functions
+
+WHEN a linted file holds an assertion function THE `type-escapes/no-assertion-function` rule SHALL report one diagnostic at its `asserts` return type.
+
+### 5.6 Ambient values
+
+WHEN a linted file holds an ambient value THE `type-escapes/no-ambient-value` rule SHALL report one diagnostic per declared value.
+
+### 5.7 Ambient types are not values
+
+IF an ambient declaration declares only a type (a type alias, an interface, or a module or global augmentation that holds only types) THEN the `type-escapes/no-ambient-value` rule SHALL report nothing for it.
+
+### 5.8 Definite-assignment `!`
+
+WHEN a linted file holds a definite-assignment `!` THE `type-escapes/no-definite-assignment` rule SHALL report one diagnostic per variable or field that carries it.
+
+### 5.9 Each diagnostic says what to do
+
+Each diagnostic of the plugin SHALL name the construct it reports and say how to remove it or that an accepted one is a baseline entry, not a directive.
+
+### 5.10 No type information needed
+
+The plugin SHALL report the same diagnostics whether Oxlint runs with or without `--type-aware`, and SHALL need nothing from the project but Oxlint and the installed package.
+
+### 5.11 No added dependency
+
+The package SHALL ship the plugin without adding a runtime dependency to the four it has.
+
+### 5.12 holdline counts the plugin like any rule
+
+WHEN Oxlint's report holds a diagnostic of the plugin, or the code holds a directive that turns one of its rules off, THE `holdline oxlint` commands SHALL count it under the rule `type-escapes/<rule>` with the kind `diagnostic`, `line` or `file`, as they count every other rule.
+
+### 5.13 holdline turns it on for itself
+
+holdline's own lint SHALL load the plugin and run each of its four rules as an error, on every file it lints, the phax copy and the tests included.
+
+### 5.14 holdline's occurrences are fixed or accepted
+
+WHILE the plugin is on in holdline's own lint THE `pnpm lint` gate SHALL pass with each occurrence either removed from the code or held by an `oxlint-baseline.json` entry whose reason the maintainer wrote, and with no directive turning a rule of the plugin off.
+
+### 5.15 The installed plugin is verified
+
+The package verification SHALL run Oxlint in the scratch project, with `jsPlugins` naming the installed export, on a probe file, and SHALL fail unless the report holds one diagnostic of each of the four rules.
+
+## 6. Surface
+
+### config: a project's .oxlintrc.json — normative
+
+Summary: A project turns on the type-escapes rules by naming holdline's plugin in jsPlugins and setting each rule to error.
+
+before:
+
+    {
+      "plugins": ["typescript"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "error"
+      }
+    }
+
+after:
+
+    {
+      "plugins": ["typescript"],
+      "jsPlugins": ["@lbdremy/holdline/oxlint-plugin"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "error",
+        "type-escapes/no-type-predicate": "error",
+        "type-escapes/no-assertion-function": "error",
+        "type-escapes/no-ambient-value": "error",
+        "type-escapes/no-definite-assignment": "error"
+      }
+    }
+
+### package: @lbdremy/holdline/oxlint-plugin — indicative
+
+Summary: A project loads holdline's Oxlint plugin from the package it already installs, with no other dependency.
+
+before:
+
+    "exports": {
+      "./schemas": "./dist/contracts/index.js",
+      "./json/*": "./json/*",
+      "./knip-reporter": "./dist/cli/knipReporter.composition.js"
+    }
+
+after:
+
+    "exports": {
+      "./schemas": "./dist/contracts/index.js",
+      "./json/*": "./json/*",
+      "./knip-reporter": "./dist/cli/knipReporter.composition.js",
+      "./oxlint-plugin": "./dist/…/typeEscapes.js"
+    }
+
+### cli: oxlint — indicative
+
+Summary: Oxlint now reports a written type predicate, an assertion function, an ambient value and a definite-assignment `!`, each saying what to do instead.
+
+before:
+
+    $ oxlint src/format.ts
+    Found 0 warnings and 0 errors.
+
+after:
+
+    $ oxlint src/format.ts
+      × type-escapes(no-type-predicate): `value is UnknownFact` is a type predicate the compiler takes on trust.
+        ╭─[src/format.ts:15:50]
+     15 │ export function isUnknownFact(value: unknown): value is UnknownFact {
+        ·                                                ───────────────────
+        ╰────
+      help: Decode instead (`const isUnknownFact = Schema.is(UnknownFact)`), or let the compiler infer it; an accepted one is an oxlint-baseline.json entry, not a directive.
+
+    Found 0 warnings and 1 error.
+
+### file: oxlint-baseline.json — normative
+
+Summary: A maintainer accepts one of these constructs by name, as an entry of the rule `type-escapes/<rule>` with its reason.
+
+    {
+      "file": "src/commands/commander/run.ts",
+      "rule": "type-escapes/no-type-predicate",
+      "kind": "diagnostic",
+      "count": 5,
+      "reason": "phax's command library, copied: its predicates leave with the copy when the library is imported from phax."
+    }
+
+### cli: holdline oxlint check — normative
+
+Summary: A new type predicate fails the check like any finding past the baseline, under its type-escapes rule.
+
+    $ { oxlint --type-aware -f json . || true; } | holdline oxlint check --base origin/main
+    ✗ past the baseline
+      src/core/parse.ts  type-escapes/no-type-predicate  diagnostic  0 → 1
+
+### config: holdline's own .oxlintrc.json — indicative
+
+Summary: holdline's lint runs the four type-escapes rules as errors on its own code, loading the plugin from source.
+
+before:
+
+    "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node", "vitest"],
+    "rules": {
+      "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+
+after:
+
+    "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node", "vitest"],
+    "jsPlugins": ["./src/…/typeEscapes.ts"],
+    "rules": {
+      "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+      "type-escapes/no-type-predicate": "error",
+      "type-escapes/no-assertion-function": "error",
+      "type-escapes/no-ambient-value": "error",
+      "type-escapes/no-definite-assignment": "error",
+
+## 7. Non-goals
+
+- Overloads whose implementation is looser than their signatures, array types that could be readonly where nothing writes them, and functions that throw where the project answers with values: the first two need types a JS plugin cannot reach at the pinned Oxlint, the third is a project's policy rather than a type escape; each is a later item.
+- Rules Oxlint already has (`as`, the non-null `!`, `any`, the compiler's comments): they are turned on in `.oxlintrc.json`, not rewritten.
+- Writing the strictest configuration of each tool, or a command that writes the plugin into a project's `.oxlintrc.json` (the ROADMAP item 'Strictest configurations, written by holdline').
+- Loading the plugin in ESLint.
+- Options on the rules: none takes any, and no allow-list of names or files lives in the plugin; an accepted occurrence is a baseline entry, a whole kind of file an `overrides` entry of the project's configuration.
+- phax's adoption: a change to phax's own `.oxlintrc.json`, in a pull request of phax's, after a holdline release that ships the plugin.
+- Any change to how `holdline oxlint` reads a report or counts a rule: the plugin's diagnostics already fit the counting that exists.
+
+## 8. Acceptance criteria
+
+### Oxlint loads the plugin from the installed package
+
+Given an empty project that installs the packed tarball and whose `.oxlintrc.json` has `"jsPlugins": ["@lbdremy/holdline/oxlint-plugin"]` and the four `type-escapes/*` rules set to `error`, when the package verification runs Oxlint there on the probe file, then the report holds exactly one diagnostic with each of the codes `type-escapes(no-type-predicate)`, `type-escapes(no-assertion-function)`, `type-escapes(no-ambient-value)` and `type-escapes(no-definite-assignment)`, and the verification fails if any is missing. (refs §5.1, §5.2, §5.15)
+
+### The manifest gains one export and no dependency
+
+Given the packed tarball, when the package verification reads its installed manifest, then the exports are `./json/*`, `./knip-reporter`, `./oxlint-plugin` and `./schemas`, and the runtime dependencies are still commander, effect, jsonc-parser and oxc-parser. (refs §5.1, §5.11)
+
+### A written predicate is reported
+
+Given a file with `function isRecord(value: unknown): value is Readonly<Record<string, unknown>> { … }`, a method `isGroup(): this is Group { … }` and an arrow `(entry): entry is Leaf => entry.kind === "leaf"`, when Oxlint runs with the plugin on, then `type-escapes/no-type-predicate` reports three diagnostics, one at each predicate. (refs §5.3)
+
+### An unwritten predicate is not reported
+
+Given a file with `ids.filter((id) => id !== undefined)`, `const isFact = Schema.is(Fact)`, a type alias `type Guard = (u: unknown) => u is Fact` and an interface member `is(u: unknown): u is Fact`, when Oxlint runs with the plugin on, then `type-escapes/no-type-predicate` reports nothing. (refs §5.4)
+
+### An assertion function is reported
+
+Given a file with `function assertFact(u: unknown): asserts u is Fact { … }` and a method `check(): asserts this { … }`, when Oxlint runs with the plugin on, then `type-escapes/no-assertion-function` reports two diagnostics and `type-escapes/no-type-predicate` reports none. (refs §5.5)
+
+### An ambient value is reported
+
+Given a `.ts` file with `declare const rename: (from: string) => string`, `declare function spawn(): void`, a class field `declare readonly id: string`, and a `declare global { var probe: number }` block, when Oxlint runs with the plugin on, then `type-escapes/no-ambient-value` reports four diagnostics, one per declared value. (refs §5.6)
+
+### An ambient type is not reported
+
+Given a file with `declare module "vitest" { interface Assertion { toBeFact(): void } }` and a `.d.ts` file holding only `export type Id = string` and an interface, when Oxlint runs with the plugin on, then `type-escapes/no-ambient-value` reports nothing. (refs §5.7)
+
+### A definite-assignment `!` is reported
+
+Given a file with `let ready!: boolean` and a class field `port!: number`, beside `let other: boolean` and `port?: number`, when Oxlint runs with the plugin on, then `type-escapes/no-definite-assignment` reports two diagnostics, at `ready` and at `port!`. (refs §5.8)
+
+### Each message says what to do
+
+Given the probe file, when Oxlint reports the plugin's four diagnostics, then each message names its construct (type predicate, assertion function, ambient value, definite-assignment `!`) and says how to remove it or that an accepted one is an `oxlint-baseline.json` entry. (refs §5.9)
+
+### Same findings with or without types
+
+Given the probe file in a project without `oxlint-tsgolint` installed, when Oxlint runs with the plugin on, once without `--type-aware` and once with it in holdline's own repository, then both reports hold the same four `type-escapes` diagnostics. (refs §5.10)
+
+### holdline fails a new predicate past the baseline
+
+Given a project whose committed `oxlint-baseline.json` holds no `type-escapes/no-type-predicate` entry for `src/core/parse.ts`, when a written predicate is added there and `holdline oxlint check --base origin/main` reads the report, then it exits 1 and lists `src/core/parse.ts  type-escapes/no-type-predicate  diagnostic  0 → 1` under past the baseline. (refs §5.12)
+
+### A directive on a plugin rule is an entry
+
+Given a file with `// oxlint-disable-next-line type-escapes/no-ambient-value` above a `declare const`, when `holdline oxlint check --base origin/main` reads the report, then it fails with `type-escapes/no-ambient-value` of kind `line` past the baseline, as for any rule. (refs §5.12)
+
+### raise accepts what a project already has
+
+Given a project that has just turned the four rules on and whose code holds two written predicates in `src/a.ts`, when `holdline oxlint raise --reason "…"` reads the report, then it writes one `type-escapes/no-type-predicate` entry for `src/a.ts` with the count 2 and that reason. (refs §5.12)
+
+### holdline runs the four rules on itself
+
+Given holdline's repository after the change, when its `.oxlintrc.json` is read, then `jsPlugins` loads the plugin and each of the four `type-escapes/*` rules is `error`, with no override turning one off. (refs §5.13)
+
+### holdline's lint passes with every occurrence accounted for
+
+Given holdline's repository after the change, when `pnpm check:full` runs, then it passes, no `oxlint-disable` comment names a `type-escapes` rule, and every `type-escapes/*` entry of `oxlint-baseline.json` has a reason written by the maintainer. (refs §5.14)
+
+## 9. Open questions
+
+### q-scope — Which constructs does the first release refuse?
+
+- four-syntactic — The four a syntax tree shows: written predicates, assertion functions, ambient values, definite-assignment `!` — abandons: looser overloads, never-written mutable arrays and throws stay uncounted until a later item, after Oxlint's JS plugins reach types or another tool takes them
+- all-six — All six of the brief, the type-dependent ones approximated from syntax — abandons: precision: without types an overload or array rule reports by shape, so safe code fills baselines with entries nobody should have to accept
+- predicates-first — Predicates and assertion functions only — abandons: ambient values and definite-assignment `!`, which a syntax tree shows just as surely and cost no more to refuse now
+
+Recommendation: four-syntactic — Oxlint 1.95's JS plugins offer no parser services, so a rule that needs types cannot be exact; the four syntactic constructs are exact from the tree alone, and leaving the rest for later loses coverage, not correctness.
+
+### q-predicate — What may a predicate still be without an entry?
+
+- refuse-written — Every written predicate is reported; a decoder's predicate is used unannotated (`const isFact = Schema.is(Fact)`) and an inferred one is never written — abandons: a written predicate whose body only calls a decoder, which is safe, still needs a rewrite or an entry
+- allow-decoder-body — A written predicate whose body is a decoder's verdict (`Schema.is(…)(value)`) is not reported — abandons: a rule that cannot be fooled: the plugin cannot check that the decoder decodes the type the annotation claims, so `(v): v is A => Schema.is(B)(v)` passes, and the plugin is tied to Effect's spelling
+
+Recommendation: refuse-written — The safe case already has an escape-free spelling (the decoder's own predicate, or the compiler's inferred one), so refusing every written one costs a rewrite, while recognising decoders by name would let a mismatched annotation through unseen.
+
+### q-name — What is the plugin called, and so the prefix of its rules in reports and baselines?
+
+- type-escapes — `type-escapes`, rules `type-escapes/no-type-predicate` and so on — abandons: one home for later holdline rules that are not type escapes (a throw rule), which would need a second plugin name
+- holdline — `holdline`, rules `holdline/no-type-predicate` and so on — abandons: a rule name that says what it refuses: `holdline/…` in a baseline reads like a finding about the baseline itself
+
+Recommendation: type-escapes — A baseline entry is read by name, and the prefix should say why it is there; a later plugin of another concern can take its own name at no cost to this one.
+
+### q-verify — What does the package verification check of the plugin from an installed package?
+
+- probe-with-oxlint — Run the Oxlint holdline pins in the scratch project, on a probe file, and require one diagnostic per rule — abandons: the verification's independence from holdline's own devDependencies: it borrows holdline's Oxlint, as it already borrows holdline's tsc
+- import-only — Import the export and check it has the four rules — abandons: proof that Oxlint loads it as installed: a plugin that imports but that Oxlint refuses, or whose rules report nothing, ships green
+
+Recommendation: probe-with-oxlint — JS plugins are alpha and not semver, so only Oxlint loading the installed export and reporting on a probe proves the door works; borrowing holdline's pinned Oxlint is already the pattern for tsc.
+
+### q-occurrences — What happens to holdline's own 34 predicates and its one ambient value?
+
+- fix-then-accept — Phases rewrite what has an escape-free form outside the phax copy (inferred filter callbacks, decoders' predicates); the phax copy's and the rest are listed for the maintainer to accept with reasons through `raise` — abandons: an `oxlint-baseline.json` that stays empty: the first accepted lint exceptions enter it
+- fix-all — Phases rewrite every occurrence, the phax copy under src/commands/** included — abandons: the copy's fidelity to phax: it diverges from the library it will be replaced by, against the command-contracts spec that keeps it as proved
+- accept-all — The maintainer raises every occurrence as an entry, and no code changes — abandons: the fixes: entries accept predicates the compiler would infer, so the baseline holds avoidable exceptions
+
+Recommendation: fix-then-accept — Only the maintainer accepts, and the baseline is meant to hold what cannot be written otherwise; rewriting what can be keeps it small, and the copy's predicates leave with the copy when phax, which takes the same plugin, fixes them upstream.
+
+## 9b. Arbitrated questions
+
+None.
+
+## 10. Implementation-planning note
+
+Settled:
+
+- A JS plugin for Oxlint, shipped in `@lbdremy/holdline` as an export of its own; every rule an error in holdline's configuration; an exception is a baseline entry, never a directive.
+- holdline turns the plugin on for itself in the same change, from source, as its lint already runs the Knip reporter from source.
+- The rule names `type-escapes/no-type-predicate`, `type-escapes/no-assertion-function`, `type-escapes/no-ambient-value` and `type-escapes/no-definite-assignment` are normative, subject to q-name.
+- holdline's report reader already spells `type-escapes(no-type-predicate)` as `type-escapes/no-type-predicate`; counting needs no change.
+
+Left open:
+
+- The export path (`./oxlint-plugin` is indicative) and the plugin's file and scope in the source tree.
+- Which of holdline's occurrences a phase can rewrite without an escape, decided occurrence by occurrence under q-occurrences.
+- The exact wording of each diagnostic's message and help.
+
+Constraints:
+
+- Oxlint 1.95's JS plugin API offers no parser services and is alpha, not semver: the rules use the syntax tree and scopes only, and the docs name the Oxlint versions the plugin is tested on.
+- The plugin itself is held to holdline's rules: no `as`, no `!`, no `any`; it narrows Oxlint's nodes by their discriminants and decodes what it cannot narrow, and it imports nothing outside Oxlint's plugin types and the boundaries `phax.json` allows.
+- The plugin adds no runtime dependency; the manifest check of `scripts/package/verify.sh` moves from three exports to four and keeps four dependencies.
+- `.oxlintrc.json` and `oxlint-baseline.json` are protected paths: a phase writes the plugin, its tests and the code fixes; turning the plugin on in holdline's configuration and every baseline entry are the maintainer's, landed so that `pnpm lint` passes at each commit (the fixes before or with the configuration).
+- Tests sit beside the plugin and run Oxlint on fixture files, one per acceptance criterion of the rules, with and without `--type-aware` where criteria ask it.
+- The release notes and the docs page carry the `.oxlintrc.json` block and the `raise` step; phax's own adoption is phax's pull request after the release.
+
+## 11. Docs page
+
+Page: docs/type-escapes.md — Refusing the type escapes Oxlint does not see
+
+Reader: A maintainer of a project that Oxlint lints and holdline holds, who wants written predicates, assertion functions, ambient values and definite-assignment `!` counted, and the agent working in that project, who must know how to remove each one.
+
+Example: Add `"jsPlugins": ["@lbdremy/holdline/oxlint-plugin"]` and the four `type-escapes/*` rules as `error` to `.oxlintrc.json`, run `{ oxlint --type-aware -f json . || true; } | holdline oxlint raise --reason "…"` to accept what the code has today, then rewrite `function isFact(u: unknown): u is Fact { … }` as `const isFact = Schema.is(Fact)` and run `holdline oxlint prune --base HEAD` to drop the entry.
