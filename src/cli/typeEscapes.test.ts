@@ -3,7 +3,7 @@
 // gives, by its own rule only, the samples cover every form of spec §5.17, the probe's four messages
 // say what to do, and every sample is in the program `pnpm typecheck` checks.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
@@ -108,7 +108,14 @@ describe("the samples", () => {
       stdout
         .split("\n")
         .filter((line) => line !== "")
-        .map((line) => path.relative(ROOT, path.resolve(ROOT, line)).split(path.sep).join("/")),
+        // tsc names files from PWD, which keeps a symbolic link the shell was entered through,
+        // so each is compared by its real path.
+        .map((line) =>
+          path
+            .relative(ROOT, realpathSync(path.resolve(ROOT, line)))
+            .split(path.sep)
+            .join("/"),
+        ),
     );
     const missing = [...sampleFiles(listings), PROBE].filter((file) => !program.has(file));
     expect(missing).toStrictEqual([]);
