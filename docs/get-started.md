@@ -1,8 +1,12 @@
 # Get started
 
-For a maintainer putting a project's accepted findings under holdline, and for the agent doing it. The steps are the
-same for every tool: Oxlint is shown, and [Knip](knip.md) and [TypeScript](tsconfig.md) pipe their own report the same
-way.
+This page is for a maintainer who wants to put a project's accepted findings under holdline, and for an agent that does
+the work for them. A finding is a problem that a tool such as a linter reports in the code. By the end of the page, the
+project will have a baseline, which is a file that lists the findings the project accepts. It will also have a check
+that fails when the code or the baseline goes past what was accepted.
+
+The steps are the same for every tool. This page shows them with Oxlint, and [Knip](knip.md) and
+[TypeScript](tsconfig.md) pipe their own report into holdline in the same way.
 
 ## 1. Install
 
@@ -10,8 +14,9 @@ way.
 npm install --save-dev @lbdremy/holdline
 ```
 
-holdline reads a tool's JSON report on stdin and never runs the tool: keep running Oxlint, Knip or `tsc` as you do, and
-pipe their report into it. Run every command at the root of the project, inside a git repository.
+holdline never runs the tool itself. Instead, it reads the tool's JSON report on stdin, so you keep running Oxlint, Knip
+or `tsc` as you do now and pipe their report into it. Run every command at the root of the project, inside a git
+repository.
 
 ## 2. Write the baseline once
 
@@ -20,13 +25,17 @@ pipe their report into it. Run every command at the root of the project, inside 
 git add oxlint-baseline.json
 ```
 
+You should see a line like this one:
+
 ```
 ✓ wrote oxlint-baseline.json: 42 entries, each with the reason `debt`
 ```
 
-Every finding the code has today becomes an entry with the reason `debt`. Commit the file: from now on, it is the
-list of what the project accepts. Giving an entry a reason other than `debt` is the maintainer's to do: against the
-base it counts as growth, like a new entry.
+Each finding that the code has today becomes an entry in the baseline, and each entry gets the reason `debt`. Commit the
+file, because from now on it is the list of what the project accepts.
+
+Only the maintainer should give an entry a reason other than `debt`. When the check compares the baseline against the
+base branch, a changed reason counts as growth, in the same way as a new entry.
 
 ## 3. Check against the base
 
@@ -34,11 +43,14 @@ base it counts as growth, like a new entry.
 { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check --base origin/main
 ```
 
-The check fails on anything the code has past the baseline, and on a baseline that grew since `origin/main`: a new
-entry, a higher count, debt relabelled. An agent cannot add an entry to get past it; only the maintainer raises the
-baseline. [Against the base](against-the-base.md) explains the comparison.
+The check fails when the code has findings that the baseline does not list. It also fails when the baseline has grown
+since `origin/main`, which happens when it gains a new entry, when a count goes up, or when an entry of debt gets a
+different reason. So an agent cannot get past the check by adding an entry, and only the maintainer can raise the
+baseline. [Against the base](against-the-base.md) explains how the comparison works.
 
 ## 4. Wire it into your scripts and CI
+
+Add both commands to the scripts in `package.json`:
 
 ```json
 {
@@ -60,11 +72,12 @@ In CI, check out the full history so that `origin/main` resolves:
 
 ## 5. Prune after a fix
 
-When a change fixes findings, `npm run lint:prune` lowers each count to what the code has and drops what reaches zero.
-It never adds or raises an entry, so the baseline only shrinks.
+When a change fixes findings, run `npm run lint:prune`. It lowers each count in the baseline to the number that the code
+still has, and it drops each entry whose count reaches zero. Pruning never adds an entry or raises a count, so the
+baseline can only shrink.
 
 ## Next
 
-- Let an agent do it: the home page has a setup prompt to paste into your coding agent.
-- Each tool in full: [Oxlint](oxlint.md), [Knip](knip.md), [TypeScript configuration](tsconfig.md).
-- [Why holdline](why.md), and what it does that other baselines do not.
+- To let an agent do the setup, use the setup prompt on the home page and paste it into your coding agent.
+- Each tool has its own page: [Oxlint](oxlint.md), [Knip](knip.md) and [TypeScript configuration](tsconfig.md).
+- [Why holdline](why.md) explains why it exists and what it does that other baselines do not.

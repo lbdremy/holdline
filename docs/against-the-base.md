@@ -1,21 +1,21 @@
 # Holding a baseline against the base
 
-For a maintainer wiring holdline into CI and phax, and for the agent working in the project.
+This page is for a maintainer who wires holdline into CI and into phax, and for the agent that works in the project.
 
-A baseline only shrinks. `holdline <tool> check --base <ref>` compares the baseline in your working copy with the one
-committed at `<ref>`, and fails when it grew. `prune --base <ref>` starts from the baseline committed there. Without
-the base, a baseline edited by hand and committed would be accepted by the next `check`: the base is what makes the
-file shrink-only.
+A baseline is meant to only shrink. The command `holdline <tool> check --base <ref>` compares the baseline in your
+working copy with the one that is committed at `<ref>`, and it fails when the baseline grew. The command `prune --base
+<ref>` starts from the baseline that is committed at that ref. Without a base, the next `check` would accept a baseline
+that someone edited by hand and committed. The base is what makes the file shrink-only.
 
-This applies to `oxlint`, `tsconfig` and `knip` alike.
+All of this applies in the same way to `oxlint`, `tsconfig` and `knip`.
 
 ## `--base` is required
 
-In a git repository, `check` and `prune` of the three tools take `--base <ref>`, and refuse a call without it: exit
-64, naming `--base <ref>` on stderr. So every wiring says which base it uses.
+In a git repository, the `check` and `prune` commands of all three tools take `--base <ref>`. When it is missing, they
+refuse the call, exit with code 64 and name `--base <ref>` on stderr. Every wiring therefore says which base it uses.
 
-- `check` takes the base it compares with: `--base origin/main`.
-- `prune` takes the base it starts from: `--base HEAD`.
+- `check` takes the base that it compares with, such as `--base origin/main`.
+- `prune` takes the base that it starts from, such as `--base HEAD`.
 
 ```
 $ { oxlint -f json . || true; } | holdline oxlint check
@@ -26,40 +26,43 @@ $? = 64
 
 ## Without git
 
-Where git does not answer, because the folder is in no work tree (an exported tree, a Docker build context without
-`.git`) or git does not run, there is no base to read:
+Sometimes git cannot answer. The folder may be outside any work tree, as an exported tree or a Docker build context
+without `.git` is, or git may not run at all. In both cases there is no base to read, and the commands behave as
+follows:
 
-- `check` without `--base` runs without comparing with a base. Its answer has no `base` and no `grown`; `--json`
-  gives `noBase: "not-a-repository"` (or `"git-not-found"`), and the text ends with the line
-  `– not compared with a base: not a git repository` (or `git not found`), whether the check passes or fails.
-- `check --base <ref>` is refused, exit 2, reason `no-git`, writing nothing:
-  ``✗ --base `origin/main`: not a git repository``, or ``✗ --base `origin/main`: git not found``.
-- `prune` reads the baselines committed at the base and at `HEAD`, so it always needs git: it is refused the same way,
-  `--base` given or not.
+- When `check` runs without `--base`, it does not compare with a base. Its answer then has no `base` and no `grown`.
+  With `--json` it gives `noBase: "not-a-repository"`, or `noBase: "git-not-found"` when git does not run. The text ends
+  with the line `– not compared with a base: not a git repository`, or with `git not found` in place of `not a git
+  repository`, whether the check passes or fails.
+- When `check` runs with `--base <ref>`, holdline refuses it with exit code 2 and reason `no-git`, and writes nothing.
+  The message is ``✗ --base `origin/main`: not a git repository`` or ``✗ --base `origin/main`: git not found``.
+- `prune` reads the baselines that are committed at the base and at `HEAD`, so it always needs git. Without git it is
+  refused in the same way, whether `--base` is given or not.
 
-Oxlint's `check` also reads git's list of files, whatever the base: without git it is refused for that list
-(`no-file-list`) when no `--base` is given.
+Oxlint's `check` also reads git's list of files, whatever the base. So without git, when no `--base` is given, it is
+refused because it cannot read that list, with reason `no-file-list`.
 
 ## What `check --base` compares
 
-`check` reads the baseline file committed at the base (with `git`, read-only: it writes no file, ref or index, and
-never fetches) and compares it with the baseline in your working copy. It fails, exit 1, when the working copy holds
-more than the base accepted:
+`check` reads the baseline file that is committed at the base and compares it with the baseline in your working copy. It
+reads the base with `git` and only reads, so it writes no file, ref or index, and it never fetches. When the working
+copy holds more than the base accepted, `check` fails with exit code 1. This table says what counts as growth for each
+tool:
 
-| Tool       | What is growth                                                                                           |
-| ---------- | -------------------------------------------------------------------------------------------------------- |
-| `oxlint`   | an entry the base does not have; a higher `count`; `debt` relabelled as an exception                     |
-| `knip`     | an entry the base does not have (by file, type and name); `debt` relabelled as an exception              |
-| `tsconfig` | a configuration the base does not list; an entry the base's configuration does not have; debt relabelled |
+| Tool       | What is growth                                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| `oxlint`   | an entry that the base does not have, a higher `count`, or `debt` relabelled as an exception                      |
+| `knip`     | an entry that the base does not have, by file, type and name, or `debt` relabelled as an exception                |
+| `tsconfig` | a configuration that the base does not list, an entry that the base's configuration does not have, or debt relabelled |
 
-TypeScript is judged on the whole file: whichever configuration `check` is piped, it compares every configuration of
-`tsconfig-baseline.json` with the base's, so a configuration newly listed or an entry added for another configuration
-fails the run that checks any of them.
+TypeScript is judged on the whole file. Whichever configuration `check` is piped, it compares every configuration in
+`tsconfig-baseline.json` with the base's. So when a configuration is newly listed, or an entry is added for another
+configuration, the run fails whichever configuration it checks.
 
-Lowering never fails: a removed entry, a lower count, an exception relabelled as `debt` and a configuration
-dropped are all fine. An agent may remove an entry and never add one.
+Lowering a baseline never fails. A removed entry, a lower count, an exception relabelled as `debt` and a dropped
+configuration are all fine. An agent may remove an entry, but it may never add one.
 
-Growth is listed in the same answer as every other failure, so one run shows everything to fix:
+The growth is listed in the same answer as every other failure, so a single run shows everything that you need to fix:
 
 ```
 $ { oxlint --type-aware --report-unused-disable-directives-severity=error -f json . || true; } | holdline oxlint check --base origin/main
@@ -90,26 +93,27 @@ $ knip --production --strict --no-exit-code --reporter @lbdremy/holdline/knip-re
 $? = 1
 ```
 
-Every `check` names its base, whether it passes or fails. When nothing grew, the passing line says so: `✓ oxlint:
-nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)`. A check that fails with
-nothing grown ends with the line `✓ nothing grown since origin/main (3f2a1c9)`.
+Every `check` names its base, whether it passes or fails. When nothing grew, the line of a passing check says so, as in
+`✓ oxlint: nothing past the baseline (42 entries, 30 debt), nothing grown since origin/main (3f2a1c9)`. When a check
+fails but nothing grew, it ends with the line `✓ nothing grown since origin/main (3f2a1c9)`.
 
-An entry that grew in two ways (a higher count and relabelled debt) is listed once per way. Only the maintainer raises
-a baseline: see [Raising a baseline](#raising-a-baseline).
+When an entry grew in two ways, such as a higher count and debt that was relabelled, it is listed once for each way.
+Only the maintainer raises a baseline, as [Raising a baseline](#raising-a-baseline) explains.
 
 ## A base with no file
 
-When the base holds no baseline file, `check` reads an empty baseline: every entry of the working copy is new. The
-first commit of a baseline therefore fails `check --base`, until that commit is on the base. Write the first baseline
-on the base branch (see below).
+When the base holds no baseline file, `check` reads an empty baseline, so every entry in the working copy is new. The
+first commit of a baseline therefore fails `check --base` until that commit is on the base. For that reason, write the
+first baseline on the base branch, as the sections below describe.
 
-A base's baseline holdline cannot read (it does not parse, comes from a newer holdline, or has two entries for one
-key) makes `check` exit 2, naming the base and why, with no verdict.
+Sometimes holdline cannot read the base's baseline, because the file does not parse, comes from a newer holdline, or has
+two entries for one key. In that case `check` exits with code 2 and gives no verdict, and it names the base and the
+reason.
 
 ## What a clone must hold
 
-The base must exist in the clone. A ref that names no commit stops `check` with exit 2, reason `base-unresolved`, and
-says what to fetch:
+The base must exist in the clone. When the ref names no commit, `check` stops with exit code 2 and reason
+`base-unresolved`, and it says what to fetch:
 
 ```
 $ { oxlint -f json . || true; } | holdline oxlint check --base origin/nope
@@ -117,8 +121,8 @@ $ { oxlint -f json . || true; } | holdline oxlint check --base origin/nope
 $? = 2
 ```
 
-holdline never fetches. In GitHub Actions, `actions/checkout` fetches one commit by default, so `origin/main` does not
-exist. Fetch the full history:
+holdline never fetches. In GitHub Actions, `actions/checkout` fetches a single commit by default, so `origin/main` does
+not exist in the clone. Fetch the full history instead:
 
 ```yaml
 - uses: actions/checkout@v7
@@ -127,15 +131,16 @@ exist. Fetch the full history:
     fetch-depth: 0
 ```
 
-With the full history, `refs/remotes/origin/main` exists in pull-request and push checkouts alike. In a phax run, the
-worktrees share the main checkout's refs: `git fetch origin` there so `origin/main` is the base branch's tip. If a
-gate step refuses with exit 2, fetch, then `phax resume`.
+With the full history, `refs/remotes/origin/main` exists in the checkouts of pull requests and of pushes alike. In a
+phax run, the worktrees share the refs of the main checkout. So run `git fetch origin` in the main checkout, which makes
+`origin/main` point at the tip of the base branch. If a gate step refuses with exit code 2, fetch and then run `phax
+resume`.
 
 ## The ref is read as it is
 
-`--base origin/main` is the commit `origin/main` names, not the point where your branch left it. After the base
-branch moves on, a branch that forked earlier compares with the new tip. holdline looks for no merge base. To compare
-with the point where the branch forked, pass one:
+`--base origin/main` means the commit that `origin/main` names, not the point where your branch left it. holdline looks
+for no merge base, so after the base branch moves on, a branch that forked earlier compares with the new tip. To compare
+with the point where the branch forked, pass that commit yourself:
 
 ```sh
 holdline oxlint check --base "$(git merge-base origin/main HEAD)"
@@ -143,41 +148,43 @@ holdline oxlint check --base "$(git merge-base origin/main HEAD)"
 
 ## Renamed files
 
-For `oxlint` and `knip`, whose entries name a file, a file that moved keeps its entries. holdline asks git which tracked
-files were renamed between the base and the working tree (`git diff -M`, with git's default similarity of 50%), and
-reads the base's entries under the new path. The grown row then ends with `renamed from <old path>`. For Knip, a
-`files` entry's name follows the file.
+The entries of `oxlint` and `knip` name a file, and for these two tools a file that moved keeps its entries. holdline
+asks git which tracked files were renamed between the base and the working tree, using `git diff -M` with git's default
+similarity of 50%. It then reads the base's entries under the new path, and the row of a grown entry ends with `renamed
+from <old path>`. For Knip, the name of a `files` entry follows the file.
 
-- Followed: a move git sees, staged or committed (`git mv src/core/read.ts src/core/load.ts`).
-- Not followed: a plain `mv` not yet added, or a move whose content changed too much for git to call it a rename. Its
-  entries fail as new, loudly, until the move is staged. They never pass silently.
-- Entries left under the old path of a renamed file fail as new.
+- holdline follows a move that git sees, whether it is staged or committed, such as `git mv src/core/read.ts
+  src/core/load.ts`.
+- holdline does not follow a plain `mv` that is not added yet, or a move whose content changed too much for git to call
+  it a rename. The entries of such a file fail as new, loudly, until the move is staged, so they never pass silently.
+- Entries that are left under the old path of a renamed file fail as new.
 
-`tsconfig` keys are configurations and options, not paths: it follows no rename. Paths are relative to the folder
-holdline runs in.
+`tsconfig` follows no rename, because its keys are configurations and options, not paths. Paths are relative to the
+folder that holdline runs in.
 
 ## On the base branch
 
-On a local `main`, `check --base origin/main` compares with the commit `origin/main` names in your clone: the last
-one fetched, not your `HEAD`. A raise of the baseline committed on `main` but not pushed is therefore growth, and
-`check --base origin/main` (with every gate that runs it) fails until the commit is pushed and `origin/main`, fetched,
-points at it. Once `origin/main` is your `HEAD`, only an uncommitted change to the baseline can be growth.
+When you work on a local `main`, `check --base origin/main` compares with the commit that `origin/main` names in your
+clone. That commit is the last one that you fetched, not your `HEAD`. So when you raise the baseline in a commit on
+`main` and have not pushed it, the raise counts as growth. `check --base origin/main` then fails, and so does every gate
+that runs it, until you push the commit and fetch, so that `origin/main` points at it. Once `origin/main` is your
+`HEAD`, only an uncommitted change to the baseline can be growth.
 
 ## Raising a baseline
 
-An agent never adds an entry. To accept a new exception, the maintainer raises the baseline, with the entry's reason,
-and lands it on the base branch.
+An agent never adds an entry. To accept a new exception, the maintainer raises the baseline, gives the entry its reason,
+and lands the change on the base branch.
 
-A pull request that raises a baseline is red in CI by design: its `check --base origin/main` compares with a base
-that does not hold the entry yet, so it reports the entry as grown. The maintainer lands such a change either by
-pushing it directly to the base branch, or by overriding the required check on that pull request.
+A pull request that raises a baseline is red in CI by design. Its `check --base origin/main` compares with a base that
+does not hold the entry yet, so it reports the entry as grown. The maintainer lands such a change in one of two ways,
+either by pushing it directly to the base branch or by overriding the required check on that pull request.
 
-Once the raise is on the base, the base accepts the entry: every branch that rebases onto it passes. Until then,
+Once the raise is on the base, the base accepts the entry, and every branch that rebases onto it passes. Until then,
 `check --base` fails for any branch that carries the entry.
 
 ## Wiring
 
-`package.json`, in holdline's own repository:
+In holdline's own repository, `package.json` has these scripts:
 
 ```json
 {
@@ -188,12 +195,12 @@ Once the raise is on the base, the base accepts the entry: every branch that reb
 }
 ```
 
-In phax's `phax.json`, `prune` runs before the gate with `--base HEAD` (the phase's base) and `check` runs in the gate
-with `--base origin/main`; `*-baseline.json` stays a protected path. The tool pages show each step:
-[Oxlint](oxlint.md#in-a-phax-run), [TypeScript](tsconfig.md#in-a-phax-run), [Knip](knip.md#in-a-phax-run). The root
-test `wirings.test.ts` holds these wirings to their spec.
+In phax's `phax.json`, `prune` runs before the gate with `--base HEAD`, which is the phase's base. `check` runs in the
+gate with `--base origin/main`, and `*-baseline.json` stays a protected path. The tool pages show each step:
+[Oxlint](oxlint.md#in-a-phax-run), [TypeScript](tsconfig.md#in-a-phax-run), [Knip](knip.md#in-a-phax-run). The test
+`wirings.test.ts` at the root holds these wirings to their spec.
 
 ## See also
 
 - [Oxlint](oxlint.md), [TypeScript](tsconfig.md), [Knip](knip.md)
-- [Formats](formats.md): the answers' `base`, `grown`, `grownConfigs` and `renamedFrom`.
+- [Formats](formats.md), which describes the `base`, `grown`, `grownConfigs` and `renamedFrom` fields of the answers.
