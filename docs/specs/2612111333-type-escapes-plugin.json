@@ -661,26 +661,7 @@
       ]
     }
   ],
-  "openQuestions": [
-    {
-      "id": "q-wire-partial",
-      "question": "What does the wiring command do on a `.oxlintrc.json` that holds part of the wiring (the plugin loaded but a rule or the samples' override missing, or the rules set without the plugin)?",
-      "options": [
-        {
-          "id": "refuse-partial",
-          "label": "It refuses, exits non-zero, names what is there and what is missing, and changes no file",
-          "abandons": "the convenience of finishing a half-done wiring in one run: the maintainer completes or removes the hand edit first"
-        },
-        {
-          "id": "complete-partial",
-          "label": "It adds what is missing, keeps what is there, then runs `raise`",
-          "abandons": "reading the maintainer's intent: a hand edit that set a rule to `off` or narrowed the override is taken as a step toward the command's shape, and the command builds on it unseen"
-        }
-      ],
-      "recommendation": "refuse-partial",
-      "rationale": "The command writes one known shape and is run once; a configuration that holds part of it is a hand edit whose intent the command cannot read, so refusing with what is missing keeps the result the one the spec describes, and the maintainer's fix is a single edit."
-    }
-  ],
+  "openQuestions": [],
   "arbitratedQuestions": [
     {
       "id": "q-scope",
@@ -926,6 +907,45 @@
           "name": "Rémy Loubradou"
         },
         "at": "2026-12-11T13:44:43.761Z",
+        "revised": []
+      },
+      "history": []
+    },
+    {
+      "id": "q-wire-partial",
+      "question": "What does the wiring command do on a `.oxlintrc.json` that holds part of the wiring (the plugin loaded but a rule or the samples' override missing, or the rules set without the plugin)?",
+      "options": [
+        {
+          "id": "refuse-partial",
+          "label": "It refuses, exits non-zero, names what is there and what is missing, and changes no file",
+          "abandons": "the convenience of finishing a half-done wiring in one run: the maintainer completes or removes the hand edit first"
+        },
+        {
+          "id": "complete-partial",
+          "label": "It adds what is missing, keeps what is there, then runs `raise`",
+          "abandons": "reading the maintainer's intent: a hand edit that set a rule to `off` or narrowed the override is taken as a step toward the command's shape, and the command builds on it unseen"
+        }
+      ],
+      "recommendation": "refuse-partial",
+      "rationale": "The command writes one known shape and is run once; a configuration that holds part of it is a hand edit whose intent the command cannot read, so refusing with what is missing keeps the result the one the spec describes, and the maintainer's fix is a single edit.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "refuse-partial",
+        "abandoned": [
+          "complete-partial"
+        ],
+        "why": "The command writes one known shape; a partial configuration is a hand edit whose intent it cannot read.",
+        "advocate": "The strongest case for complete-partial: the maintainer runs the command to end up wired, and adding only what is missing gets there in one run without asking for a hand edit first, while the diff stays uncommitted for them to read.",
+        "principles": [
+          "S1",
+          "S3"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-11T13:50:45.425Z",
         "revised": []
       },
       "history": []

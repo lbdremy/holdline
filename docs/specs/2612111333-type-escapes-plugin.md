@@ -505,12 +505,7 @@ Given holdline's repository before `pnpm test`, when `pnpm test` runs, then hold
 
 ## 9. Open questions
 
-### q-wire-partial — What does the wiring command do on a `.oxlintrc.json` that holds part of the wiring (the plugin loaded but a rule or the samples' override missing, or the rules set without the plugin)?
-
-- refuse-partial — It refuses, exits non-zero, names what is there and what is missing, and changes no file — abandons: the convenience of finishing a half-done wiring in one run: the maintainer completes or removes the hand edit first
-- complete-partial — It adds what is missing, keeps what is there, then runs `raise` — abandons: reading the maintainer's intent: a hand edit that set a rule to `off` or narrowed the override is taken as a step toward the command's shape, and the command builds on it unseen
-
-Recommendation: refuse-partial — The command writes one known shape and is run once; a configuration that holds part of it is a hand edit whose intent the command cannot read, so refusing with what is missing keeps the result the one the spec describes, and the maintainer's fix is a single edit.
+None.
 
 ## 9b. Arbitrated questions
 
@@ -577,6 +572,16 @@ Recommendation: override-off — The samples tests already hold each sample more
 Decision: override-off — by operator (Rémy Loubradou), 2026-12-11
 Why: The samples tests hold each sample more exactly than the lint; every other rule stays on the code the pages show; the baseline keeps real exceptions. Advocate: The strongest case for baseline-entries: the plugin keeps running on every file holdline lints with no override at all, and each failing sample is accepted by name with its reason, as the guiding rule asks of every uncounted claim. Principles: S1. Reversibility: cheap. Revised: none.
 
+### q-wire-partial — What does the wiring command do on a `.oxlintrc.json` that holds part of the wiring (the plugin loaded but a rule or the samples' override missing, or the rules set without the plugin)?
+
+- refuse-partial — It refuses, exits non-zero, names what is there and what is missing, and changes no file — abandons: the convenience of finishing a half-done wiring in one run: the maintainer completes or removes the hand edit first
+- complete-partial — It adds what is missing, keeps what is there, then runs `raise` — abandons: reading the maintainer's intent: a hand edit that set a rule to `off` or narrowed the override is taken as a step toward the command's shape, and the command builds on it unseen
+
+Recommendation: refuse-partial — The command writes one known shape and is run once; a configuration that holds part of it is a hand edit whose intent the command cannot read, so refusing with what is missing keeps the result the one the spec describes, and the maintainer's fix is a single edit.
+
+Decision: refuse-partial — by operator (Rémy Loubradou), 2026-12-11
+Why: The command writes one known shape; a partial configuration is a hand edit whose intent it cannot read. Advocate: The strongest case for complete-partial: the maintainer runs the command to end up wired, and adding only what is missing gets there in one run without asking for a hand edit first, while the diff stays uncommitted for them to read. Principles: S1, S3. Reversibility: cheap. Revised: none.
+
 ## 10. Implementation-planning note
 
 Settled:
@@ -619,3 +624,4 @@ Example: Add `"jsPlugins": ["@lbdremy/holdline/oxlint-plugin"]` and the four `ty
 - 2026-12-11 q-verify decided probe-with-oxlint — operator (Rémy Loubradou)
 - 2026-12-11 q-occurrences decided fix-then-accept — operator (Rémy Loubradou)
 - 2026-12-11 q-samples-gates decided override-off — operator (Rémy Loubradou)
+- 2026-12-11 q-wire-partial decided refuse-partial — operator (Rémy Loubradou)
