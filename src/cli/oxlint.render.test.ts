@@ -161,7 +161,7 @@ type Raised = NonNullable<CheckAnswer["raised"]>;
 
 /** A raise's answer from HEAD at `BASE.commit`, with `lists` of `raised`. */
 const raisedAnswer = (
-  lists: Partial<Pick<Raised, "added" | "ownReasons" | "raised" | "gone">>,
+  lists: Partial<Pick<Raised, "added" | "raised" | "gone">>,
   body: Partial<CheckAnswer> = {},
   reason = "debt",
 ): CheckAnswer => ({
@@ -176,7 +176,6 @@ const raisedAnswer = (
     from: { ref: "HEAD", commit: BASE.commit },
     reason,
     added: [],
-    ownReasons: 0,
     raised: [],
     gone: [],
     ...lists,
@@ -189,7 +188,14 @@ const row = (
   [file, rule, kind]: readonly [string, string, string],
   baseline: number,
   found: number,
-): Raised["added"][number] => ({ file, rule, kind, baseline, found });
+): Raised["raised"][number] => ({ file, rule, kind, baseline, found });
+
+/** A row a raise added, with the reason the raised baseline gives it. */
+const addedRow = (
+  key: readonly [string, string, string],
+  found: number,
+  reason = "debt",
+): Raised["added"][number] => ({ ...row(key, 0, found), reason });
 
 const GONE = [row(["src/legacy/old.ts", "unicorn/no-process-exit", "line"], 1, 0)];
 const GONE_HEADING =
@@ -200,8 +206,8 @@ const FORMAT_LINE =
 test("prints a raise as the spec's surface does: header, merged rows, warning, closing lines", () => {
   const answer = raisedAnswer({
     added: [
-      row(["src/cli/run.ts", "no-console", "line"], 0, 1),
-      row(["src/core/io.ts", "unicorn/prefer-node-protocol", "diagnostic"], 0, 4),
+      addedRow(["src/cli/run.ts", "no-console", "line"], 1),
+      addedRow(["src/core/io.ts", "unicorn/prefer-node-protocol", "diagnostic"], 4),
     ],
     raised: [row(["src/core/parse.ts", "typescript/no-explicit-any", "diagnostic"], 2, 3)],
     gone: GONE,
@@ -223,7 +229,7 @@ test("prints a raise as the spec's surface does: header, merged rows, warning, c
 test("orders added and raised rows together by file, rule and kind, and names 0 raised", () => {
   const answer = raisedAnswer(
     {
-      added: [row(["b.ts", "r", "line"], 0, 1)],
+      added: [addedRow(["b.ts", "r", "line"], 1, "It's turned on")],
       raised: [row(["a.ts", "r", "line"], 1, 2), row(["c.ts", "r", "line"], 1, 3)],
     },
     {},
@@ -240,7 +246,7 @@ test("orders added and raised rows together by file, rule and kind, and names 0 
 });
 
 test("quotes the commit's subject for the shell, each quote closed, escaped and reopened", () => {
-  const added = raisedAnswer({ added: [row(["b.ts", "r", "line"], 0, 1)] });
+  const added = raisedAnswer({ added: [addedRow(["b.ts", "r", "line"], 1)] });
   expect(renderAnswer(added, "o'b.json").split("\n").at(-1)).toBe(
     String.raw`  git commit -m 'chore(oxlint): raise o'\''b.json, 1 added, 0 raised' -- o'b.json`,
   );
@@ -267,13 +273,20 @@ test("names no reason in a header that added nothing", () => {
 });
 
 test("counts the added entries by reason when some carry their directives' own", () => {
-  const added = [row(["a.ts", "r", "line"], 0, 1), row(["b.ts", "r", "line"], 0, 1)];
-  const header = (ownReasons: number): string | undefined =>
-    renderAnswer(raisedAnswer({ added, ownReasons }), "oxlint-baseline.json").split("\n")[0];
-  expect(header(1)).toBe(
+  const header = (reasons: readonly [string, string]): string | undefined =>
+    renderAnswer(
+      raisedAnswer({
+        added: [
+          addedRow(["a.ts", "r", "line"], 1, reasons[0]),
+          addedRow(["b.ts", "r", "line"], 1, reasons[1]),
+        ],
+      }),
+      "oxlint-baseline.json",
+    ).split("\n")[0];
+  expect(header(["debt", "prints the usage"])).toBe(
     "✓ raised oxlint-baseline.json from HEAD (3f2a1c9): 2 added, 0 raised, the added: 1 with the reason `debt`, 1 with their directives' own",
   );
-  expect(header(2)).toBe(
+  expect(header(["prints the usage", "legacy entry point"])).toBe(
     "✓ raised oxlint-baseline.json from HEAD (3f2a1c9): 2 added, 0 raised, the added 2 with their directives' own",
   );
 });
@@ -281,7 +294,7 @@ test("counts the added entries by reason when some carry their directives' own",
 test("names a ruleless directive and offers no commit, and prints nothing when refused", () => {
   const ruleless = [{ file: "a.ts", line: 3, directive: "eslint-disable" }];
   const answer = raisedAnswer(
-    { added: [row(["b.ts", "r", "line"], 0, 1)] },
+    { added: [addedRow(["b.ts", "r", "line"], 1)] },
     { ok: false, ruleless },
   );
   expect(renderAnswer(answer, "oxlint-baseline.json").split("\n").slice(2)).toStrictEqual([

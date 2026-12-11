@@ -128,18 +128,19 @@ const raisedCounts = ({ added, raised }: NonNullable<CheckAnswer["raised"]>): st
 /** The reasons of the entries a raise added, as its header ends: none when it added none, the one
  *  reason when every added entry carries it, else how many carry it and how many their directives'
  *  own, as `init` counts them. */
-function addedReasons({ reason, added, ownReasons }: NonNullable<CheckAnswer["raised"]>): string {
+function addedReasons({ reason, added }: NonNullable<CheckAnswer["raised"]>): string {
   if (added.length === 0) {
     return "";
   }
-  if (ownReasons === 0) {
+  const own = added.filter((item) => item.reason !== reason).length;
+  if (own === 0) {
     return `, the added with the reason \`${reason}\``;
   }
-  const given = added.length - ownReasons;
-  const own = `${String(ownReasons)} with their directives' own`;
+  const directives = `${String(own)} with their directives' own`;
+  const given = added.length - own;
   return given === 0
-    ? `, the added ${own}`
-    : `, the added: ${String(given)} with the reason \`${reason}\`, ${own}`;
+    ? `, the added ${directives}`
+    : `, the added: ${String(given)} with the reason \`${reason}\`, ${directives}`;
 }
 
 /** Whether a raise left the file other than HEAD's: it added or raised an entry. */

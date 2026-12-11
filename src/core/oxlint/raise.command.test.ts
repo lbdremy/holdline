@@ -156,8 +156,7 @@ describe("raise accepts what is past HEAD's baseline", () => {
       raised: {
         from: { ref: "HEAD", commit: COMMIT },
         reason: "debt",
-        added: [{ ...key, rule: "no-var", baseline: 0, found: 1 }],
-        ownReasons: 0,
+        added: [{ ...key, rule: "no-var", baseline: 0, found: 1, reason: "debt" }],
         raised: [{ ...key, rule: "no-console", baseline: 1, found: 2 }],
         gone: [{ ...key, rule: "no-alert", baseline: 1, found: 0 }],
       },
