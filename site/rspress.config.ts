@@ -51,38 +51,39 @@ export default defineConfig({
     shiki: { transformers: [terminal] },
   },
   themeConfig: {
+    // The navigation follows Diátaxis's four types of documentation: a tutorial to learn, how-to guides for a goal
+    // the reader already has, an explanation of why, and the reference to look things up.
     nav: [
       { text: "Why", link: "/why" },
-      { text: "Guide", link: "/get-started" },
+      { text: "Get started", link: "/get-started" },
+      { text: "Guides", link: "/oxlint" },
       { text: "Reference", link: "/cli/reference" },
     ],
     sidebar: {
       "/": [
         {
-          text: "Start",
-          items: [
-            { text: "Get started", link: "/get-started" },
-            { text: "Why holdline", link: "/why" },
-          ],
+          text: "Tutorial",
+          items: [{ text: "Get started", link: "/get-started" }],
         },
         {
-          text: "The tools",
+          text: "How-to guides",
           items: [
             { text: "Oxlint", link: "/oxlint" },
             { text: "Knip", link: "/knip" },
             { text: "TypeScript configuration", link: "/tsconfig" },
+            { text: "Against the base", link: "/against-the-base" },
           ],
         },
         {
-          text: "Concepts",
-          items: [
-            { text: "Against the base", link: "/against-the-base" },
-            { text: "Formats", link: "/formats" },
-          ],
+          text: "Explanation",
+          items: [{ text: "Why holdline", link: "/why" }],
         },
         {
           text: "Reference",
-          items: [{ text: "Command line", link: "/cli/reference" }],
+          items: [
+            { text: "Command line", link: "/cli/reference" },
+            { text: "Formats", link: "/formats" },
+          ],
         },
       ],
     },
