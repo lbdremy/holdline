@@ -149,7 +149,7 @@ test("names a ruleless directive and offers no commit, and prints nothing when r
   expect(renderAnswer(answer, "oxlint-baseline.json").split("\n").slice(2)).toStrictEqual([
     "✗ a directive that names no rule",
     "  a.ts:3  eslint-disable",
-    "→ name the rules of each directive above, or remove it, then run `holdline oxlint raise` again",
+    "→ name the rules of each directive above, or remove it, then restore the file (`git restore oxlint-baseline.json`) and run `holdline oxlint raise` again",
   ]);
   const refused = raisedAnswer(
     {},
