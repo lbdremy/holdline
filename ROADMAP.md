@@ -136,10 +136,12 @@ maintainer, 2026-12-03). The rules of the queue:
       raise stays red against the base until it lands. Its answers change at 0.2.0, the release cycle's first format
       change. Landed for the three tools in one pull request (holdline#44, merged 2026-12-11), a departure from "one
       tool per pull request"; the commit it prints follows Conventional Commits.
-- [ ] **`type-escapes-plugin`** — `docs/briefs/type-escapes-plugin.md` (the maintainer, 2026-12-11), spec. An Oxlint
-      JS plugin of holdline's own, published in the package, refusing what no Oxlint rule refuses: a type predicate,
-      an assertion function, an ambient value, a definite-assignment `!`, a looser overload; holdline turns it on for
-      itself, then phax takes it (phax's brief `type-escapes`). After `baseline-raise`.
+- [x] **`type-escapes-plugin`** — `docs/briefs/type-escapes-plugin.md` (the maintainer, 2026-12-11), spec, through phax
+      (holdline#48, merged 2026-12-11). The Oxlint JS plugin `type-escapes`, exported as
+      `@lbdremy/holdline/oxlint-plugin`: `no-type-predicate`, `no-assertion-function`, `no-ambient-value`,
+      `no-definite-assignment`, each with failing and passing samples, its page generated from them
+      (`docs/type-escapes.md`). Not wired into holdline by the run: the maintainer runs `pnpm wire:type-escapes`, then
+      reads, formats and commits the raise. Left: that wiring, and phax taking the plugin from a release.
 
 ### Later
 
