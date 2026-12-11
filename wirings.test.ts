@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { Schema } from "effect";
 import { describe, expect, test } from "vitest";
 
 // Every place that calls holdline names its base: `check --base origin/main`, `prune --base HEAD`.
@@ -8,8 +9,8 @@ import { describe, expect, test } from "vitest";
 const root = new URL("./", import.meta.url);
 const read = (file: string): string => readFileSync(new URL(file, root), "utf8");
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+/** Whether `value` is an object of string keys, decided by its decoder. */
+const isRecord = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
 
 function field(value: unknown, key: string): unknown {
   return isRecord(value) ? value[key] : undefined;
