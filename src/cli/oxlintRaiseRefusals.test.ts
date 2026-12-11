@@ -129,6 +129,11 @@ describe("ac-report-refused: a report prune refuses, raise refuses", () => {
       reason: "file-count",
       names: "Oxlint linted 5 files; holdline reads the directives of 3",
     },
+    {
+      input: reportOf(2),
+      reason: "file-count",
+      names: "Oxlint linted 2 files; holdline reads the directives of 3",
+    },
   ])("$reason: exit 2, the baseline unchanged", ({ input, reason, names }) => {
     project.commit();
     const ran = project.raise(input);
