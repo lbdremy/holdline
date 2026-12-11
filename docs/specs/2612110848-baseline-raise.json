@@ -529,7 +529,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-from",
       "question": "What does `raise` start from, and what does it do when the working copy's baseline differs from `HEAD`'s?",
@@ -551,7 +552,30 @@
         }
       ],
       "recommendation": "head-refuse",
-      "rationale": "It is the only option where nothing uncommitted is silently kept or lost. Accepting the raise's own result as the working copy makes the look-then-commit flow work: run `raise`, read it, run `raise --commit`. The git requirement costs nothing, since a raise is committed anyway."
+      "rationale": "It is the only option where nothing uncommitted is silently kept or lost. Accepting the raise's own result as the working copy makes the look-then-commit flow work: run `raise`, read it, run `raise --commit`. The git requirement costs nothing, since a raise is committed anyway.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "head-refuse",
+        "abandoned": [
+          "head-overwrite",
+          "working-copy"
+        ],
+        "why": "Nothing uncommitted is silently kept or lost; raise then raise --commit works.",
+        "advocate": "The strongest case for head-overwrite: it is the gesture `prune` already has, one rule for every command that rewrites a baseline, with no new refusal to learn.",
+        "principles": [
+          "S1",
+          "C2",
+          "S3"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-11T09:06:30.186Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-reason",
@@ -569,7 +593,28 @@
         }
       ],
       "recommendation": "init-default",
-      "rationale": "A raise after a rule is turned on is debt by nature, and `debt` is what `init` already writes for the same findings. `--reason` covers the maintainer who has a real sentence. The commit message and the PR carry the 'which rule' context, so the baseline is spared two hundred copies of it."
+      "rationale": "A raise after a rule is turned on is debt by nature, and `debt` is what `init` already writes for the same findings. `--reason` covers the maintainer who has a real sentence. The commit message and the PR carry the 'which rule' context, so the baseline is spared two hundred copies of it.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "init-default",
+        "abandoned": [
+          "required"
+        ],
+        "why": "A raise after a rule is turned on is debt; --reason for a real sentence; the commit and the PR say which rule.",
+        "advocate": "The strongest case for required: every accepted finding would carry an explicit why in the file itself, where it outlives the commit message and the pull request.",
+        "principles": [
+          "S1",
+          "C1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-11T09:06:30.186Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-commit",
@@ -587,7 +632,28 @@
         }
       ],
       "recommendation": "refuse-staged",
-      "rationale": "A raise is meant to be one deliberate act. Refusing a staged change keeps the commit exactly what the index shows and the hooks see, and the cost is a stash or a commit the maintainer makes knowingly. A detached `HEAD` would leave the raise on no branch, so both options refuse it."
+      "rationale": "A raise is meant to be one deliberate act. Refusing a staged change keeps the commit exactly what the index shows and the hooks see, and the cost is a stash or a commit the maintainer makes knowingly. A detached `HEAD` would leave the raise on no branch, so both options refuse it.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "refuse-staged",
+        "abandoned": [
+          "only-path"
+        ],
+        "why": "The commit is exactly what the index shows and the hooks see.",
+        "advocate": "The strongest case for only-path: git already knows how to commit one path alone, so the maintainer could raise in the middle of other work without disturbing what they staged.",
+        "principles": [
+          "S1",
+          "S3"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-11T09:06:30.186Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-commit-git",
@@ -605,7 +671,29 @@
         }
       ],
       "recommendation": "as-configured",
-      "rationale": "holdline should commit exactly as the maintainer would, signed where they sign. A refused commit leaves the file written (exit 1) and recoverable, while a bypassed hook or signature is a policy hole with holdline's name on it."
+      "rationale": "holdline should commit exactly as the maintainer would, signed where they sign. A refused commit leaves the file written (exit 1) and recoverable, while a bypassed hook or signature is a policy hole with holdline's name on it.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "as-configured",
+        "abandoned": [
+          "bypass"
+        ],
+        "why": "holdline commits as the maintainer would, signed and hooked.",
+        "advocate": "The strongest case for bypass: the commit holds one machine-written file, so a hook has nothing to judge, and `--commit` would never stop halfway.",
+        "principles": [
+          "S1",
+          "C1",
+          "C2"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-11T09:06:30.186Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-exit",
@@ -628,7 +716,29 @@
         }
       ],
       "recommendation": "zero-warn",
-      "rationale": "Gone entries are kept, not accepted: the next `check` fails on them as above what the code has until `prune` runs, so nothing passes silently. The warning, the commit body and the `--json` answer all name them. A plain `raise` followed by `raise --commit` gives the look-first flow without a new flag."
+      "rationale": "Gone entries are kept, not accepted: the next `check` fails on them as above what the code has until `prune` runs, so nothing passes silently. The warning, the commit body and the `--json` answer all name them. A plain `raise` followed by `raise --commit` gives the look-first flow without a new flag.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "zero-warn",
+        "abandoned": [
+          "one-hold",
+          "flag"
+        ],
+        "why": "Gone entries are kept, not accepted; the next check fails on them until prune.",
+        "advocate": "The strongest case for one-hold: a gone entry may mean a rule was turned off by mistake, and holding the commit makes the maintainer look before it exists.",
+        "principles": [
+          "S1",
+          "S5"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-11T09:06:30.186Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-answer",
@@ -646,7 +756,28 @@
         }
       ],
       "recommendation": "raised-key",
-      "rationale": "The stamp changes either way, since `command` is a closed list. A dedicated key keeps `past` and `stale` meaning what they mean for every command, and mirrors `pruned`, which a reader of the answers already knows."
+      "rationale": "The stamp changes either way, since `command` is a closed list. A dedicated key keeps `past` and `stale` meaning what they mean for every command, and mirrors `pruned`, which a reader of the answers already knows.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "raised-key",
+        "abandoned": [
+          "reuse-lists"
+        ],
+        "why": "past and stale keep meaning check's failures; the stamps change to 0.2.0 either way.",
+        "advocate": "The strongest case for reuse-lists: a reader that already walks `past` and `stale` would see a raise's entries with no new key to learn and a smaller shape to freeze.",
+        "principles": [
+          "S1",
+          "C1"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-11T09:06:30.186Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-prs",
@@ -664,10 +795,30 @@
         }
       ],
       "recommendation": "one-pr",
-      "rationale": "As with `shrink-against-base`, the change is the same for the three tools: one adding rule, one text, one `raised` key, one `--commit`. Splitting it gives three reviews of the same decision. The pull request is red in no new way, since it touches no baseline."
+      "rationale": "As with `shrink-against-base`, the change is the same for the three tools: one adding rule, one text, one `raised` key, one `--commit`. Splitting it gives three reviews of the same decision. The pull request is red in no new way, since it touches no baseline.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "one-pr",
+        "abandoned": [
+          "three-prs"
+        ],
+        "why": "The same change for the three tools, as shrink-against-base.",
+        "advocate": "The strongest case for three-prs: it keeps the ROADMAP's rule, and holdline's first write through git would be reviewed on one tool in a small pull request.",
+        "principles": [
+          "S1",
+          "C1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-11T09:06:30.186Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "The brief's six settled points: one `raise` per tool reading the report as `check` and `prune` do; it only adds; it warns on gone entries without removing them; `--commit` is opt-in and commits the baseline alone; a raise stays red against the base with no marker; it changes nothing about who can raise.",

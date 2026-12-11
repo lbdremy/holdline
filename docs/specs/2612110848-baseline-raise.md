@@ -423,6 +423,10 @@ Given a branch whose last commit is a `raise --commit` adding one Oxlint entry, 
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-from — What does `raise` start from, and what does it do when the working copy's baseline differs from `HEAD`'s?
 
 - head-refuse — The baseline committed at `HEAD`; refused (`baseline-modified`, exit 2) when the working copy holds other entries or reasons than both `HEAD`'s and the raise's own result — abandons: Raising on top of an uncommitted hand edit: a reason the maintainer just reworded must be committed or restored first, and `raise` needs git even where `check` runs without it.
@@ -431,12 +435,18 @@ Given a branch whose last commit is a `raise --commit` adding one Oxlint entry, 
 
 Recommendation: head-refuse — It is the only option where nothing uncommitted is silently kept or lost. Accepting the raise's own result as the working copy makes the look-then-commit flow work: run `raise`, read it, run `raise --commit`. The git requirement costs nothing, since a raise is committed anyway.
 
+Decision: head-refuse — by operator (Rémy Loubradou), 2026-12-11
+Why: Nothing uncommitted is silently kept or lost; raise then raise --commit works. Advocate: The strongest case for head-overwrite: it is the gesture `prune` already has, one rule for every command that rewrites a baseline, with no new refusal to learn. Principles: S1, C2, S3. Reversibility: cheap. Revised: none.
+
 ### q-reason — What reason does an added entry take?
 
 - init-default — The reason `init` writes (`debt`, or an Oxlint directive's ` -- ` text), with `--reason <text>` to give one to every added entry — abandons: A raise that has to say why: two hundred entries can land as `debt` with nothing saying which rule was turned on, unless the commit message says it.
 - required — `--reason <text>` required; a raise without it exits 64 — abandons: The honest default and a one-word raise: turning a rule on is debt to pay, and a required sentence invites a filler reason ('rule turned on'). It also writes an exception where debt belongs, and since only relabelling an exception as `debt` is free, the record leans the wrong way.
 
 Recommendation: init-default — A raise after a rule is turned on is debt by nature, and `debt` is what `init` already writes for the same findings. `--reason` covers the maintainer who has a real sentence. The commit message and the PR carry the 'which rule' context, so the baseline is spared two hundred copies of it.
+
+Decision: init-default — by operator (Rémy Loubradou), 2026-12-11
+Why: A raise after a rule is turned on is debt; --reason for a real sentence; the commit and the PR say which rule. Advocate: The strongest case for required: every accepted finding would carry an explicit why in the file itself, where it outlives the commit message and the pull request. Principles: S1, C1. Reversibility: cheap. Revised: none.
 
 ### q-commit — What does `--commit` refuse, and how does it keep the commit to the baseline alone?
 
@@ -445,12 +455,18 @@ Recommendation: init-default — A raise after a rule is turned on is debt by na
 
 Recommendation: refuse-staged — A raise is meant to be one deliberate act. Refusing a staged change keeps the commit exactly what the index shows and the hooks see, and the cost is a stash or a commit the maintainer makes knowingly. A detached `HEAD` would leave the raise on no branch, so both options refuse it.
 
+Decision: refuse-staged — by operator (Rémy Loubradou), 2026-12-11
+Why: The commit is exactly what the index shows and the hooks see. Advocate: The strongest case for only-path: git already knows how to commit one path alone, so the maintainer could raise in the middle of other work without disturbing what they staged. Principles: S1, S3. Reversibility: cheap. Revised: none.
+
 ### q-commit-git — Does `--commit` commit through the repository's git as configured, hooks and signing included, or bypass them?
 
 - as-configured — git as configured: the maintainer's author, signing and hooks, no overriding option — abandons: A raise that always commits: a hook (a formatter, a commit-msg linter that rejects holdline's subject) or a signing failure stops it after the file is written, and the maintainer commits by hand.
 - bypass — Commit with `--no-verify` and no signing option, so the commit never fails on the repository's setup — abandons: The repository's own guarantees: an unsigned commit a ruleset requiring signatures refuses, and hooks the project relies on skipped by the one command that writes an accepted exception.
 
 Recommendation: as-configured — holdline should commit exactly as the maintainer would, signed where they sign. A refused commit leaves the file written (exit 1) and recoverable, while a bypassed hook or signature is a policy hole with holdline's name on it.
+
+Decision: as-configured — by operator (Rémy Loubradou), 2026-12-11
+Why: holdline commits as the maintainer would, signed and hooked. Advocate: The strongest case for bypass: the commit holds one machine-written file, so a hook has nothing to judge, and `--commit` would never stop halfway. Principles: S1, C1, C2. Reversibility: cheap. Revised: none.
 
 ### q-exit — What does `raise` exit when entries are gone?
 
@@ -460,12 +476,18 @@ Recommendation: as-configured — holdline should commit exactly as the maintain
 
 Recommendation: zero-warn — Gone entries are kept, not accepted: the next `check` fails on them as above what the code has until `prune` runs, so nothing passes silently. The warning, the commit body and the `--json` answer all name them. A plain `raise` followed by `raise --commit` gives the look-first flow without a new flag.
 
+Decision: zero-warn — by operator (Rémy Loubradou), 2026-12-11
+Why: Gone entries are kept, not accepted; the next check fails on them until prune. Advocate: The strongest case for one-hold: a gone entry may mean a rule was turned off by mistake, and holding the commit makes the maintainer look before it exists. Principles: S1, S5. Reversibility: cheap. Revised: none.
+
 ### q-answer — How do the answers carry a raise?
 
 - raised-key — A `raised` key beside `pruned` (`from`, `reason`, `added`, `raised` for Oxlint, `gone`, `committed`), `command: "raise"`, the three answers at stamp 0.2.0 with upgrades from 0.1.0 — abandons: Answers unchanged at 0.1.0: the three formats take a new stamp in this cycle, with frozen modules and upgrades to write, and readers pinned to 0.1.0 meet a `command` they do not know.
 - reuse-lists — `command: "raise"` and the existing lists: added and raised under `past`, gone under `stale` — abandons: An answer that says what was written: `past` and `stale` mean `check`'s failures, so a reader cannot tell an accepted finding from a failing one by key, and the stamps change anyway for the new `command`.
 
 Recommendation: raised-key — The stamp changes either way, since `command` is a closed list. A dedicated key keeps `past` and `stale` meaning what they mean for every command, and mirrors `pruned`, which a reader of the answers already knows.
+
+Decision: raised-key — by operator (Rémy Loubradou), 2026-12-11
+Why: past and stale keep meaning check's failures; the stamps change to 0.2.0 either way. Advocate: The strongest case for reuse-lists: a reader that already walks `past` and `stale` would see a raise's entries with no new key to learn and a smaller shape to freeze. Principles: S1, C1. Reversibility: costly. Revised: none.
 
 ### q-prs — One pull request for the three tools, or one per tool?
 
@@ -474,9 +496,8 @@ Recommendation: raised-key — The stamp changes either way, since `command` is 
 
 Recommendation: one-pr — As with `shrink-against-base`, the change is the same for the three tools: one adding rule, one text, one `raised` key, one `--commit`. Splitting it gives three reviews of the same decision. The pull request is red in no new way, since it touches no baseline.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: one-pr — by operator (Rémy Loubradou), 2026-12-11
+Why: The same change for the three tools, as shrink-against-base. Advocate: The strongest case for three-prs: it keeps the ROADMAP's rule, and holdline's first write through git would be reviewed on one tool in a small pull request. Principles: S1, C1. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -520,3 +541,13 @@ Example: $ { oxlint --type-aware -f json . || true; } | holdline oxlint raise
 $ { oxlint --type-aware -f json . || true; } | holdline oxlint raise --commit
 ✓ committed 9b1e4d2: raise oxlint-baseline.json: 2 added, 1 raised
 $ git push origin main   # the raise lands on the base; until then, check --base origin/main reports it as grown
+
+## 12. Decision log
+
+- 2026-12-11 q-from decided head-refuse — operator (Rémy Loubradou)
+- 2026-12-11 q-reason decided init-default — operator (Rémy Loubradou)
+- 2026-12-11 q-commit decided refuse-staged — operator (Rémy Loubradou)
+- 2026-12-11 q-commit-git decided as-configured — operator (Rémy Loubradou)
+- 2026-12-11 q-exit decided zero-warn — operator (Rémy Loubradou)
+- 2026-12-11 q-answer decided raised-key — operator (Rémy Loubradou)
+- 2026-12-11 q-prs decided one-pr — operator (Rémy Loubradou)
