@@ -3,7 +3,17 @@
 // stdout.
 import type { TsconfigAnswer } from "../contracts/tsconfigAnswer.js";
 import { counted } from "../core/baseline/index.js";
-import { baseText, columns, notComparedLines, nothingGrownLines } from "./lines.contract.js";
+import {
+  baseText,
+  columns,
+  nothingGrownLines,
+  nothingRaisedLine,
+  notComparedLines,
+  raisedClosingLines,
+} from "./lines.contract.js";
+
+/** The baseline a raised answer names; the core's `BASELINE_FILE` is the composition's to give. */
+const BASELINE_FILE = "tsconfig-baseline.json";
 
 /** The option `isolatedDeclarations`, asked only because the configuration emits declarations. */
 const DECLARATIONS_ONLY = "isolatedDeclarations";
@@ -117,6 +127,37 @@ function prunedLines(answer: TsconfigAnswer): readonly string[] {
   ];
 }
 
+/** The lines of a raise: the header (or that nothing was raised) and each added entry, then the
+ *  entries no longer needed under their warning, the columns of every row aligned together; last,
+ *  when it added anything, to format the file and the command that commits it alone. */
+function raisedLines({ raised, config }: TsconfigAnswer): readonly string[] {
+  if (raised === undefined) {
+    return [];
+  }
+  const { from, reason } = raised;
+  const added = raised.added.map(({ option }) => [config, option, "new"]);
+  const gone = raised.gone.map(({ option }) => [config, option]);
+  const line = columns([...added, ...gone]);
+  const counts = `${String(added.length)} added`;
+  const header =
+    added.length === 0
+      ? nothingRaisedLine(BASELINE_FILE, from.commit)
+      : `✓ raised ${BASELINE_FILE} from ${baseText(from)}: ${config}, ${counts}, with the reason \`${reason}\``;
+  const warned =
+    gone.length === 0
+      ? []
+      : ["! no longer needed, kept: `prune` drops them once the raise is on the base"];
+  const closing =
+    added.length === 0 ? [] : raisedClosingLines({ tool: "tsconfig", file: BASELINE_FILE, counts });
+  return [
+    header,
+    ...added.map((row) => line(row)),
+    ...warned,
+    ...gone.map((row) => line(row)),
+    ...closing,
+  ];
+}
+
 /** The answer's lines on stdout; none for a refused run. */
 export function renderTsconfigAnswer(answer: TsconfigAnswer): string {
   if (answer.refused !== undefined) {
@@ -126,6 +167,7 @@ export function renderTsconfigAnswer(answer: TsconfigAnswer): string {
     ...passedLines(answer),
     ...writtenLines(answer),
     ...prunedLines(answer),
+    ...raisedLines(answer),
     ...failureLines(answer),
     ...grownLines(answer),
     ...nothingGrownLines({

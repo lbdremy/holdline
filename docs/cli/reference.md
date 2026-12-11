@@ -151,6 +151,26 @@ Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the t
 tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD
 ```
 
+## `holdline tsconfig raise`
+
+- **Usage:** `holdline tsconfig raise [FLAGS]`
+
+Reads the configuration `tsc --showConfig -p <config>` prints on stdin and the tsconfig-baseline.json committed at HEAD, after the strictest set gains an option: adds to the configuration `--project` names an entry, with the reason `debt` or `--reason`, for each option it sets looser than its entries accept, keeps every entry and its reason, every other configuration and the list of configurations, and names the entries no longer needed, which `prune` drops once the raise is on the base. Writes tsconfig-baseline.json over a working copy that holds HEAD's configurations and entries, leaves one that already holds the raise as it is, and refuses one that holds anything else. Ends with the command that commits the file alone. Exits 0 once written or left untouched; 2 when stdin holds no resolved configuration, the configuration `--project` names is missing, unreadable or not the one piped, the running TypeScript is unknown, HEAD holds no baseline that can be read, HEAD's does not list the configuration (list it with `holdline tsconfig init`), the working copy differs from both HEAD's and the raise, or git does not answer in the folder, and nothing is written then; 64 on an empty `--reason`. Never stages or commits.
+
+### Flags
+- **`--project <path>`** — The configuration piped in, by its path from this folder; it keys tsconfig-baseline.json's entries
+
+  **Default:** `tsconfig.json`
+- **`--typescript <version>`** — The TypeScript that printed the configuration, X.Y.Z; by default the typescript package installed here or in a folder above
+- **`--reason <text>`** — The reason of every entry the raise adds, in place of the one it gives by default; an entry already in the baseline keeps its own. Not empty
+- **`--json`** — Answer in JSON: the output on stdout, messages as JSON lines on stderr
+
+### Examples
+
+```
+tsc --showConfig -p tsconfig.json | holdline tsconfig raise
+```
+
 ## `holdline knip`
 
 - **Usage:** `holdline knip [SUBCOMMAND]`

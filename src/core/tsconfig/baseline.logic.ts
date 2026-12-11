@@ -162,6 +162,20 @@ export function withConfig(
   };
 }
 
+/** `baseline` with one entry of `config` and `reason` for each of `options`, every entry and the
+ *  `configs` list kept as they are, the entries ordered as they are written. */
+export function raisedBaseline(
+  baseline: TsconfigBaseline,
+  {
+    config,
+    options,
+    reason,
+  }: Readonly<{ config: string; options: readonly string[]; reason: string }>,
+): TsconfigBaseline {
+  const added = options.map((option): TsconfigEntry => ({ config, option, reason }));
+  return { configs: baseline.configs, entries: orderedEntries([...baseline.entries, ...added]) };
+}
+
 /** What `prune` writes, and what it dropped of the checked configuration. */
 export interface Pruned {
   readonly baseline: TsconfigBaseline;
