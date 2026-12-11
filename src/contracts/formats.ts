@@ -205,9 +205,18 @@ function writeDocument<C>(
   return `${JSON.stringify(document, refuseUnknown, 2)}\n`;
 }
 
-/** Whether `key` is an own key of `object`. */
-function isOwnKey<T extends object>(object: T, key: string): key is Extract<keyof T, string> {
-  return Object.hasOwn(object, key);
+/** `key`, typed as a key of `object`, when it is an own key of it. The type is the one the compiler
+ *  gives the variable of a `for…in`. */
+function findOwnKey<T extends object>(
+  object: T,
+  key: string,
+): Extract<keyof T, string> | undefined {
+  for (const name in object) {
+    if (name === key && Object.hasOwn(object, name)) {
+      return name;
+    }
+  }
+  return undefined;
 }
 
 type DefineFormats = <MW extends Record<string, WrittenValues>, MR extends Record<string, unknown>>(
@@ -260,13 +269,14 @@ export const defineFormats: DefineFormats = (define) => {
           return stamped;
         }
         const { format } = stamped.reading;
-        if (!isOwnKey(written, format)) {
+        const name = findOwnKey(written, format);
+        if (name === undefined) {
           return unknownFormat(
             stamped.url,
             `The $schema "${stamped.url}" names ${format}, a format this holdline does not write.`,
           );
         }
-        return written[format](text);
+        return written[name](text);
       }),
     parse: { ...written, ...read },
     write: (name, value): string => {
