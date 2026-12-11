@@ -260,6 +260,13 @@
       }
     },
     {
+      // Oxlint loads a JS plugin through its default export: @lbdremy/holdline/oxlint-plugin's entry has one.
+      "files": ["src/cli/typeEscapes.composition.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
       // A test file is one function per `describe`, whose length is the number of its tests.
       "files": ["**/*.test.ts", "**/testing/**"],
       "rules": {

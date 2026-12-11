@@ -30,7 +30,12 @@
     ".github/**"
   ],
   "security": {
-    "agentCommands": ["pnpm gen:usage-spec", "pnpm gen:reference", "pnpm gen:json-schemas"]
+    "agentCommands": [
+      "pnpm gen:usage-spec",
+      "pnpm gen:reference",
+      "pnpm gen:json-schemas",
+      "pnpm gen:type-escapes-docs"
+    ]
   },
   "publish": {
     "auto": true,
