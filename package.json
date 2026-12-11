@@ -32,7 +32,8 @@
   "exports": {
     "./schemas": "./dist/contracts/index.js",
     "./json/*": "./json/*",
-    "./knip-reporter": "./dist/cli/knipReporter.composition.js"
+    "./knip-reporter": "./dist/cli/knipReporter.composition.js",
+    "./oxlint-plugin": "./dist/cli/typeEscapes.composition.js"
   },
   "publishConfig": {
     "access": "public",
