@@ -127,9 +127,9 @@ WHEN nothing is past HEAD's baseline THE system SHALL say that nothing was raise
 
 The system shall print on stdout, for the three tools alike, one header line naming the file, `HEAD` and its short commit, how many entries were added (and raised, for Oxlint) and the added entries' reason, then one row per added or raised entry, then a warning heading and one row per gone entry.
 
-### 5.19 It says what remains the maintainer's
+### 5.19 It says what remains the maintainer's, with the command to commit
 
-WHEN `raise` leaves the working copy's baseline different from HEAD's baseline THE system SHALL end its text with one line saying that the file is written and not committed, to format it as the project does, commit it, and land it on the base, and that `check --base` reports it as grown until then.
+WHEN `raise` leaves the working copy's baseline different from HEAD's baseline THE system SHALL end its text with one line saying to format the file as the project does and that `check --base` reports the raise as grown until it lands on the base, followed by the one command, ready to copy, that commits the raised baseline alone: `git commit -m '<subject>' -- <file>`, the shell-quoted subject being `raise <file>: N added[, M raised]`, with no `git add` and no push.
 
 ### 5.20 A file and nothing else
 
@@ -156,7 +156,8 @@ Summary: After turning an Oxlint rule on, you accept every finding the code alre
       src/core/parse.ts  typescript/no-explicit-any    diagnostic  2 → 3
     ! no longer found, kept: a rule renamed or turned off? `prune` drops them once the raise is on the base
       src/legacy/old.ts  unicorn/no-process-exit       line        1 → 0
-    → oxlint-baseline.json is written, not committed: format it as the project does, commit it, and land it on the base; until then `check --base` reports it as grown.
+    → format oxlint-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base
+      git commit -m 'raise oxlint-baseline.json: 2 added, 1 raised' -- oxlint-baseline.json
     $? = 0
 
 ### cli: holdline knip raise — normative
@@ -170,7 +171,8 @@ Summary: After turning a stricter Knip mode on, you accept every finding Knip no
       package.json       dependencies  left-pad           new
     ! no longer found, kept: a type renamed or turned off? `prune` drops them once the raise is on the base
       src/legacy/old.ts  files         src/legacy/old.ts
-    → knip-baseline.json is written, not committed: format it as the project does, commit it, and land it on the base; until then `check --base` reports it as grown.
+    → format knip-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base
+      git commit -m 'raise knip-baseline.json: 2 added' -- knip-baseline.json
     $? = 0
 
 ### cli: holdline tsconfig raise — normative
@@ -182,7 +184,8 @@ Summary: After a holdline release adds a compiler option to the strictest set, y
       tsconfig.json  noUncheckedSideEffectImports  new
     ! no longer needed, kept: `prune` drops them once the raise is on the base
       tsconfig.json  skipLibCheck
-    → tsconfig-baseline.json is written, not committed: format it as the project does, commit it, and land it on the base; until then `check --base` reports it as grown.
+    → format tsconfig-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base
+      git commit -m 'raise tsconfig-baseline.json: 1 added' -- tsconfig-baseline.json
     $? = 0
 
     $ tsc --showConfig -p tsconfig.e2e.json | holdline tsconfig raise --project tsconfig.e2e.json
@@ -314,7 +317,7 @@ Summary: A tool reading `holdline knip raise --json` or `holdline tsconfig raise
 
 ### Oxlint: what is past is accepted, every reason kept
 
-Given a repository whose `oxlint-baseline.json` committed at `HEAD` holds `src/a.ts no-console line` count 1 with the reason `CLI output`, the working copy equal to it, and a report that finds that rule and kind twice in `src/a.ts` and `eqeqeq` 3 times as diagnostics in `src/b.ts`, when the report is piped into `holdline oxlint raise`, then it exits 0; the file holds `src/a.ts no-console line` count 2 with the reason `CLI output` and `src/b.ts eqeqeq diagnostic` count 3 with the reason `debt`, every other entry unchanged; stdout's header reads `raised oxlint-baseline.json from HEAD (<short commit>): 1 added, 1 raised`, lists one row for each, and ends with the line saying the file is written, not committed, to format, commit and land it on the base. (refs §5.1, §5.2, §5.5, §5.9, §5.10, §5.11, §5.18, §5.19, §5.15)
+Given a repository whose `oxlint-baseline.json` committed at `HEAD` holds `src/a.ts no-console line` count 1 with the reason `CLI output`, the working copy equal to it, and a report that finds that rule and kind twice in `src/a.ts` and `eqeqeq` 3 times as diagnostics in `src/b.ts`, when the report is piped into `holdline oxlint raise`, then it exits 0; the file holds `src/a.ts no-console line` count 2 with the reason `CLI output` and `src/b.ts eqeqeq diagnostic` count 3 with the reason `debt`, every other entry unchanged; stdout's header reads `raised oxlint-baseline.json from HEAD (<short commit>): 1 added, 1 raised`, lists one row for each, and ends with the line saying to format the file and that `check --base` reports the raise as grown until it lands on the base, then `git commit -m 'raise oxlint-baseline.json: 1 added, 1 raised' -- oxlint-baseline.json`. (refs §5.1, §5.2, §5.5, §5.9, §5.10, §5.11, §5.18, §5.19, §5.15)
 
 ### A directive's own reason is kept, as init keeps it
 
@@ -322,7 +325,11 @@ Given HEAD's Oxlint baseline with no entry for `src/c.ts no-console line`, and `
 
 ### Knip: new findings added, every entry kept
 
-Given `knip-baseline.json` at `HEAD` with an entry `src/a.ts exports parseLegacy` whose reason is `plugin loader`, and reports that add `src/b.ts exports runLegacy`, when `holdline knip raise --report reports/knip-default.json --report -` runs, then it exits 0; the file holds both entries, `parseLegacy` with `plugin loader` and `runLegacy` with `debt`, and the text lists `runLegacy` as new. (refs §5.1, §5.9, §5.10, §5.18)
+Given `knip-baseline.json` at `HEAD` with an entry `src/a.ts exports parseLegacy` whose reason is `plugin loader`, and reports that add `src/b.ts exports runLegacy`, when `holdline knip raise --report reports/knip-default.json --report -` runs, then it exits 0; the file holds both entries, `parseLegacy` with `plugin loader` and `runLegacy` with `debt`, the text lists `runLegacy` as new, and its last line is `git commit -m 'raise knip-baseline.json: 1 added' -- knip-baseline.json`. (refs §5.1, §5.9, §5.10, §5.18, §5.19)
+
+### The printed command commits the raised baseline alone
+
+Given a repository with another change already staged, and a raise with entries to add, when `raise` runs and the `git commit` line it printed is run as copied, then the new commit holds the baseline file alone, its subject is `raise <file>: N added[, M raised]`, the other change is still staged, and the text printed no `git add` and no push. (refs §5.19)
 
 ### TypeScript: one configuration raised, the others untouched
 
@@ -346,7 +353,7 @@ Given HEAD's Oxlint baseline with `src/legacy/old.ts unicorn/no-process-exit lin
 
 ### Nothing past, nothing raised
 
-Given a report with nothing past HEAD's baseline, one gone entry, and the working copy equal to HEAD's, when `raise` runs for any tool, then it exits 0, says nothing was raised, still lists the gone entry, prints no line about committing, and the file is byte for byte as before. (refs §5.17, §5.14, §5.4)
+Given a report with nothing past HEAD's baseline, one gone entry, and the working copy equal to HEAD's, when `raise` runs for any tool, then it exits 0, says nothing was raised, still lists the gone entry, prints no closing line and no `git commit` command, and the file is byte for byte as before. (refs §5.17, §5.14, §5.4)
 
 ### An uncommitted edit is refused
 
@@ -382,6 +389,10 @@ Given a branch whose last commit holds a raise that added one Oxlint entry, and 
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-next — What does the text tell the maintainer to do after a raise that changed the file?
 
 - next-line — One closing line, the same for the three tools: the file is written and not committed; format it as the project does, commit it, and land it on the base; `check --base` reports it as grown until then — abandons: A terse output: every raise ends with a line the maintainer learns once and then reads again on every run.
@@ -390,12 +401,18 @@ Given a branch whose last commit holds a raise that added one Oxlint entry, and 
 
 Recommendation: next-line — Dropping `--commit` makes the steps after a raise the maintainer's, and the one surprising fact, that the raise is red against the base until it lands there, belongs where the raise happens. One line says it without guessing the project's commands. The line is printed only when the file differs from HEAD's, so a rerun with nothing to do stays quiet.
 
+Decision: next-commands — by operator (Rémy Loubradou), 2026-12-11
+Why: The maintainer's variant: when the file differs from HEAD's, the text ends with one line (format the file as the project does; check --base reports the raise as grown until it lands on the base), then the one git command that commits the raised baseline alone, ready to copy: git commit -m '<subject>' -- <file>, the subject being 'raise <file>: N added[, M raised]', shell-quoted. No git add, no push: the pathspec commits that file alone whatever else is staged, and holdline does not guess how the maintainer lands it. Advocate: The strongest case for next-line: it says what remains to do without printing any command, so nothing holdline prints can be wrong for a project's workflow, or be copied before the file is formatted. Principles: S2, S10. Reversibility: cheap. Revised: requirements, surface, acceptanceCriteria, planningNote, docsPage.
+
 ### q-stream — Which stream carries the warning for gone entries?
 
 - stdout — stdout, with the header and the rows, as `check` prints its failing sections — abandons: Seeing the warning when stdout is redirected: a maintainer who sends the output to a file does not see the gone entries on the terminal.
 - stderr — stderr, apart from the raised rows — abandons: The rule that stderr holds only a refusal: a run that wrote prints on two streams, which can interleave, and a refused run can no longer be told from a successful one by an empty stdout.
 
 Recommendation: stdout — Today's commands put every verdict line on stdout and only a refusal's sentence on stderr, and that is how a caller tells a refused run from one that wrote. The warning is part of the raise's verdict. `--json` carries it in `raised.gone` for a script.
+
+Decision: stdout — by operator (Rémy Loubradou), 2026-12-11
+Why: The warning is part of the raise's verdict; stderr stays the refusal's. Advocate: The strongest case for stderr: a warning stays on the terminal even when the raised rows are redirected to a file, so the gone entries are not missed. Principles: S1, C1. Reversibility: cheap. Revised: none.
 
 ### q-above — Does the warning also name an Oxlint entry the code still has but below its count (above, not gone)?
 
@@ -404,6 +421,9 @@ Recommendation: stdout — Today's commands put every verdict line on stdout and
 
 Recommendation: gone-only — The warning exists to show the trace a rule change leaves, an entry that is now empty. An entry still found, but fewer times, was already above before the raise and is `prune`'s ordinary work. Naming it would dilute the one signal the brief asks for.
 
+Decision: gone-only — by operator (Rémy Loubradou), 2026-12-11
+Why: The warning is the trace of a rule renamed or turned off. Advocate: The strongest case for above-too: the maintainer would see in one place everything the next `check` will report as above, before committing the raise. Principles: S1, S5. Reversibility: cheap. Revised: none.
+
 ### q-nothing-header — What does the header say when nothing is past HEAD's baseline?
 
 - nothing-line — Its own line, `✓ nothing past <file> at HEAD (<short commit>): nothing raised`, with no closing line — abandons: One header shape for every raise: the text has two header forms to keep in step across the three tools.
@@ -411,9 +431,8 @@ Recommendation: gone-only — The warning exists to show the trace a rule change
 
 Recommendation: nothing-line — A raise with nothing to add is the common case of running it to look, for example after renaming a rule. A header that says 'raised' when nothing was raised misleads, and a second header form is a small cost.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: nothing-line — by operator (Rémy Loubradou), 2026-12-11
+Why: A header that says raised when nothing was raised misleads. Advocate: The strongest case for zero-counts: one header shape for every raise, with a single form to keep in step across the three tools. Principles: S1, S10. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -424,10 +443,11 @@ Settled:
 - The working copy is compared by entries, counts and reasons, never by bytes. A file whose entries already equal the raised baseline is left untouched, so formatting the project applied survives a rerun. An absent or unparsable working-copy file is `baseline-modified`.
 - For Oxlint, an entry whose count is above what the code has but not 0 is kept as it is and is neither raised nor gone (q-above's recommendation): `check` reports it as above, and `prune` lowers it.
 - An entry with no reason, and the TypeScript `configs` list, are left as HEAD holds them: `check` reports the former, and `init` owns the latter.
+- When the file differs from HEAD's, the text ends with one line, then `git commit -m '<subject>' -- <file>` ready to copy, the subject `raise <file>: N added[, M raised]` shell-quoted. The pathspec commits that file alone whatever else is staged. holdline prints no `git add` and no push, does not run the command, and does not guess how the maintainer lands the raise.
 
 Left open:
 
-- The spelling of the header, rows, warning heading and closing line (indicative in Surface). The shape is the same for the three tools (r-text, r-next).
+- The spelling of the header, rows, warning heading and closing line (indicative in Surface). The shape is the same for the three tools (r-text, r-next), and the form of the `git commit` command and its subject is fixed by r-next.
 - The name of the new refusal reason `baseline-modified` in each answer's closed list at 0.2.0, and whether `no-baseline` reuses an existing reason.
 - Whether an answer for a raise that left the file untouched says so (for example a `written: false`), or the reader compares `added` and `raised` with empty.
 
@@ -454,6 +474,15 @@ Example: $ { oxlint --type-aware -f json . || true; } | holdline oxlint raise
   src/core/parse.ts  typescript/no-explicit-any    diagnostic  2 → 3
 ! no longer found, kept: a rule renamed or turned off? `prune` drops them once the raise is on the base
   src/legacy/old.ts  unicorn/no-process-exit       line        1 → 0
-→ oxlint-baseline.json is written, not committed: format it as the project does, commit it, and land it on the base; until then `check --base` reports it as grown.
-$ pnpm exec oxfmt oxlint-baseline.json && git commit -m "Raise the Oxlint baseline for no-console" oxlint-baseline.json
+→ format oxlint-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base
+  git commit -m 'raise oxlint-baseline.json: 2 added, 1 raised' -- oxlint-baseline.json
+$ pnpm exec oxfmt oxlint-baseline.json
+$ git commit -m 'raise oxlint-baseline.json: 2 added, 1 raised' -- oxlint-baseline.json
 $ git push origin main   # the raise lands on the base; until then, check --base origin/main reports it as grown
+
+## 12. Decision log
+
+- 2026-12-11 q-next decided next-commands — operator (Rémy Loubradou) — revised 5 sections
+- 2026-12-11 q-stream decided stdout — operator (Rémy Loubradou)
+- 2026-12-11 q-above decided gone-only — operator (Rémy Loubradou)
+- 2026-12-11 q-nothing-header decided nothing-line — operator (Rémy Loubradou)
