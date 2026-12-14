@@ -151,10 +151,13 @@ maintainer, 2026-12-03). The rules of the queue:
       the next minor and runs `typecheck` and `test`; it names what it left in place. The code scan now gives one
       verdict on macOS and Linux: on CI it read no folder, since GNU `grep` exits 2 on the missing `tests/`. The CI
       `rehearsal` job takes about 8 minutes. Protections restored in holdline#54.
-- [ ] **Adopting holdline with an existing baseline** — a docs page, from phax's migration (2026-12-09): moving an
-      older baseline to holdline's formats, Knip refusing an unstamped base while Oxlint reads a missing base file as
-      empty, and `prune` rewriting the `$comment`.
-- [ ] **tsconfig debt** — the item above, third.
+- [ ] **tsconfig debt** — the item above, next. Measured on 2026-12-14, each option turned on alone:
+      `erasableSyntaxOnly` raises 1 error (the `declare enum` sample of `no-ambient-value`, in `tsconfig.test.json`),
+      `skipLibCheck: false` 11 (dependencies' types that name DOM and WebAssembly globals, in `tsconfig.test.json`),
+      `isolatedDeclarations` 387 in `tsconfig.json`, 299 of them in the frozen shapes under `src/contracts/frozen/`.
+
+Dropped (the maintainer, 2026-12-14): a docs page on adopting holdline with an existing baseline. Someone who adopts
+holdline deletes their old baseline and writes one with `init`; moving an older format was phax's case alone.
 
 ### Later
 
