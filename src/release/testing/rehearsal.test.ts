@@ -227,6 +227,7 @@ describe("a change the release checks make", () => {
       opening: false,
     });
     expect(out.filter((line) => line.startsWith("✓ opened"))).toStrictEqual([]);
+    expect(out.at(-1)).toBe(`✓ put back the files it wrote; left in place: ${stray}`);
     rmSync(path.join(scratch.root, stray));
     expect(scratch.state()).toStrictEqual(before);
   });

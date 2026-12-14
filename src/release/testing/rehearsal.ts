@@ -137,8 +137,22 @@ function rehearseOpening(
   return runChecks({ ...options, checks: () => options.openingChecks() }, next);
 }
 
-/** `pnpm release:cut --rehearse`: rehearses the release of the opened version, leaves the working
- *  tree as it found it, says what it did, and gives the exit code. */
+/** The line that says what the rehearsal left: the tree as it found it, or the files it could not
+ *  put back, those git lists at the end and did not list at the start. */
+function leftLine(options: CutOptions, start: string | null): string {
+  const end = readStatus(options);
+  if (start === null || Result.isFailure(end)) {
+    return "✓ put back the files it wrote";
+  }
+  const already = new Set(changedOutside(start, []));
+  const left = changedOutside(end.success, []).filter((file) => !already.has(file));
+  return left.length === 0
+    ? "✓ working tree as it was"
+    : `✓ put back the files it wrote; left in place: ${left.join(", ")}`;
+}
+
+/** `pnpm release:cut --rehearse`: rehearses the release of the opened version, puts back what it
+ *  wrote, says what a check left in place, and gives the exit code. */
 export function rehearse(options: RehearsalOptions): number {
   const { root, output } = options;
   const version = readVersion(root);
@@ -149,6 +163,8 @@ export function rehearse(options: RehearsalOptions): number {
   output.out(
     `~ rehearsal of ${version.success}: no git check, no notes check, nothing committed, tagged or pushed`,
   );
+  const status = readStatus(options);
+  const start = Result.isSuccess(status) ? status.success : null;
   const restoreWritten = snapshot(root, writtenFiles(version.success), ["json"]);
   let restorePlanned: (() => void) | undefined;
   let failed: Failure | Outside | null = null;
@@ -161,7 +177,7 @@ export function rehearse(options: RehearsalOptions): number {
   } finally {
     restorePlanned?.();
     restoreWritten();
-    output.out("✓ working tree as it was");
+    output.out(leftLine(options, start));
   }
   if (failed === null) {
     return 0;
