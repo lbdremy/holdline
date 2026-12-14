@@ -16,14 +16,25 @@ mkdir -p "$AUDIT_OUT_DIR"
 
 head1 "Static source scan (injection & unsafe execution)"
 
-SRC_GLOB=(src scripts tests)
+# The folders the scan reads, those of src, scripts and tests that exist: GNU grep
+# exits 2 on a missing operand even when it matched, which the checks below would
+# read as "nothing found".
+SRC_GLOB=()
+for dir in src scripts tests; do
+  [[ -d "$dir" ]] && SRC_GLOB+=("$dir")
+done
 
 # gnu/bsd grep both support -rnE; -I skips binaries. The patterns use only POSIX
-# classes, so that GNU and BSD grep read them alike.
-gg() { grep -rnE -I "$@" 2>/dev/null; }
+# classes, so that GNU and BSD grep read them alike. It reads the folders above,
+# and with none it matches nothing rather than reading stdin or the working
+# directory (an empty array is never expanded, for macOS's bash 3.2 under set -u).
+gg() {
+  (( ${#SRC_GLOB[@]} > 0 )) || return 1
+  grep -rnE -I "$@" "${SRC_GLOB[@]}" 2>/dev/null
+}
 
 # --- 1. command injection via shell interpretation ---------------------------
-if m=$(gg 'shell:[[:space:]]*true' "${SRC_GLOB[@]}" --include='*.ts' --include='*.js'); then
+if m=$(gg 'shell:[[:space:]]*true' --include='*.ts' --include='*.js'); then
   while IFS= read -r line; do
     finding high "spawn/exec with shell:true" "$line — enables shell metacharacter injection; use array argv instead."
   done <<<"$m"
@@ -32,7 +43,7 @@ else
 fi
 
 # execSync / exec / execFileSync with an interpolated (\$ or \`) command string.
-if m=$(gg '(execSync|exec)\([[:space:]]*[`"'"'"']?[^)]*[`$]\{' "${SRC_GLOB[@]}" --include='*.ts' --include='*.js' \
+if m=$(gg '(execSync|exec)\([[:space:]]*[`"'"'"']?[^)]*[`$]\{' --include='*.ts' --include='*.js' \
         | grep -vE 'execFile'); then
   while IFS= read -r line; do
     finding high "Interpolated command string in exec()/execSync()" "$line — prefer execFile/spawn with an argv array."
@@ -42,7 +53,7 @@ else
 fi
 
 # --- 2. arbitrary code execution --------------------------------------------
-if m=$(gg '(^|[^.[:alnum:]_])eval\(|new Function\(' "${SRC_GLOB[@]}" --include='*.ts' --include='*.js'); then
+if m=$(gg '(^|[^.[:alnum:]_])eval\(|new Function\(' --include='*.ts' --include='*.js'); then
   while IFS= read -r line; do
     finding high "Dynamic code execution (eval / new Function)" "$line"
   done <<<"$m"
@@ -55,7 +66,7 @@ if have semgrep; then
   info "Running semgrep (p/javascript, p/typescript, p/command-injection)"
   semgrep --error --json --quiet --metrics=off \
     --config p/javascript --config p/typescript --config p/command-injection \
-    --output "$AUDIT_OUT_DIR/semgrep.json" "${SRC_GLOB[@]}" >/dev/null 2>&1 || true
+    --output "$AUDIT_OUT_DIR/semgrep.json" ${SRC_GLOB[@]+"${SRC_GLOB[@]}"} >/dev/null 2>&1 || true
   if [[ -s "$AUDIT_OUT_DIR/semgrep.json" ]]; then
     n=$(grep -o '"check_id"' "$AUDIT_OUT_DIR/semgrep.json" | wc -l | tr -d ' ')
     if (( n > 0 )); then
