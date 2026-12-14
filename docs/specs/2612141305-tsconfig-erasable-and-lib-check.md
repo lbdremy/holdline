@@ -334,6 +334,10 @@ Given the change applied, when `pnpm site:build` runs, then it exits 0. (refs §
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-enum-sample — What happens to the module-defined enum sample (noAmbientValue/passes/declareEnum.ts), which erasableSyntaxOnly refuses?
 
 - temp-file — Test the module-defined enum from a temporary file, as the .d.mts and .d.cts cases already are, and make passes/declareEnum.ts an erasable form of the enum (a frozen object and its union type), so the page prints a form the strictest set accepts — abandons: The module-defined enum as a sample printed on the rule page: a test shows the case, the page does not.
@@ -341,6 +345,9 @@ Given the change applied, when `pnpm site:build` runs, then it exits 0. (refs §
 - drop-case — Drop the module-defined enum from the samples and the page, and give fails/declareEnum.ts a `No escape-free form:` line — abandons: Any test that no-ambient-value leaves a module-defined enum alone, against settled point 3 of the brief.
 
 Recommendation: temp-file — Losing the enum's place on the page is the right loss. The page should not recommend `export enum` while holdline's own strictest set refuses it. Pairing the declared enum with an erasable form fixes that contradiction, and the case the rule must not report still runs in the suite. outside-program would carry the very debt this change pays off, and drop-case contradicts the settled brief.
+
+Decision: temp-file — by operator (Rémy Loubradou), 2026-12-14
+Why: The page must not show syntax holdline's own strictest set refuses; a test keeps the case. Advocate: The strongest case for outside-program: the rule page keeps showing a real module-defined enum, which is the most direct counterpart of a declared enum and exactly what a reader who writes enums needs to see is not reported. Principles: S1, C2, C5. Reversibility: cheap. Revised: none.
 
 ### q-site-lib — How do the site's files get the DOM and WebAssembly types their dependencies' declarations need?
 
@@ -350,6 +357,9 @@ Recommendation: temp-file — Losing the enum's place on the page is the right l
 
 Recommendation: site-config — Its loss is a cost paid once in wiring, and it keeps every check. The other two options give up a guarantee for good: the Node-only CLI would be checked against globals that do not exist when it runs. The site config extends tsconfig.json, so it inherits both options at their strictest. It sets `declaration: false` so that isolatedDeclarations is not asked of it, and it needs no entry.
 
+Decision: site-config — by operator (Rémy Loubradou), 2026-12-14
+Why: The CLI runs in Node and must not see browser globals; the site's types get their own configuration. Advocate: The strongest case for dom-test-only: it is one line in one existing file, with no new configuration to list, wire and guard, and the build under tsconfig.json still refuses a browser global in the CLI. Principles: S1, C2, C4. Reversibility: cheap. Revised: none.
+
 ### q-protected — Who makes the changes to protected paths: the two configurations, the new site configuration and its listing in the baseline, guardrails.test.ts and wirings.test.ts?
 
 - maintainer-then-lift — Before the run, the maintainer lands on main the site's configuration (at the strictest, listed in the baseline, with site/*.ts out of tsconfig.test.json) and the guardrail and wiring tests that name it. The run lifts protection on tsconfig.json and tsconfig.test.json only, to turn the two options on. — abandons: One reviewable change: the work splits into a maintainer commit before the run and the run itself, and the run still edits two protected configurations.
@@ -358,9 +368,8 @@ Recommendation: site-config — Its loss is a cost paid once in wiring, and it k
 
 Recommendation: maintainer-then-lift — A new configuration can only pass `check --base origin/main` once it is listed on main, so that listing has to come from the maintainer first in any case. After that the run only tightens two configurations and fixes code, which is the smallest lift of protection that lets the gates judge the work. If q-site-lib does not choose site-config, no new file exists, and the lift narrows to the two configurations.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: maintainer-then-lift — by operator (Rémy Loubradou), 2026-12-14
+Why: The site's configuration lands on main first so the run's tsconfig check can judge it; the run then lifts only the two configurations. Advocate: The strongest case for maintainer-direct: the change is small and mostly in protected files, so one hand-made change stays whole and reviewable without any lift of protection for an agent. Principles: S1, C4. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -389,3 +398,9 @@ Constraints:
 ## 11. Docs page
 
 None — The change pays off holdline's own debt and adds no feature. The only reader-facing page it touches is the generated no-ambient-value rule page, which `pnpm gen:type-escapes-docs` regenerates from the samples.
+
+## 12. Decision log
+
+- 2026-12-14 q-enum-sample decided temp-file — operator (Rémy Loubradou)
+- 2026-12-14 q-site-lib decided site-config — operator (Rémy Loubradou)
+- 2026-12-14 q-protected decided maintainer-then-lift — operator (Rémy Loubradou)
