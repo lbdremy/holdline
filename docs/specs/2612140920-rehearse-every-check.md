@@ -241,12 +241,19 @@ Given a tree holding the lines `eval("1")`, `  new Function("")`, `x.eval(1)` an
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-ci-checks — Should CI's rehearsal run all six release checks, or only those the ci job does not already run?
 
 - all-everywhere — All six release checks in CI and locally, from the cut's one list — abandons: Minutes on every pull request: the site build, the package build and its verification run a second time, beside the ci job.
 - subset-ci — In CI, leave out site:build, build and the package verification because the ci job already runs them; run all six locally — abandons: The rule that the rehearsal runs the cut's list as is (settled point 2). The ci job runs these checks on the pull request's state, not the cut's, so completed notes, regenerated reference pages and frozen modules reach the site and the package unchecked until the cut.
 
 Recommendation: all-everywhere — Every one of the six reads files the cut changes: the site reads the completed notes and the regenerated reference, and the package ships json/ and the frozen modules. So the ci job's run on the pull request's state does not stand in for any of them. The loss is wall-clock time, and the rehearsal job runs beside ci, not after it.
+
+Decision: all-everywhere — by operator (Rémy Loubradou), 2026-12-14
+Why: Each of the six reads files the cut changes; the rehearsal job runs beside ci. Advocate: Running in CI only what the ci job does not already run saves minutes on every pull request, and a local rehearsal would still run all six before a cut. Principles: S1, C2, C3. Reversibility: cheap. Revised: none.
 
 ### q-preflight — Should the rehearsal run the preflight?
 
@@ -255,12 +262,18 @@ Recommendation: all-everywhere — Every one of the six reads files the cut chan
 
 Recommendation: preflight-opened — The release checks run before the opening, while package.json still names the opened version. So the preflight runs exactly as the cut runs it, and the rehearsal meets its refusals on a pull request.
 
+Decision: preflight-opened — by operator (Rémy Loubradou), 2026-12-14
+Why: As the cut runs it, before the opening. Advocate: None of the three 0.2.0 stops came from the preflight, so leaving it out keeps the rehearsal to the checks that have actually failed. Principles: S1, S4, C3. Reversibility: cheap. Revised: none.
+
 ### q-scan — How should this spec deal with the code scan that passed on CI and failed on the maintainer's Mac?
 
 - scan-here — Here: find why the scan disagreed on holdline#44, then make it give one verdict on both systems, with a test that passes on both — abandons: A narrow spec: it now touches scripts/security/, a protected path, so that change is the maintainer's to make or approve, not a phase's.
 - scan-split — In a spec of its own; this one only runs audit:security in the rehearsal — abandons: The goal for the audit: CI's rehearsal would run the same scan that passed on holdline#44, and the cut would still be the first to meet that kind of finding.
 
 Recommendation: scan-here — Running audit:security in CI's rehearsal meets a cut failure only if CI's scan sees what the Mac's scan sees. Without the fix, the second of the three stops is not prevented. The fix is small, and the protected-path cost is a routing choice in the plan, not a reason to split.
+
+Decision: scan-here — by operator (Rémy Loubradou), 2026-12-14
+Why: Without one verdict on both systems, the rehearsal would not have prevented the second stop. Advocate: A spec of its own keeps this one to the rehearsal and keeps a change to a protected path apart from the work a phase can do. Principles: S1, C2, C3. Reversibility: cheap. Revised: none.
 
 ### q-ci-time — Once the rehearsal runs every check, should the rehearsal job replace part of the ci job?
 
@@ -269,9 +282,8 @@ Recommendation: scan-here — Running audit:security in CI's rehearsal meets a c
 
 Recommendation: keep-ci — The two jobs check two different states, and both are real: what merges, and what the cut releases. Compute is the cheaper loss. The ci job can be trimmed later, by the maintainer, if the minutes are measured and turn out to matter.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: keep-ci — by operator (Rémy Loubradou), 2026-12-14
+Why: Two real states, checked in parallel; trim later if the minutes matter. Advocate: Trimming the ci job stops the same checks running twice on every pull request and leaves one place where each of them is run. Principles: S1, C1, C3. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -309,3 +321,10 @@ Example: ~ rehearsal of 0.3.0: no git check, no notes check, nothing committed, 
 ✓ opened 0.4.0: package.json, docs/releases/0.4.0.md
 ✓ typecheck, test
 ✓ working tree as it was
+
+## 12. Decision log
+
+- 2026-12-14 q-ci-checks decided all-everywhere — operator (Rémy Loubradou)
+- 2026-12-14 q-preflight decided preflight-opened — operator (Rémy Loubradou)
+- 2026-12-14 q-scan decided scan-here — operator (Rémy Loubradou)
+- 2026-12-14 q-ci-time decided keep-ci — operator (Rémy Loubradou)
