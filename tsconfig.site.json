@@ -1,0 +1,15 @@
+{
+  // The docs site's files: Rspress's types name DOM and WebAssembly globals,
+  // which the CLI's code, run by Node, must not see.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "rootDir": ".",
+    "skipLibCheck": false,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["site/*.ts"]
+}
