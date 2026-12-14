@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-approval-record/0.25.0.json",
+  "artifact": "docs/specs/2612140920-rehearse-every-check.md",
+  "specFingerprint": "089cf8bc3d50e30f4535785c4f0db9215bbce0bccf417a631fe251099f372022",
+  "approvedAt": "2026-12-14T09:31:39.060Z",
+  "baseline": "6e1584cc17d9b0fc40445646d1ed87b45a8d2219",
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
