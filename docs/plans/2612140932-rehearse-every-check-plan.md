@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612140920-rehearse-every-check.md
 completes-spec: true
+approved:
+  date: 2026-12-14
+  baseline: 019af98
 ---
 # Rehearse every check
 
