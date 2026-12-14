@@ -176,30 +176,48 @@ It refuses, changing no file:
 pnpm release:cut --rehearse
 ```
 
-It rehearses the cut and the next opening in the working tree: it locks the stamps, completes the notes, regenerates,
-opens the next minor, then runs `pnpm typecheck` and `pnpm test` on the result. A test that only holds until the next
-release fails here instead of on release day.
+It rehearses the cut and the next opening in the working tree. It locks the stamps, completes the notes and
+regenerates. It then runs the cut's checks on that state: the preflight, `pnpm check:full`, `pnpm audit:security`,
+`pnpm site:build`, `pnpm build` and the package verification. Last, it opens the next minor and runs `pnpm typecheck`
+and `pnpm test`. A check that would stop the cut, or a test that only holds until the next release, fails here instead
+of on release day.
 
-It makes none of the cut's git or notes checks, and runs none of its other checks. It commits, tags and pushes nothing.
-It runs on a tree with uncommitted changes too, and puts back the files it wrote. Interrupting it (Ctrl-C) skips that:
-look at `git status` before going on.
+It makes none of the cut's git or notes checks, and a check that would stop the cut stops the rehearsal. A file a check
+changes outside the cut's files fails it, as it would refuse the cut's commit. An uncommitted edit already in the tree
+does not. It commits, tags and pushes nothing. It runs on a tree with uncommitted changes too, and puts back the files
+it wrote. Interrupting it (Ctrl-C) skips that: look at `git status` before going on.
 
 ```
-~ rehearsal of 0.2.0: no git check, no notes check, nothing committed, tagged or pushed
+~ rehearsal of 0.3.0: no git check, no notes check, nothing committed, tagged or pushed
 ✓ froze nothing: every format is locked
 ✓ regenerated json/, holdline.usage.kdl, docs/cli/reference.md
-✓ opened 0.3.0: package.json, docs/releases/0.3.0.md
+✓ preflight v0.3.0, check:full, audit:security, site:build, build, package verification
+✓ opened 0.4.0: package.json, docs/releases/0.4.0.md
 ✓ typecheck, test
 ✓ working tree as it was
 ```
 
-CI is to run it on every pull request and push to `main`. The step is added by hand: a job beside `ci` in
-`.github/workflows/ci.yml`, with the same checkout (`fetch-depth: 0`), pnpm, mise and install steps, then:
+A failed rehearsal exits 1. A check that fails prints its own output, and the rehearsal ends with:
 
-```yaml
-- name: Release rehearsal
-  run: pnpm release:cut --rehearse
 ```
+✓ working tree as it was
+✗ pnpm check:full failed (output above)
+```
+
+A check that changes a file outside the cut's files ends it with:
+
+```
+✓ working tree as it was
+✗ the release checks failed: changed outside the cut's files: <file>
+```
+
+The rehearsal does not put that file back, since it did not write it: look at `git status`.
+
+The `rehearsal` job of `.github/workflows/ci.yml` runs it on every pull request and push to `main`, beside the `ci`
+job, with the same checks a local rehearsal runs and no switch that drops one. The `ci` job checks the pull request's
+own state, the rehearsal job the state the cut would release: a failure there is a failure the cut would meet.
+Reproduce it with `pnpm release:cut --rehearse`. A local rehearsal also meets what depends on the maintainer's machine,
+which CI cannot.
 
 ## Redeploying the site
 
