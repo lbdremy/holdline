@@ -146,9 +146,11 @@ maintainer, 2026-12-03). The rules of the queue:
 
 ### Then — after 0.2.0 (the maintainer, 2026-12-14), in this order
 
-- [ ] **`rehearse-every-check`** — `docs/briefs/rehearse-every-check.md` (2026-12-14), spec. The release rehearsal
-      runs every check the cut runs, on the state the cut checks: the 0.2.0 cut stopped three times on checks the
-      rehearsal does not run.
+- [x] **`rehearse-every-check`** — `docs/briefs/archive/rehearse-every-check.md` (2026-12-14), spec, through phax
+      (holdline#53, merged 2026-12-14). The release rehearsal runs the cut's six checks on the cut's state, then opens
+      the next minor and runs `typecheck` and `test`; it names what it left in place. The code scan now gives one
+      verdict on macOS and Linux: on CI it read no folder, since GNU `grep` exits 2 on the missing `tests/`. The CI
+      `rehearsal` job takes about 8 minutes. Protections restored in holdline#54.
 - [ ] **Adopting holdline with an existing baseline** — a docs page, from phax's migration (2026-12-09): moving an
       older baseline to holdline's formats, Knip refusing an unstamped base while Oxlint reads a missing base file as
       empty, and `prune` rewriting the `$comment`.
