@@ -73,6 +73,24 @@ const writesOf = (id: string): readonly string[] =>
     field(step, "id") === id ? strings(field(step, "protectedWrites")) : [],
   );
 
+/**
+ * The text of a workflow's job `name`: from its `  name:` line to the next line indented by exactly
+ * two spaces, or to the end of the file. Empty when the job is absent.
+ */
+function jobText(workflow: string, name: string): string {
+  const lines = workflow.split("\n");
+  const start = lines.indexOf(`  ${name}:`);
+  if (start === -1) {
+    return "";
+  }
+  const next = lines.findIndex((line, index) => index > start && /^ {2}\S/u.test(line));
+  return lines.slice(start, next === -1 ? lines.length : next).join("\n");
+}
+
+/** True only when the job runs bare `pnpm release:cut --rehearse` with no `env:` at job or step level. */
+const rehearsesEveryCheck = (job: string): boolean =>
+  /^\s*run: pnpm release:cut --rehearse\s*$/mu.test(job) && !/^\s*env:/mu.test(job);
+
 const checkCommands = (name: string): readonly string[] =>
   holdlineCommands(script(name)).filter((command) => isCheck(command));
 const pruneCommands = (name: string): readonly string[] =>
@@ -116,6 +134,54 @@ describe(".github/workflows/ci.yml", () => {
       expect(ci).toContain(`run: ${command}\n`);
     },
   );
+
+  describe("the rehearsal job", () => {
+    const job = jobText(ci, "rehearsal");
+
+    test("runs on every pull request and on push to main", () => {
+      expect(ci.slice(0, ci.indexOf("\npermissions:"))).toContain(
+        "on:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\n",
+      );
+    });
+
+    test("checks out the whole history", () => {
+      expect(job).toMatch(
+        /uses: actions\/checkout@[^\n]*\n\s+with:\n(?:\s+[^\n]*\n)*?\s+fetch-depth: 0\n/u,
+      );
+    });
+
+    test("installs the tools mise.toml pins with mise-action, then the dependencies", () => {
+      expect(job).toContain("uses: jdx/mise-action@");
+      expect(job).toContain("run: pnpm install --frozen-lockfile");
+    });
+
+    test("runs bare pnpm release:cut --rehearse with no argument or environment variable", () => {
+      expect(rehearsesEveryCheck(job)).toBe(true);
+    });
+
+    test("a rehearsal job that appends an argument or sets an environment variable is caught", () => {
+      const withArgument = job.replace(
+        "run: pnpm release:cut --rehearse",
+        "run: pnpm release:cut --rehearse --fast",
+      );
+      const withEnv = job.replace(
+        "        run: pnpm release:cut --rehearse",
+        '        env:\n          SKIP: "1"\n        run: pnpm release:cut --rehearse',
+      );
+      expect(withArgument).not.toBe(job);
+      expect(withEnv).not.toBe(job);
+      expect(rehearsesEveryCheck(withArgument)).toBe(false);
+      expect(rehearsesEveryCheck(withEnv)).toBe(false);
+    });
+  });
+});
+
+describe("mise.toml", () => {
+  test("pins the tools the rehearsal's audit needs: gitleaks and osv-scanner", () => {
+    const mise = read("mise.toml");
+    expect(mise.slice(mise.indexOf("[tools]"))).toMatch(/^gitleaks = "/mu);
+    expect(mise.slice(mise.indexOf("[tools]"))).toMatch(/^osv-scanner = "/mu);
+  });
 });
 
 describe("phax.json", () => {
