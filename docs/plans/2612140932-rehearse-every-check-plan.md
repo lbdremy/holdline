@@ -43,7 +43,7 @@ No new command. Every phase is verified by the `standard` gate profile. The code
 - Where the code-scan test lives: at the root, as `codeScan.test.ts`. vitest's include (protected) reaches only `src/**/*.test.ts` and `*.test.ts`, so a test beside `scripts/security/code-scan.sh` would never run. The root is outside the scan's own directories (src, scripts, tests), so the test may hold its fixture lines literally. Loss accepted: the test is not a protected path. The maintainer may add it to protectedPaths and to guardrails.test.ts after the merge, outside the run.
 - The scan's test runs `/bin/bash` with `PATH=/usr/bin:/bin`. That is the system bash (3.2 on macOS) and the system grep (BSD on macOS, GNU on the Linux runner), and no optional semgrep is found, so the test is fast and offline. Loss accepted: a grep installed elsewhere (Homebrew's GNU grep on the Mac) is not what the test runs. It runs the grep that `pnpm audit:security` meets on a stock system.
 
-## Open questions
+## Arbitrated questions
 
 ### q-scan-lift — How does the fix to `scripts/security/code-scan.sh`, a protected path, get made?
 
@@ -52,12 +52,23 @@ No new command. Every phase is verified by the `standard` gate profile. The code
 
 Recommendation: lift-scan — The diff is four regular expressions in one file, written in the same phase as the test that pins its verdict. The review sees both together. The brief and q-scan (scan-here) already expect the lift. The loss is bounded to one file for one run, and the review of a short diff is what bounds it.
 
+Decision: lift-scan — by operator (Rémy Loubradou), 2026-12-14
+Why: One file for one run; the short diff and its test are reviewed together. Advocate: The strongest case for maintainer-scan: no agent session ever holds write access to a security check. The change is a few regular expressions the maintainer can make by hand, and phase-03's test would still prove its verdict under the gate. Principles: E0, P1, C4. Reversibility: cheap. Revised: none. Phase: phase-03.
+
 ### q-ci-test — Where do the assertions on ci.yml's rehearsal job (ac-ci) live?
 
 - lift-wirings — A pre-run maintainer commit lifts exactly `wirings.test.ts` for phase-04, which extends its existing `.github/workflows/ci.yml` describe; the path is restored after the merge — abandons: For the run, phase-04's session can edit every wiring check in wirings.test.ts, not only add the rehearsal job's. It could loosen the `--base`, prune or protected-write checks over package.json and phax.json, and unless the review catches it, those guardrails would hold less after the merge.
 - new-test — A new, unprotected root test `ci.test.ts` holds the rehearsal-job assertions; no protected path is lifted — abandons: The protection of the new check. The assertions sit outside phax.json's protected paths, so any later phase may loosen or delete them to pass its gate, until the maintainer adds the file to protectedPaths and guardrails.test.ts.
 
 Recommendation: lift-wirings — wirings.test.ts already pins ci.yml (full history, `pnpm release:cut --rehearse` still run). The new assertions belong beside those ones and are then protected with them after the merge. The lift lasts one run and one phase whose diff only adds tests. new-test's loss is permanent until the maintainer acts.
+
+Decision: lift-wirings — by operator (Rémy Loubradou), 2026-12-14
+Why: The assertions belong beside the existing ci.yml ones, protected with them after the merge. Advocate: The strongest case for new-test: no existing guardrail is ever writable by an agent session, so the `--base`, prune and protected-write checks cannot be loosened during the run, and the new file can be protected after the merge. Principles: E0, P1, C1, C4. Reversibility: cheap. Revised: none. Phase: phase-04.
+
+## Decision log
+
+- 2026-12-14 q-scan-lift decided lift-scan — operator (Rémy Loubradou)
+- 2026-12-14 q-ci-test decided lift-wirings — operator (Rémy Loubradou)
 
 ---
 
