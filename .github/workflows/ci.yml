@@ -75,9 +75,11 @@ jobs:
           EXPECT_NODE: "22.12.0"
         run: bash scripts/package/verify.sh
 
-  # The cut and the next opening rehearsed on the change: a test that only holds until the next
-  # release fails here, not on release day (docs/release.md, "The rehearsal"). Nothing is committed,
-  # tagged or pushed. The full history brings the tags the history check reads.
+  # The cut rehearsed on the change: every release check the cut runs, on the state the cut would
+  # release, then the next opening and its checks, so that what would stop a release, or a test
+  # that only holds until it, fails here and not on release day (docs/release.md, "The
+  # rehearsal"). Nothing is committed, tagged or pushed. The full history brings the tags the
+  # history check reads.
   rehearsal:
     runs-on: ubuntu-latest
 
