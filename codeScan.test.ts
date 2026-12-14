@@ -53,17 +53,18 @@ afterEach(() => {
   trees = [];
 });
 
-/** Copies the scan into a scratch tree holding `files` under src/, and runs it there. */
-const scan = (files: Readonly<Record<string, readonly string[]>>): Run => {
+/** Copies the scan into a scratch tree holding `files` under `dir` (src/ by default), and runs it
+ *  there. The tree has no tests/ folder, and no src/ when `dir` is another. */
+const scan = (files: Readonly<Record<string, readonly string[]>>, dir = "src"): Run => {
   const tree = realpathSync(mkdtempSync(path.join(tmpdir(), "holdline-code-scan-")));
   trees.push(tree);
   mkdirSync(path.join(tree, "scripts", "security"), { recursive: true });
-  mkdirSync(path.join(tree, "src"));
+  mkdirSync(path.join(tree, dir), { recursive: true });
   for (const script of ["code-scan.sh", "lib.sh"]) {
     copyFileSync(path.join(SCRIPTS, script), path.join(tree, "scripts", "security", script));
   }
   for (const [name, lines] of Object.entries(files)) {
-    writeFileSync(path.join(tree, "src", name), `${lines.join("\n")}\n`);
+    writeFileSync(path.join(tree, dir, name), `${lines.join("\n")}\n`);
   }
   const out = path.join(tree, "out");
   const jsonl = path.join(out, "findings.jsonl");
@@ -128,6 +129,12 @@ describe("scripts/security/code-scan.sh", () => {
     expect(places(run, SHELL)).toStrictEqual(["src/shell.ts:1"]);
     expect(run.findings).toHaveLength(1);
     expect(run.status).toBe(2);
+  });
+
+  test("reads the scan folders that exist, and still reports when another is missing", () => {
+    const run = scan({ "found.ts": ['eval("1")'] }, "tests");
+    expect(places(run, DYNAMIC)).toStrictEqual(["tests/found.ts:1"]);
+    expect(run.status).not.toBe(0);
   });
 
   test("finds nothing in a clean tree", () => {
