@@ -151,8 +151,10 @@ maintainer, 2026-12-03). The rules of the queue:
       the next minor and runs `typecheck` and `test`; it names what it left in place. The code scan now gives one
       verdict on macOS and Linux: on CI it read no folder, since GNU `grep` exits 2 on the missing `tests/`. The CI
       `rehearsal` job takes about 8 minutes. Protections restored in holdline#54.
-- [ ] **tsconfig debt** — the item above, next. Measured on 2026-12-14, each option turned on alone:
-      `erasableSyntaxOnly` raises 1 error (the `declare enum` sample of `no-ambient-value`, in `tsconfig.test.json`),
+- [ ] **tsconfig debt** — the item above, next. `erasableSyntaxOnly` and `skipLibCheck` first, in
+      `tsconfig-erasable-and-lib-check` (`docs/briefs/tsconfig-erasable-and-lib-check.md`, 2026-12-14), spec;
+      `isolatedDeclarations` after. Measured on 2026-12-14, each option turned on alone:
+      `erasableSyntaxOnly` raises 1 error (the `export enum` sample of `no-ambient-value`, in `tsconfig.test.json`),
       `skipLibCheck: false` 11 (dependencies' types that name DOM and WebAssembly globals, in `tsconfig.test.json`),
       `isolatedDeclarations` 387 in `tsconfig.json`, 299 of them in the frozen shapes under `src/contracts/frozen/`.
 
