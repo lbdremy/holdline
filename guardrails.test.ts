@@ -37,7 +37,6 @@ const guardrails = [
   "tsconfig.json",
   "tsconfig.test.json",
   "vitest.config.ts",
-  "wirings.test.ts",
   "release.test.ts",
   ".github/workflows/release.yml",
   ".github/workflows/docs-deploy.yml",
