@@ -207,7 +207,7 @@ A failed rehearsal exits 1. A check that fails prints its own output, and the re
 A check that changes a file outside the cut's files ends it with:
 
 ```
-✓ working tree as it was
+✓ put back the files it wrote; left in place: <file>
 ✗ the release checks failed: changed outside the cut's files: <file>
 ```
 
