@@ -144,6 +144,16 @@ maintainer, 2026-12-03). The rules of the queue:
       reads, formats and commits the raise. Wired in holdline#49 (10 entries, each with its reason), released in 0.2.0
       (2026-12-11); phax takes it in lbdremy/phax#327.
 
+### Then — after 0.2.0 (the maintainer, 2026-12-14), in this order
+
+- [ ] **`rehearse-every-check`** — `docs/briefs/rehearse-every-check.md` (2026-12-14), spec. The release rehearsal
+      runs every check the cut runs, on the state the cut checks: the 0.2.0 cut stopped three times on checks the
+      rehearsal does not run.
+- [ ] **Adopting holdline with an existing baseline** — a docs page, from phax's migration (2026-12-09): moving an
+      older baseline to holdline's formats, Knip refusing an unstamped base while Oxlint reads a missing base file as
+      empty, and `prune` rewriting the `$comment`.
+- [ ] **tsconfig debt** — the item above, third.
+
 ### Later
 
 - [ ] **The copy's remaining hidden assertions** — from the code review of the `command-contracts` run (F2, deferred
@@ -162,5 +172,9 @@ maintainer, 2026-12-03). The rules of the queue:
       follows the tool's releases; whether `init` merges into an existing configuration; whether `check` also fails
       when a configuration is looser than the base branch's.
 - [ ] **The schemas in a package of their own** — when a reader wants `@lbdremy/holdline/schemas` without `oxc-parser`.
+- [ ] **Type predicates on overload signatures** — the gap of `type-escapes-plugin` (code review F1, kept and
+      documented 2026-12-11): a predicate or an `asserts` written on an overload signature is not reported.
+- [ ] **The commands' manual** — each command's `help_md` in the usage spec, which steme-corpus's readability matrix
+      marks to write (2026-12-11).
 - [ ] **Other adapters** — ESLint, Clippy, each when someone needs it; for a tool outside npm, its distribution
       decided then.
