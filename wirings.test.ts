@@ -91,6 +91,25 @@ function jobText(workflow: string, name: string): string {
 const rehearsesEveryCheck = (job: string): boolean =>
   /^\s*run: pnpm release:cut --rehearse\s*$/mu.test(job) && !/^\s*env:/mu.test(job);
 
+/** The keys of a workflow's own `env:` block, which reach every job, the rehearsal's included. */
+function workflowEnvKeys(workflow: string): readonly string[] {
+  const start = workflow.indexOf("\nenv:\n");
+  if (start === -1) {
+    return [];
+  }
+  const block = workflow.slice(start + "\nenv:\n".length).split("\n");
+  const end = block.findIndex((line) => !line.startsWith("  "));
+  return block
+    .slice(0, end === -1 ? block.length : end)
+    .flatMap((line) => /^ {2}(?<key>[A-Z0-9_]+):/u.exec(line)?.groups?.["key"] ?? []);
+}
+
+/** Whether a workflow's own env sets only what reaches no release check: the one variable that
+ *  runs JavaScript actions on Node 24. A key such as FAIL_ON would turn the audit's high findings
+ *  into a pass in the rehearsal. */
+const envKeepsEveryCheck = (workflow: string): boolean =>
+  workflowEnvKeys(workflow).every((key) => key === "FORCE_JAVASCRIPT_ACTIONS_TO_NODE24");
+
 const checkCommands = (name: string): readonly string[] =>
   holdlineCommands(script(name)).filter((command) => isCheck(command));
 const pruneCommands = (name: string): readonly string[] =>
@@ -172,6 +191,20 @@ describe(".github/workflows/ci.yml", () => {
       expect(withEnv).not.toBe(job);
       expect(rehearsesEveryCheck(withArgument)).toBe(false);
       expect(rehearsesEveryCheck(withEnv)).toBe(false);
+    });
+
+    test("the workflow's own env sets nothing a release check reads", () => {
+      expect(workflowEnvKeys(ci)).toStrictEqual(["FORCE_JAVASCRIPT_ACTIONS_TO_NODE24"]);
+      expect(envKeepsEveryCheck(ci)).toBe(true);
+    });
+
+    test("a workflow-level env that a release check reads is caught", () => {
+      const withFailOn = ci.replace(
+        "\nenv:\n  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true\n",
+        "\nenv:\n  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true\n  FAIL_ON: none\n",
+      );
+      expect(withFailOn).not.toBe(ci);
+      expect(envKeepsEveryCheck(withFailOn)).toBe(false);
     });
   });
 });
