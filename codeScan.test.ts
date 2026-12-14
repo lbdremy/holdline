@@ -16,7 +16,9 @@ import { afterEach, describe, expect, test } from "vitest";
 // The code scan run on scratch trees, under the system bash and grep: BSD grep on macOS, GNU grep on CI's
 // runner. The fixture lines may be written here as they are, the root being outside what the scan reads.
 
-const SCRIPTS = new URL("scripts/security/", import.meta.url).pathname;
+// The folder's path, its URL's escapes undone so that a checkout under a space or a non-ASCII
+// name still resolves.
+const SCRIPTS = decodeURIComponent(new URL("scripts/security/", import.meta.url).pathname);
 
 const DYNAMIC = "Dynamic code execution (eval / new Function)";
 const SHELL = "spawn/exec with shell:true";
