@@ -10,6 +10,7 @@
     "tsconfig.json",
     "tsconfig.build.json",
     "tsconfig.test.json",
+    "tsconfig.site.json",
     "vitest.config.ts",
     "guardrails.test.ts",
     "wirings.test.ts",
@@ -83,10 +84,17 @@
               ],
               "exit": "last"
             },
+            {
+              "pipe": [
+                "pnpm exec tsc --showConfig -p tsconfig.site.json",
+                "pnpm holdline tsconfig prune --project tsconfig.site.json --base HEAD"
+              ],
+              "exit": "last"
+            },
             "pnpm exec oxfmt tsconfig-baseline.json"
           ],
           "protectedWrites": ["tsconfig-baseline.json"],
-          "runsFrom": ["tsconfig.json", "tsconfig.test.json"]
+          "runsFrom": ["tsconfig.json", "tsconfig.test.json", "tsconfig.site.json"]
         },
         {
           "id": "prune-lint",
@@ -139,6 +147,17 @@
             "pipe": [
               "pnpm exec tsc --showConfig -p tsconfig.test.json",
               "pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main"
+            ],
+            "exit": "last"
+          },
+          "surface": "local",
+          "firing": "every-phase"
+        },
+        {
+          "command": {
+            "pipe": [
+              "pnpm exec tsc --showConfig -p tsconfig.site.json",
+              "pnpm holdline tsconfig check --project tsconfig.site.json --base origin/main"
             ],
             "exit": "last"
           },

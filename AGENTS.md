@@ -16,11 +16,12 @@ This repo uses **pnpm** (the `packageManager` field of `package.json`) and the t
 `npm`/`yarn` or commit a `package-lock.json`. Use the package scripts, not raw tool invocations.
 
 - `pnpm check:full`: every check below, in order. Run it before considering work done.
-- `pnpm typecheck`: TypeScript 7, over the code, the tests and the tools' configuration (`tsconfig.test.json`).
+- `pnpm typecheck`: TypeScript 7, over the code, the tests and the tools' configuration (`tsconfig.test.json`), then
+  the docs site's files with the DOM lib (`tsconfig.site.json`).
 - `pnpm test`: vitest.
-- `pnpm tsconfig:check`: the compiler options of `tsconfig.json` and `tsconfig.test.json` held to the strictest set
-  by `holdline tsconfig check`, against `tsconfig-baseline.json`. `pnpm tsconfig:prune` lowers the baseline after an
-  option is turned on.
+- `pnpm tsconfig:check`: the compiler options of `tsconfig.json`, `tsconfig.test.json` and `tsconfig.site.json` held
+  to the strictest set by `holdline tsconfig check`, against `tsconfig-baseline.json`. `pnpm tsconfig:prune` lowers
+  the baseline after an option is turned on.
 - `pnpm lint`: **Oxlint** (not ESLint), type-aware, every category but `nursery`, as errors, judged by
   `holdline oxlint check` against `oxlint-baseline.json`. `pnpm lint:prune` lowers the baseline after a fix.
 - `pnpm format` / `format:check`: **oxfmt** (not Prettier).

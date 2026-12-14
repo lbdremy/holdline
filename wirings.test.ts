@@ -232,14 +232,15 @@ describe("phax.json", () => {
     const prunes = beforeGate
       .flatMap((step) => commandStrings(field(step, "command")))
       .filter((command) => isPrune(command));
-    expect(prunes).toHaveLength(4);
+    expect(prunes).toHaveLength(5);
     expect(prunesEndWithBase(prunes)).toBe(true);
   });
 
-  test("the gate's holdline commands are the four the spec names", () => {
+  test("the gate's holdline commands are the five the spec names", () => {
     expect(gateHoldline).toStrictEqual([
       "pnpm holdline tsconfig check --base origin/main",
       "pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main",
+      "pnpm holdline tsconfig check --project tsconfig.site.json --base origin/main",
       "pnpm holdline oxlint check --base origin/main",
       "pnpm holdline knip check --report reports/knip-default.json --report - --base origin/main",
     ]);
