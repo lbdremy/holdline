@@ -9,7 +9,7 @@ import { cut } from "./cut.js";
 import type { CutOptions } from "./cut.js";
 import { GENERATORS } from "./opening.js";
 import { rehearse } from "./rehearsal.js";
-import { releaseCutRequest } from "./releaseCutRequest.js";
+import { releaseCutRequest, releaseRun } from "./releaseCutRequest.js";
 
 const request = releaseCutRequest(process.argv.slice(2));
 
@@ -17,12 +17,10 @@ if (Result.isFailure(request)) {
   process.stderr.write(`${request.failure}\n`);
   process.exitCode = 1;
 } else {
-  const asked = request.success;
-  const common: CutOptions = {
+  const shared: Omit<CutOptions, "checks"> = {
     root: fileURLToPath(new URL("../../..", import.meta.url)),
     formats: holdline.formats.flatMap((format) => (format.kind === "written" ? [format] : [])),
     generators: GENERATORS,
-    checks: asked.checks,
     stdio: "inherit",
     output: {
       out: (line): void => {
@@ -33,8 +31,6 @@ if (Result.isFailure(request)) {
       },
     },
   };
-  process.exitCode =
-    asked.kind === "rehearse"
-      ? rehearse({ ...common, openingChecks: asked.openingChecks })
-      : cut(common);
+  const run = releaseRun(request.success, shared);
+  process.exitCode = run.kind === "rehearse" ? rehearse(run.options) : cut(run.options);
 }
