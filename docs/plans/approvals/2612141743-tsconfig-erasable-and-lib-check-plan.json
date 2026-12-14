@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.phax.run/schemas/plan-approval-record/0.40.0.json",
+  "artifact": "docs/plans/2612141743-tsconfig-erasable-and-lib-check-plan.md",
+  "planFingerprint": "686b903f02ced6fead78e2f773801846468dfec3e998ee9b9669c9a66a7e5df6",
+  "approvedAt": "2026-12-14T17:58:59.139Z",
+  "baseline": "deb6c57e3e8105345523cedb3fe11d49395ed1c2",
+  "code": null,
+  "sourceSpec": {
+    "path": "docs/specs/2612141305-tsconfig-erasable-and-lib-check.md",
+    "fingerprint": "8529c5369a8f322541fc9acdad4003166e8372fedce334211b29f4f98d1435e1"
+  },
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
