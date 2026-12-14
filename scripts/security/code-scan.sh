@@ -18,11 +18,12 @@ head1 "Static source scan (injection & unsafe execution)"
 
 SRC_GLOB=(src scripts tests)
 
-# gnu/bsd grep both support -rnE; -I skips binaries.
+# gnu/bsd grep both support -rnE; -I skips binaries. The patterns use only POSIX
+# classes, so that GNU and BSD grep read them alike.
 gg() { grep -rnE -I "$@" 2>/dev/null; }
 
 # --- 1. command injection via shell interpretation ---------------------------
-if m=$(gg 'shell:\s*true' "${SRC_GLOB[@]}" --include='*.ts' --include='*.js'); then
+if m=$(gg 'shell:[[:space:]]*true' "${SRC_GLOB[@]}" --include='*.ts' --include='*.js'); then
   while IFS= read -r line; do
     finding high "spawn/exec with shell:true" "$line — enables shell metacharacter injection; use array argv instead."
   done <<<"$m"
@@ -31,7 +32,7 @@ else
 fi
 
 # execSync / exec / execFileSync with an interpolated (\$ or \`) command string.
-if m=$(gg '(execSync|exec)\(\s*[`"'"'"']?[^)]*[`$]\{' "${SRC_GLOB[@]}" --include='*.ts' --include='*.js' \
+if m=$(gg '(execSync|exec)\([[:space:]]*[`"'"'"']?[^)]*[`$]\{' "${SRC_GLOB[@]}" --include='*.ts' --include='*.js' \
         | grep -vE 'execFile'); then
   while IFS= read -r line; do
     finding high "Interpolated command string in exec()/execSync()" "$line — prefer execFile/spawn with an argv array."
@@ -41,7 +42,7 @@ else
 fi
 
 # --- 2. arbitrary code execution --------------------------------------------
-if m=$(gg '(^|[^.\w])eval\(|new Function\(' "${SRC_GLOB[@]}" --include='*.ts' --include='*.js'); then
+if m=$(gg '(^|[^.[:alnum:]_])eval\(|new Function\(' "${SRC_GLOB[@]}" --include='*.ts' --include='*.js'); then
   while IFS= read -r line; do
     finding high "Dynamic code execution (eval / new Function)" "$line"
   done <<<"$m"
