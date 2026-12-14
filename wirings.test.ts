@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { Schema } from "effect";
 import { describe, expect, test } from "vitest";
 
 // Every place that calls holdline names its base: `check --base origin/main`, `prune --base HEAD`.
@@ -9,11 +8,12 @@ import { describe, expect, test } from "vitest";
 const root = new URL("./", import.meta.url);
 const read = (file: string): string => readFileSync(new URL(file, root), "utf8");
 
-/** Whether `value` is an object of string keys, decided by its decoder. */
-const isRecord = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+/** The entries of `value` when it is an object of string keys, and none otherwise. */
+const entries = (value: unknown): readonly (readonly [string, unknown])[] =>
+  typeof value === "object" && value !== null && !Array.isArray(value) ? Object.entries(value) : [];
 
 function field(value: unknown, key: string): unknown {
-  return isRecord(value) ? value[key] : undefined;
+  return new Map(entries(value)).get(key);
 }
 
 const list = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
@@ -41,13 +41,10 @@ const prunesEndWithBase = (commands: readonly string[]): boolean =>
     .filter((command) => isPrune(command))
     .every((command) => command.endsWith(" --base HEAD"));
 
-const scriptsField = field(JSON.parse(read("package.json")), "scripts");
 const scripts = new Map<string, string>(
-  isRecord(scriptsField)
-    ? Object.entries(scriptsField).flatMap(([name, line]): [string, string][] =>
-        typeof line === "string" ? [[name, line]] : [],
-      )
-    : [],
+  entries(field(JSON.parse(read("package.json")), "scripts")).flatMap(
+    ([name, line]): [string, string][] => (typeof line === "string" ? [[name, line]] : []),
+  ),
 );
 const script = (name: string): string => scripts.get(name) ?? "";
 
