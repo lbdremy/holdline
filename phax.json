@@ -92,7 +92,7 @@
             "pnpm exec oxfmt tsconfig-baseline.json"
           ],
           "protectedWrites": ["tsconfig-baseline.json"],
-          "runsFrom": ["tsconfig.json", "tsconfig.test.json", "tsconfig.site.json"]
+          "runsFrom": ["tsconfig.site.json"]
         },
         {
           "id": "prune-lint",
