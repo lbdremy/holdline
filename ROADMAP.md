@@ -141,7 +141,8 @@ maintainer, 2026-12-03). The rules of the queue:
       `@lbdremy/holdline/oxlint-plugin`: `no-type-predicate`, `no-assertion-function`, `no-ambient-value`,
       `no-definite-assignment`, each with failing and passing samples, its page generated from them
       (`docs/type-escapes.md`). Not wired into holdline by the run: the maintainer runs `pnpm wire:type-escapes`, then
-      reads, formats and commits the raise. Left: that wiring, and phax taking the plugin from a release.
+      reads, formats and commits the raise. Wired in holdline#49 (10 entries, each with its reason), released in 0.2.0
+      (2026-12-11); phax takes it in lbdremy/phax#327.
 
 ### Later
 
