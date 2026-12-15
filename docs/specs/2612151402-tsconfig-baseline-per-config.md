@@ -50,7 +50,7 @@ The cause is one file with several independent writers. Two other fixes were set
 
 ## 3. Product goal
 
-Each configuration that holdline holds gets its own baseline file, named after the configuration. Every tsconfig command reads and writes only the named configuration's file, so chained prunes and raises of several configurations keep every change, in any order, with no commit between them. Prune still only lowers from the commit. A configuration still enters only through `init`, and a new one is growth that only the maintainer lands. A project with a 0.2.0 baseline listing several configurations keeps working through this cycle, and splits it once with one command.
+Each configuration that holdline holds gets its own baseline file, named after the configuration. Every tsconfig command reads and writes only the named configuration's file, so chained prunes and raises of several configurations keep every change, in any order, with no commit between them. Prune still only lowers from the commit. A configuration still enters only through `init`, and a new one is growth that only the maintainer lands. A 0.2.0 baseline that lists several configurations is refused until the project splits it. The project does that once, with one command, which prints the wiring to change and the commit that lands the split. `check --base` then proves against the legacy file on the base branch that the split added nothing.
 
 > One configuration, one file, one writer: no tsconfig command ever writes a baseline file that is not its own configuration's.
 
@@ -59,7 +59,7 @@ Each configuration that holdline holds gets its own baseline file, named after t
 - **named configuration** — The configuration that `--project` names (default `tsconfig.json`), as a path from the folder holdline runs in, with `/` between folders and no leading `./`. Its resolved form is piped on stdin.
 - **configuration's baseline file** — The one file that holds a configuration's accepted exceptions: the configuration's path with its final `.json` replaced by `-baseline.json`, or with `-baseline.json` appended when the path does not end in `.json`. `tsconfig.json` → `tsconfig-baseline.json`, `tsconfig.test.json` → `tsconfig.test-baseline.json`, `packages/a/tsconfig.json` → `packages/a/tsconfig-baseline.json`.
 - **held configuration** — A configuration whose baseline file exists in the working copy. A configuration without one is not held, and no command but `init` judges it.
-- **legacy baseline** — A `tsconfig-baseline.json` at the 0.1.0 stamp whose `configs` lists any configuration other than `tsconfig.json`, i.e. a file holding several configurations, or one that is not `tsconfig.json`'s, as 0.2.0 wrote them.
+- **legacy baseline** — A `tsconfig-baseline.json` at the 0.1.0 stamp, as holdline 0.1.0 and 0.2.0 wrote it, that lists several configurations or any configuration other than `tsconfig.json` alone.
 - **split project** — A project whose working copy and HEAD hold no legacy baseline, so that every configuration's exceptions are in its own file.
 - **chain** — Several calls of one tsconfig command, one per configuration, run one after another without a commit between them, as `pnpm tsconfig:prune` and phax's `prune-tsconfig` do.
 - **split** — The one-time rewrite of a legacy baseline into one configuration's baseline file per listed configuration, keeping every entry and reason.
@@ -112,31 +112,35 @@ WHEN `holdline tsconfig raise` runs in a split project THE system SHALL refuse w
 
 ### 5.12 A 0.1.0 file of tsconfig.json alone is read as its file
 
-WHERE `tsconfig-baseline.json` is at the 0.1.0 stamp and lists only `tsconfig.json` THE system SHALL read it as `tsconfig.json`'s baseline file, with no warning, and write it at the 0.3.0 stamp when a command next writes it.
+WHERE `tsconfig-baseline.json` is at the 0.1.0 stamp and lists only `tsconfig.json` THE system SHALL read it as `tsconfig.json`'s baseline file, with no refusal, and write it at the 0.3.0 stamp when a command next writes it.
 
-### 5.13 A legacy baseline works as in 0.2.0 for this cycle
+### 5.13 A command never operates on a legacy baseline
 
-WHILE the baseline a command starts from is a legacy baseline (the working copy for `init` and `check`, HEAD for `prune` and `raise`) THE system SHALL read and write that file, decide and answer exactly as holdline 0.2.0 does.
+IF the baseline that `holdline tsconfig init`, `check`, `prune` or `raise` starts from is a legacy baseline (the working copy for `init` and `check`, HEAD for `prune` and `raise`) THEN the system SHALL refuse with exit 2, write nothing, and name `holdline tsconfig split` in its message.
 
-### 5.14 A legacy baseline is named for splitting
-
-WHILE a command runs over a legacy baseline THE system SHALL print, in its human output, a `!` line that names `tsconfig-baseline.json` and `holdline tsconfig split`.
-
-### 5.15 A legacy baseline at the base is read per configuration
+### 5.14 A legacy baseline at the base is read per configuration
 
 WHEN `check` or `prune` in a split project reads a base whose `tsconfig-baseline.json` is a legacy baseline THE system SHALL take that file's entries for the named configuration as the configuration's baseline file at the base, and a configuration it does not list as one the base does not hold.
 
-### 5.16 Split writes one file per configuration
+### 5.15 Split writes one file per configuration
 
 WHEN `holdline tsconfig split` runs over a legacy baseline in the working copy THE system SHALL write each listed configuration's baseline file at the 0.3.0 stamp, with exactly that configuration's entries and reasons, an empty `entries` for a configuration with none.
 
-### 5.17 Split leaves no legacy baseline
+### 5.16 Split leaves no legacy baseline
 
 WHEN `holdline tsconfig split` has written the files and the legacy baseline does not list `tsconfig.json` THE system SHALL remove `tsconfig-baseline.json`.
 
-### 5.18 Split refuses rather than overwrite
+### 5.17 Split refuses rather than overwrite
 
 IF the working copy holds no legacy baseline, or a file that `holdline tsconfig split` would write other than `tsconfig-baseline.json` already exists, THEN the system SHALL refuse with exit 2, name the file or the absence, and write and remove nothing.
+
+### 5.18 Split prints the wiring to change and the commit
+
+WHEN `holdline tsconfig split` has written the files THE system SHALL print, for each configuration, the `check` and `prune` pipes to run from now on, the files that replace `tsconfig-baseline.json` wherever the wiring names it, and the `git add` and `git commit -m '<conventional commit>' -- <files>` lines that commit the split, listing `tsconfig-baseline.json` whether it was removed or rewritten.
+
+### 5.19 Split answers the same facts as data
+
+WHERE `holdline tsconfig split` is given `--json` THE system SHALL answer on stdout with the facts its human output prints, as data: per configuration its file, its entry count, and its `check` and `prune` commands; the files written and removed; and the commit command.
 
 ## 6. Surface
 
@@ -243,22 +247,29 @@ after:
 
 ### cli: holdline tsconfig split — indicative
 
-Summary: A maintainer splits a 0.2.0 baseline that lists several configurations into one file per configuration with one command, keeping every entry and reason.
+Summary: A maintainer splits a 0.2.0 baseline that lists several configurations into one file per configuration with one command, which keeps every entry and reason and prints the wiring to change and the commit that lands the split.
 
     $ holdline tsconfig split
     ✓ split tsconfig-baseline.json (0.1.0) into 3 files, every entry and reason kept
       tsconfig.json       tsconfig-baseline.json       3 entries
       tsconfig.site.json  tsconfig.site-baseline.json  0 entries
       tsconfig.test.json  tsconfig.test-baseline.json  3 entries
-    → format them as the project does, protect and prune each in your wiring, and commit them
+    → check and prune each configuration as before:
+      tsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main
+      tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD
+      tsc --showConfig -p tsconfig.site.json | holdline tsconfig check --project tsconfig.site.json --base origin/main
+      tsc --showConfig -p tsconfig.site.json | holdline tsconfig prune --project tsconfig.site.json --base HEAD
+      tsc --showConfig -p tsconfig.test.json | holdline tsconfig check --project tsconfig.test.json --base origin/main
+      tsc --showConfig -p tsconfig.test.json | holdline tsconfig prune --project tsconfig.test.json --base HEAD
+    → wherever your wiring names tsconfig-baseline.json (to protect, format or add), name:
+      tsconfig-baseline.json tsconfig.site-baseline.json tsconfig.test-baseline.json
+    → format them as the project does, then commit the split alone:
+      git add -- tsconfig-baseline.json tsconfig.site-baseline.json tsconfig.test-baseline.json
+      git commit -m 'chore(tsconfig): split tsconfig-baseline.json into 3 files' -- tsconfig-baseline.json tsconfig.site-baseline.json tsconfig.test-baseline.json
 
-    $ holdline tsconfig split
-    ✗ tsconfig-baseline.json lists only tsconfig.json: there is nothing to split
-    $? = 2
+### cli: the refusal of a legacy baseline — indicative
 
-### cli: the warning over a legacy baseline — indicative
-
-Summary: A project still on a 0.2.0 baseline listing several configurations keeps working this cycle, and each command says how to split it.
+Summary: A project still on a 0.2.0 baseline listing several configurations is stopped by every tsconfig command until it splits the file, and the message names the command that does it.
 
 before:
 
@@ -268,8 +279,12 @@ before:
 after:
 
     $ tsc --showConfig -p tsconfig.test.json | holdline tsconfig check --project tsconfig.test.json --base origin/main
-    ! tsconfig-baseline.json holds several configurations: run `holdline tsconfig split` once, so chained prunes keep every drop
-    ✓ tsconfig.test.json: at the strictest for TypeScript 7.0.2 (3 exceptions, 3 debt), nothing grown since origin/main (3f2a1c9)
+    ✗ tsconfig-baseline.json holds several configurations, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split
+    $? = 2
+
+    $ tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD
+    ✗ tsconfig-baseline.json at `HEAD` holds several configurations: split it once with `holdline tsconfig split` and commit the split, then prune
+    $? = 2
 
 ### config: phax.json prune-tsconfig — indicative
 
@@ -300,8 +315,8 @@ after:
     The exceptions of each configuration are kept in its own baseline file, named after it: `tsconfig.json`'s in
     `tsconfig-baseline.json`, `tsconfig.test.json`'s in `tsconfig.test-baseline.json`. Every command reads and writes only
     the file of the configuration that `--project` names, so one prune or raise per configuration, run one after another,
-    keeps every change. A baseline written by holdline 0.2.0 that lists several configurations still works in 0.3.0: run
-    `holdline tsconfig split` once.
+    keeps every change. holdline 0.3.0 refuses a baseline written by holdline 0.2.0 that lists several configurations: run
+    `holdline tsconfig split` once, change the wiring it prints, and commit the split with the line it prints.
 
 ## 7. Non-goals
 
@@ -312,8 +327,8 @@ after:
 - Finding a project's configurations: a configuration that is never piped is never checked, as today.
 - Following a configuration that is renamed or moved: its baseline file is renamed by hand, like any file.
 - A `--baseline` option or any other way to name the file: the name derives from `--project`.
-- A `--json` answer for `split`, and any change to the shape or stamp of `tsconfig-answer`.
-- Removing the legacy reading: refusing a legacy baseline is for a later cycle's spec.
+- Writing a legacy baseline, or operating on one in the working copy or at HEAD: only `split` reads it there, to rewrite it.
+- Editing the project's wiring: `split` prints what to change in it and never edits a script, a CI file or `phax.json`.
 - Re-running the `tsconfig-erasable-and-lib-check` run, which runs again from `main` once this lands.
 
 ## 8. Acceptance criteria
@@ -358,33 +373,50 @@ Given a split project whose working `tsconfig.test-baseline.json` adds a `noUnus
 
 Given a split project where both `tsconfig.json` and `tsconfig.test.json` set an option of the set looser and hold no entry for it, when `holdline tsconfig raise` runs for `tsconfig.json`, then `holdline tsconfig raise --project tsconfig.test.json`, with no commit between them, then both exit 0, each adds its entry to its own file only, and neither is refused with `baseline-modified`. A second `raise --project tsconfig.test.json` after a hand edit of `tsconfig.test-baseline.json` is refused with `baseline-modified`. (refs §5.11, §5.2)
 
-### A 0.2.0 baseline of tsconfig.json alone keeps working, silently
+### A 0.2.0 baseline of tsconfig.json alone keeps working
 
-Given a `tsconfig-baseline.json` at the 0.1.0 stamp listing only `tsconfig.json`, with a stale `skipLibCheck` entry, committed at HEAD and on the base, when `holdline tsconfig check --base HEAD` runs for `tsconfig.json`, then `holdline tsconfig prune --base HEAD`, then neither prints a `!` line. The check reports `skipLibCheck` under `✗ no longer needed`, and the prune writes `tsconfig-baseline.json` at the 0.3.0 stamp with `config: "tsconfig.json"` and every other entry and reason kept. (refs §5.12, §5.3)
+Given a `tsconfig-baseline.json` at the 0.1.0 stamp listing only `tsconfig.json`, with a stale `skipLibCheck` entry, committed at HEAD and on the base, when `holdline tsconfig check --base HEAD` runs for `tsconfig.json`, then `holdline tsconfig prune --base HEAD`, then neither is refused. The check reports `skipLibCheck` under `✗ no longer needed`, and the prune writes `tsconfig-baseline.json` at the 0.3.0 stamp with `config: "tsconfig.json"` and every other entry and reason kept. (refs §5.12, §5.3)
 
-### A legacy baseline works as in 0.2.0, with a warning
+### Every command refuses a legacy baseline and writes nothing
 
-Given holdline's own repository as it is today: `tsconfig-baseline.json` at the 0.1.0 stamp listing three configurations, committed at HEAD and on the base, when `pnpm tsconfig:check` and `pnpm tsconfig:prune` run, then each call again with `--json`, then every call exits as holdline 0.2.0 does over the same repository, with the same `--json` answer and the same written file. Every human output adds a `!` line naming `tsconfig-baseline.json` and `holdline tsconfig split`, and no other baseline file is created. (refs §5.13, §5.14)
+Given holdline's own repository as it is before the split: `tsconfig-baseline.json` at the 0.1.0 stamp listing three configurations, in the working copy and committed at HEAD, when `holdline tsconfig check`, `prune --base HEAD` and `raise` run for `tsconfig.test.json`, and `init` runs for a new `tsconfig.e2e.json`, each with its configuration piped, then each again with `--json`, then every call exits 2 and its message names `holdline tsconfig split`. Every `--json` answer is refused with the legacy baseline's reason, and every file of the repository is left byte for byte as it was, with no `*-baseline.json` created. (refs §5.13)
+
+### Prune refuses a legacy baseline at HEAD even after a split in the working copy
+
+Given a project where `holdline tsconfig split` has run in the working copy but the split is not committed, so HEAD still holds the legacy baseline, when `holdline tsconfig prune --project tsconfig.test.json --base HEAD` runs, then it exits 2, names `holdline tsconfig split` and the commit of the split, and `tsconfig.test-baseline.json` is left byte for byte as split wrote it. (refs §5.13)
 
 ### Split writes one file per configuration and grows nothing
 
-Given holdline's own repository with its legacy `tsconfig-baseline.json` committed at HEAD and on `origin/main`, when `holdline tsconfig split` runs, then `holdline tsconfig check --base origin/main` runs for each of the three configurations without a commit, then `tsconfig-baseline.json` and `tsconfig.test-baseline.json` each hold their three entries with the reason `debt`, and `tsconfig.site-baseline.json` holds `entries: []`. All three are at the 0.3.0 stamp and name their configuration. Each check exits 0 with `nothing grown since origin/main` and no `!` line. (refs §5.16, §5.15)
+Given holdline's own repository with its legacy `tsconfig-baseline.json` committed at HEAD and on `origin/main`, when `holdline tsconfig split` runs, then `holdline tsconfig check --base origin/main` runs for each of the three configurations without a commit, then `tsconfig-baseline.json` and `tsconfig.test-baseline.json` each hold their three entries with the reason `debt`, and `tsconfig.site-baseline.json` holds `entries: []`. All three are at the 0.3.0 stamp and name their configuration. Each check exits 0 with `nothing grown since origin/main`. (refs §5.15, §5.14)
+
+### Split prints the wiring to change and the commit that lands it
+
+Given holdline's own repository with its legacy `tsconfig-baseline.json`, when `holdline tsconfig split` runs, the printed `git add` and `git commit` lines run as printed, and in a fresh checkout `holdline tsconfig split --json` runs, then the output prints, for each of the three configurations, its `tsc --showConfig -p <config> | holdline tsconfig check [--project <config>] --base origin/main` and `… prune [--project <config>] --base HEAD` lines. It then names the three files `tsconfig-baseline.json`, `tsconfig.site-baseline.json` and `tsconfig.test-baseline.json` as the replacement for `tsconfig-baseline.json`, and prints a `git commit -m '…' -- …` line listing those three files. The commit it makes holds exactly those three files. The `--json` answer holds the same configurations, files, entry counts and commands as data. (refs §5.18, §5.19)
+
+### holdline's own gates pass over its split baseline
+
+Given holdline's repository at the last commit of the change that brings the refusal, whose `origin/main` still holds the legacy three-configuration `tsconfig-baseline.json`, when `pnpm tsconfig:check` and `pnpm tsconfig:prune` run, then the root holds `tsconfig-baseline.json` (`tsconfig.json`'s), `tsconfig.test-baseline.json` and `tsconfig.site-baseline.json` at the 0.3.0 stamp and no legacy baseline. Every check exits 0 with `nothing grown since origin/main`, and every prune exits 0. (refs §5.15, §5.14, §5.13)
 
 ### Prune from a legacy base reads its configuration's entries there
 
-Given a split project committed at HEAD whose `origin/main` still holds a legacy `tsconfig-baseline.json` without `isolatedDeclarations` for `tsconfig.test.json`, while HEAD's `tsconfig.test-baseline.json` holds it, when `holdline tsconfig prune --project tsconfig.test.json --base origin/main` runs, then it exits 0, the written `tsconfig.test-baseline.json` holds no `isolatedDeclarations` entry, and `tsconfig-baseline.json` is unchanged. (refs §5.15, §5.6)
+Given a split project committed at HEAD whose `origin/main` still holds a legacy `tsconfig-baseline.json` without `isolatedDeclarations` for `tsconfig.test.json`, while HEAD's `tsconfig.test-baseline.json` holds it, when `holdline tsconfig prune --project tsconfig.test.json --base origin/main` runs, then it exits 0, the written `tsconfig.test-baseline.json` holds no `isolatedDeclarations` entry, and `tsconfig-baseline.json` is unchanged. (refs §5.14, §5.6)
 
 ### Split leaves no legacy file behind
 
-Given a legacy `tsconfig-baseline.json` listing only `tsconfig.test.json` and `tsconfig.site.json`, when `holdline tsconfig split` runs, then `tsconfig.test-baseline.json` and `tsconfig.site-baseline.json` are written, and `tsconfig-baseline.json` no longer exists. (refs §5.17, §5.16)
+Given a legacy `tsconfig-baseline.json` listing only `tsconfig.test.json` and `tsconfig.site.json`, when `holdline tsconfig split` runs, then `tsconfig.test-baseline.json` and `tsconfig.site-baseline.json` are written, `tsconfig-baseline.json` no longer exists, and the printed `git commit` line lists `tsconfig-baseline.json` with the two new files. (refs §5.16, §5.15, §5.18)
 
 ### Split refuses rather than overwrite
 
-Given a legacy baseline listing `tsconfig.json` and `tsconfig.test.json` beside an existing `tsconfig.test-baseline.json`, and in another case a split project, when `holdline tsconfig split` runs, then it exits 2 in both cases. The first message names `tsconfig.test-baseline.json`, the second says there is nothing to split, and every file is left byte for byte as it was. (refs §5.18)
+Given a legacy baseline listing `tsconfig.json` and `tsconfig.test.json` beside an existing `tsconfig.test-baseline.json`, and in another case a split project, when `holdline tsconfig split` runs, then it exits 2 in both cases. The first message names `tsconfig.test-baseline.json`, the second says there is nothing to split, and every file is left byte for byte as it was. (refs §5.17)
 
 ## 9. Open questions
 
-None.
+### q-split-answer — Which format does `holdline tsconfig split --json` answer in?
+
+- split-format — A new format, `tsconfig-split-answer`, stamped 0.3.0: the configurations with their files, entry counts and commands, the files written and removed, the commit command, and a refusal — abandons: One answer format per tool: a fourth answer format to freeze, publish as a JSON Schema and document, for a command a project runs once.
+- tsconfig-answer-split — `tsconfig-answer` at 0.3.0 gains `command: "split"` and a `split` key — abandons: The meaning of `tsconfig-answer`'s required `config`, which names the one configuration an answer judges. A split answer covers several configurations, so `config` must be bent to name something else or made optional for one command.
+
+Recommendation: split-format — Every `tsconfig-answer` judges one configuration, and its readers rely on `config` naming it. Split judges none and lists several, so a format of its own keeps both shapes exact. `tsconfig-answer` already takes the stamp 0.3.0 for the legacy refusal, so either option adds one stamp this cycle, and the split format's cost is only its documentation.
 
 ## 9b. Arbitrated questions
 
@@ -448,23 +480,27 @@ Settled:
 - Prune starts from the configuration's file at the base, capped by HEAD's, and never reads the working copy.
 - A configuration enters only through `init`. A configuration whose file the base lacks is newly listed growth, and one whose file the working copy lacks is not held and is refused.
 - `tsconfig-baseline` takes the stamp 0.3.0 for the new shape. The released 0.1.0 shape stays frozen, and a 0.1.0 file listing only `tsconfig.json` is read as that configuration's file.
-- `tsconfig-answer` keeps its 0.2.0 shape and stamp. `grownConfigs` holds at most the named configuration, and `grown` holds only its entries.
+- A legacy baseline is refused wherever `init`, `check`, `prune` or `raise` starts from it: the working copy for `init` and `check`, HEAD for `prune` and `raise`. It is read per configuration only at a base, and no command but `split` reads it in the working copy, to rewrite it.
+- `tsconfig-answer` takes the stamp 0.3.0 for the legacy baseline's refusal reason. `grownConfigs` holds at most the named configuration, and `grown` holds only its entries.
 - holdline's human lines name the configuration's file wherever they name `tsconfig-baseline.json` today: the prune line, the init line, and the raise header and its `git commit` line.
+- `split` prints, after writing, the `check` and `prune` pipes per configuration, the files that replace `tsconfig-baseline.json` in the wiring, and the `git add` and `git commit` lines of the split, as `raise` prints its commit line. Under `--json` it answers the same facts as data.
+- The change that brings the refusal runs `holdline tsconfig split` at holdline's root, leaving `tsconfig-baseline.json` (`tsconfig.json`'s), `tsconfig.test-baseline.json` and `tsconfig.site-baseline.json`.
 
 Left open:
 
-- The verdicts on q-name, q-format, q-legacy, q-split and q-own-wiring. The requirements follow the recommended options, and another verdict revises the requirements it names (q-legacy: r-legacy-cycle and r-legacy-warn; q-split: r-split, r-split-leaves-none and r-split-refuse).
-- Which existing refusal reason a missing file and a foreign file take: indicatively `no-baseline` for a missing file and `not-listed` for a file naming another configuration, both inside the closed list of `tsconfig-answer` 0.2.0.
+- The maintainer's amendment of 2026-12-15 changes two decisions, and they are to be recorded with `phax artifact decide`: q-legacy becomes `refuse`, replacing read-for-a-cycle, and q-own-wiring becomes `in-the-run`, for the baseline files only, replacing maintainer-after. The body is already written for those choices. Until they are recorded, the verdicts shown under q-legacy and q-own-wiring are the earlier ones.
+- The format of `split`'s `--json` answer: q-split-answer.
+- Which refusal reason each case takes. Indicatively, a missing file takes `no-baseline`, a file naming another configuration takes `not-listed`, and a legacy baseline takes a new `legacy-baseline`.
 - How `holdline/schemas` reports a 0.1.0 file that lists several configurations, since no single 0.3.0 value holds it. It is never read as one configuration's file.
-- The state where a legacy baseline and a configuration's own file both exist: whether the commands refuse it or the own file wins.
-- The exact wording of the `!` warning line, of `split`'s lines and of the refusals.
+- The exact wording of the refusals and of `split`'s lines, and the conventional commit message `split` prints.
 
 Constraints:
 
-- Protected paths stay untouched by the run: `tsconfig-baseline.json` and every `*-baseline.json`, `phax.json`, `wirings.test.ts`, `guardrails.test.ts`, the tsconfigs, `history.lock.json`, and the released modules under `src/contracts/frozen/`. The new 0.3.0 stamp is added as the release cycle's rules say.
-- holdline's gates run holdline from source over holdline's own legacy baseline, so every phase must leave `pnpm check:full`, `pnpm tsconfig:check` and `pnpm tsconfig:prune` green over it.
-- The chain and order criteria are tested end to end through the CLI over a real git repository, as the existing prune tests are, including a configuration in a subfolder.
-- The docs the run updates: `docs/tsconfig.md`, `docs/against-the-base.md` (TypeScript growth judged per configuration, and `raise` without a commit between configurations), `docs/formats.md`, the README and `docs/index.mdx` where they name the file, and `docs/releases/0.3.0.md`. The release notes say how to split, and which wiring to change: one protected write and one oxfmt argument per file.
+- The maintainer lifts, before the run, what holdline's own split needs: the `*-baseline.json` protected glob is narrowed to `oxlint-baseline.json` and `knip-baseline.json`, along with `prune-tsconfig`'s `protectedWrites`, `wirings.test.ts`'s expectation of it, and `src/contracts/frozen/tsconfig-baseline/` for its unreleased 0.3.0 module. The run edits neither `phax.json` nor `wirings.test.ts`. After the merge, the maintainer restores the protections, with the three files as the step's `protectedWrites`.
+- Every other protected path stays untouched by the run: `oxlint-baseline.json`, `knip-baseline.json`, `guardrails.test.ts`, the tsconfigs, `history.lock.json`, and the released modules under `src/contracts/frozen/`.
+- holdline's gates run holdline from source, and `prune-tsconfig` runs with HEAD at the phase's base. The phase that commits holdline's split must therefore come before any phase whose code refuses a legacy baseline at HEAD, and every phase must leave `pnpm check:full`, `pnpm tsconfig:check` and `pnpm tsconfig:prune` green.
+- The chain and order criteria are tested end to end through the CLI over a real git repository, as the existing prune tests are, including a configuration in a subfolder. `split`'s printed `git add` and `git commit` lines are run as printed in a test.
+- The docs the run updates: `docs/tsconfig.md`, `docs/against-the-base.md` (TypeScript growth judged per configuration, and `raise` without a commit between configurations), `docs/formats.md`, the README and `docs/index.mdx` where they name the file, and `docs/releases/0.3.0.md`. The release notes say that 0.3.0 refuses a 0.2.0 baseline listing several configurations until it is split, and that `split` prints the wiring to change.
 - No `as`, `!`, `any` or silencing comment. A baseline file is decoded by the format, never trusted.
 
 ## 11. Docs page
@@ -473,7 +509,7 @@ Page: docs/tsconfig.md
 
 Reader: A maintainer, or the agent in their project, who holds several TypeScript configurations (a `tsconfig.json` and a `tsconfig.test.json`, say) and wires their check, prune and raise by hand, in package scripts or in a phax run.
 
-Example: After `tsconfig.json`, which `tsconfig.test.json` extends, turns `erasableSyntaxOnly` on, the reader runs one prune per configuration with no commit between them. The page shows the `✓ pruned tsconfig-baseline.json …` and `✓ pruned tsconfig.test-baseline.json …` lines, then `git status` with both files modified. It then shows the phax step that lists each file under `protectedWrites`, and a project upgrading from 0.2.0 running `holdline tsconfig split` once.
+Example: After `tsconfig.json`, which `tsconfig.test.json` extends, turns `erasableSyntaxOnly` on, the reader runs one prune per configuration with no commit between them. The page shows the `✓ pruned tsconfig-baseline.json …` and `✓ pruned tsconfig.test-baseline.json …` lines, then `git status` with both files modified. It then shows the phax step that lists each file under `protectedWrites`. Last, it shows a project upgrading from 0.2.0: its check is refused, it runs `holdline tsconfig split` once, changes the wiring that `split` prints, and commits the split with the printed line.
 
 ## 12. Decision log
 
