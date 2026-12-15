@@ -151,9 +151,11 @@ maintainer, 2026-12-03). The rules of the queue:
       the next minor and runs `typecheck` and `test`; it names what it left in place. The code scan now gives one
       verdict on macOS and Linux: on CI it read no folder, since GNU `grep` exits 2 on the missing `tests/`. The CI
       `rehearsal` job takes about 8 minutes. Protections restored in holdline#54.
-- [ ] **`tsconfig-prune-chain`** — `docs/briefs/tsconfig-prune-chain.md` (the maintainer, 2026-12-15), spec. Prunes
-      of several configurations run one after another keep every drop; today each rewrites the file from the commit
-      and only the last counts. Found by the `tsconfig-erasable-and-lib-check` run, which waits on it.
+- [ ] **`tsconfig-baseline-per-config`** — `docs/briefs/tsconfig-baseline-per-config.md` (the maintainer,
+      2026-12-15), spec. One baseline file per TypeScript configuration: today the prunes of several configurations,
+      run one after another, each rewrite the shared file from the commit and only the last counts. Found by the
+      `tsconfig-erasable-and-lib-check` run, which runs again once this lands. Replaces `tsconfig-prune-chain`, whose
+      draft spec was abandoned (reading the working copy, or one call for every configuration, set aside).
 - [ ] **tsconfig debt** — the item above, next. `erasableSyntaxOnly` and `skipLibCheck` first, in
       `tsconfig-erasable-and-lib-check` (`docs/briefs/tsconfig-erasable-and-lib-check.md`, 2026-12-14), spec;
       `isolatedDeclarations` after. Measured on 2026-12-14, each option turned on alone:
