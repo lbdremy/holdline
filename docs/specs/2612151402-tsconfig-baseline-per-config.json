@@ -453,7 +453,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-name",
       "question": "How is a configuration's baseline file named, and where does it live?",
@@ -475,7 +476,29 @@
         }
       ],
       "recommendation": "beside-derived",
-      "rationale": "`tsconfig.json` keeps `tsconfig-baseline.json`, so most projects see no rename. Every root configuration's file matches the `*-baseline.json` glob already protected. A subfolder configuration is rare, and the cost of protecting it is one sentence in the docs. The requirements are written for this option."
+      "rationale": "`tsconfig.json` keeps `tsconfig-baseline.json`, so most projects see no rename. Every root configuration's file matches the `*-baseline.json` glob already protected. A subfolder configuration is rare, and the cost of protecting it is one sentence in the docs. The requirements are written for this option.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "beside-derived",
+        "abandoned": [
+          "folder",
+          "option"
+        ],
+        "why": "tsconfig.json keeps tsconfig-baseline.json; root files stay under the *-baseline.json glob.",
+        "advocate": "The strongest case for the folder option: every TypeScript baseline lives in one place, so a single protected path covers subfolder configurations too, and a reviewer finds them all at once.",
+        "principles": [
+          "S1",
+          "C1"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-15T14:12:39.192Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-format",
@@ -493,7 +516,29 @@
         }
       ],
       "recommendation": "names-config",
-      "rationale": "Renaming a configuration is rare and loud, while silently reading one configuration's exceptions as another's is the kind of miss holdline exists to stop. A 0.1.0 file listing only `tsconfig.json` also upgrades to this shape with no unknown fact. The requirements are written for this option."
+      "rationale": "Renaming a configuration is rare and loud, while silently reading one configuration's exceptions as another's is the kind of miss holdline exists to stop. A 0.1.0 file listing only `tsconfig.json` also upgrades to this shape with no unknown fact. The requirements are written for this option.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "names-config",
+        "abandoned": [
+          "unnamed"
+        ],
+        "why": "A copied or misnamed file must not be read silently as another configuration's exceptions.",
+        "advocate": "The strongest case for the unnamed option: the path is the single source of identity, so a rename or move needs only a file rename, with no second copy of the name to keep in sync.",
+        "principles": [
+          "S1",
+          "S3",
+          "E0"
+        ],
+        "reversibility": "irreversible",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-15T14:12:39.192Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-legacy",
@@ -511,7 +556,27 @@
         }
       ],
       "recommendation": "read-for-a-cycle",
-      "rationale": "The release cycle allows breaking 0.2.0's baselines but does not require it. Refusing breaks the very run that ships the change, and breaks every upgrading project before it splits. Reading for a cycle keeps everything green until `split` runs, and the warning makes the remaining loss visible. Refusing a legacy baseline is left to a later cycle. The requirements are written for this option."
+      "rationale": "The release cycle allows breaking 0.2.0's baselines but does not require it. Refusing breaks the very run that ships the change, and breaks every upgrading project before it splits. Reading for a cycle keeps everything green until `split` runs, and the warning makes the remaining loss visible. Refusing a legacy baseline is left to a later cycle. The requirements are written for this option.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "read-for-a-cycle",
+        "abandoned": [
+          "refuse"
+        ],
+        "why": "Keeps holdline's own gates and every upgrading project green until split; refusing comes in a later cycle.",
+        "advocate": "The strongest case for refusing: a refusal leaves one path through every command and no file with several writers, so the chain problem cannot recur for anyone who has not split.",
+        "principles": [
+          "S1"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-15T14:12:39.192Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-split",
@@ -529,7 +594,28 @@
         }
       ],
       "recommendation": "split-command",
-      "rationale": "A split moves entries without adding or lowering any. `check --base` proves that per configuration against the legacy base, so the command cannot hide growth. Settled point 1 is about the commands that judge and lower a configuration, and `split` is none of them. The requirements are written for this option."
+      "rationale": "A split moves entries without adding or lowering any. `check --base` proves that per configuration against the legacy base, so the command cannot hide growth. Settled point 1 is about the commands that judge and lower a configuration, and `split` is none of them. The requirements are written for this option.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "split-command",
+        "abandoned": [
+          "by-hand"
+        ],
+        "why": "A migration that moves entries without retyping, proven by check --base per configuration.",
+        "advocate": "The strongest case for by-hand: no new command to ship, document and freeze, and settled point 1 stays literally true, with no call that writes several configurations' files.",
+        "principles": [
+          "S1",
+          "C4"
+        ],
+        "reversibility": "costly",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-15T14:12:39.192Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-own-wiring",
@@ -547,10 +633,30 @@
         }
       ],
       "recommendation": "maintainer-after",
-      "rationale": "With the recommended legacy reading, holdline's gates stay green through the run, so nothing forces the protected edit into it. The maintainer's commit is small and mechanical: `split`, three `protectedWrites`, the oxfmt arguments, and the test's expected list."
+      "rationale": "With the recommended legacy reading, holdline's gates stay green through the run, so nothing forces the protected edit into it. The maintainer's commit is small and mechanical: `split`, three `protectedWrites`, the oxfmt arguments, and the test's expected list.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "maintainer-after",
+        "abandoned": [
+          "in-the-run"
+        ],
+        "why": "The run ships commands and docs; the maintainer's PR splits holdline's baseline and rewires it after the merge.",
+        "advocate": "The strongest case for doing it in the run: holdline holds itself to the new layout in the very change that ships it, so its own chain stops losing drops at once and no gap remains between release and adoption.",
+        "principles": [
+          "S1",
+          "S7"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-15T14:12:39.192Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "One baseline file per configuration, named after the configuration that `--project` names. `init`, `check`, `prune` and `raise` read and write only that file, from the folder holdline runs in.",

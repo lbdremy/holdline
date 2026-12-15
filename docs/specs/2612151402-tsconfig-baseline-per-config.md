@@ -384,6 +384,10 @@ Given a legacy baseline listing `tsconfig.json` and `tsconfig.test.json` beside 
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-name — How is a configuration's baseline file named, and where does it live?
 
 - beside-derived — Derived from `--project`, beside the configuration: `.json` → `-baseline.json` (`tsconfig.test.json` → `tsconfig.test-baseline.json`, `packages/a/tsconfig.json` → `packages/a/tsconfig-baseline.json`) — abandons: One place to find every TypeScript baseline. A subfolder configuration's file sits in its subfolder, where a root-only protected glob such as `*-baseline.json` may not reach it, so the docs must say how to protect it.
@@ -392,12 +396,18 @@ Given a legacy baseline listing `tsconfig.json` and `tsconfig.test.json` beside 
 
 Recommendation: beside-derived — `tsconfig.json` keeps `tsconfig-baseline.json`, so most projects see no rename. Every root configuration's file matches the `*-baseline.json` glob already protected. A subfolder configuration is rare, and the cost of protecting it is one sentence in the docs. The requirements are written for this option.
 
+Decision: beside-derived — by operator (Rémy Loubradou), 2026-12-15
+Why: tsconfig.json keeps tsconfig-baseline.json; root files stay under the *-baseline.json glob. Advocate: The strongest case for the folder option: every TypeScript baseline lives in one place, so a single protected path covers subfolder configurations too, and a reviewer finds them all at once. Principles: S1, C1. Reversibility: costly. Revised: none.
+
 ### q-format — Does the new format name its configuration?
 
 - names-config — Yes: `config` names the configuration, entries are `{ option, reason }`, and a file naming another configuration is refused — abandons: Free renaming: a configuration renamed by hand needs its file renamed and its `config` edited, or every command refuses it.
 - unnamed — No: the file's path is its identity, and entries are `{ option, reason }` — abandons: A file that says what it holds. A tool reading it through `holdline/schemas` cannot tell its configuration without its path, and a copied or misnamed file is silently judged as another configuration's exceptions.
 
 Recommendation: names-config — Renaming a configuration is rare and loud, while silently reading one configuration's exceptions as another's is the kind of miss holdline exists to stop. A 0.1.0 file listing only `tsconfig.json` also upgrades to this shape with no unknown fact. The requirements are written for this option.
+
+Decision: names-config — by operator (Rémy Loubradou), 2026-12-15
+Why: A copied or misnamed file must not be read silently as another configuration's exceptions. Advocate: The strongest case for the unnamed option: the path is the single source of identity, so a rename or move needs only a file rename, with no second copy of the name to keep in sync. Principles: S1, S3, E0. Reversibility: irreversible. Revised: none.
 
 ### q-legacy — What happens to a 0.2.0 baseline that lists several configurations (a legacy baseline)?
 
@@ -406,12 +416,18 @@ Recommendation: names-config — Renaming a configuration is rare and loud, whil
 
 Recommendation: read-for-a-cycle — The release cycle allows breaking 0.2.0's baselines but does not require it. Refusing breaks the very run that ships the change, and breaks every upgrading project before it splits. Reading for a cycle keeps everything green until `split` runs, and the warning makes the remaining loss visible. Refusing a legacy baseline is left to a later cycle. The requirements are written for this option.
 
+Decision: read-for-a-cycle — by operator (Rémy Loubradou), 2026-12-15
+Why: Keeps holdline's own gates and every upgrading project green until split; refusing comes in a later cycle. Advocate: The strongest case for refusing: a refusal leaves one path through every command and no file with several writers, so the chain problem cannot recur for anyone who has not split. Principles: S1. Reversibility: cheap. Revised: none.
+
 ### q-split — How does a project turn a legacy baseline into one file per configuration?
 
 - split-command — A one-time `holdline tsconfig split` that writes every listed configuration's file from the working copy's legacy baseline — abandons: The letter of settled point 1 for one call: `split` writes several configurations' files at once, though only once, from a file that already held them all, and never again.
 - by-hand — No command: the warning and the docs say which files to write and what goes in each — abandons: A migration that cannot mistype: every project retypes its entries and reasons into new files, and a dropped entry is only caught when `check` fails on a looser option.
 
 Recommendation: split-command — A split moves entries without adding or lowering any. `check --base` proves that per configuration against the legacy base, so the command cannot hide growth. Settled point 1 is about the commands that judge and lower a configuration, and `split` is none of them. The requirements are written for this option.
+
+Decision: split-command — by operator (Rémy Loubradou), 2026-12-15
+Why: A migration that moves entries without retyping, proven by check --base per configuration. Advocate: The strongest case for by-hand: no new command to ship, document and freeze, and settled point 1 stays literally true, with no call that writes several configurations' files. Principles: S1, C4. Reversibility: costly. Revised: none.
 
 ### q-own-wiring — Who switches holdline's own repository to one file per configuration, and when?
 
@@ -420,9 +436,8 @@ Recommendation: split-command — A split moves entries without adding or loweri
 
 Recommendation: maintainer-after — With the recommended legacy reading, holdline's gates stay green through the run, so nothing forces the protected edit into it. The maintainer's commit is small and mechanical: `split`, three `protectedWrites`, the oxfmt arguments, and the test's expected list.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: maintainer-after — by operator (Rémy Loubradou), 2026-12-15
+Why: The run ships commands and docs; the maintainer's PR splits holdline's baseline and rewires it after the merge. Advocate: The strongest case for doing it in the run: holdline holds itself to the new layout in the very change that ships it, so its own chain stops losing drops at once and no gap remains between release and adoption. Principles: S1, S7. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -459,3 +474,11 @@ Page: docs/tsconfig.md
 Reader: A maintainer, or the agent in their project, who holds several TypeScript configurations (a `tsconfig.json` and a `tsconfig.test.json`, say) and wires their check, prune and raise by hand, in package scripts or in a phax run.
 
 Example: After `tsconfig.json`, which `tsconfig.test.json` extends, turns `erasableSyntaxOnly` on, the reader runs one prune per configuration with no commit between them. The page shows the `✓ pruned tsconfig-baseline.json …` and `✓ pruned tsconfig.test-baseline.json …` lines, then `git status` with both files modified. It then shows the phax step that lists each file under `protectedWrites`, and a project upgrading from 0.2.0 running `holdline tsconfig split` once.
+
+## 12. Decision log
+
+- 2026-12-15 q-name decided beside-derived — operator (Rémy Loubradou)
+- 2026-12-15 q-format decided names-config — operator (Rémy Loubradou)
+- 2026-12-15 q-legacy decided read-for-a-cycle — operator (Rémy Loubradou)
+- 2026-12-15 q-split decided split-command — operator (Rémy Loubradou)
+- 2026-12-15 q-own-wiring decided maintainer-after — operator (Rémy Loubradou)
