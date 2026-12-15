@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Abandoned
 source-spec: docs/specs/2612151402-tsconfig-baseline-per-config.md
 completes-spec: true
 ---
