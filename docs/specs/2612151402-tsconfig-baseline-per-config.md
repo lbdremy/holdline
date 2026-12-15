@@ -423,12 +423,7 @@ Given a legacy baseline listing `tsconfig.json` and `tsconfig.test.json` beside 
 
 ## 9. Open questions
 
-### q-split-answer — Which format does `holdline tsconfig split --json` answer in?
-
-- split-format — A new format, `tsconfig-split-answer`, stamped 0.3.0: the configurations with their files, entry counts and commands, the files written and removed, the commit command, and a refusal — abandons: One answer format per tool: a fourth answer format to freeze, publish as a JSON Schema and document, for a command a project runs once.
-- tsconfig-answer-split — `tsconfig-answer` at 0.3.0 gains `command: "split"` and a `split` key — abandons: The meaning of `tsconfig-answer`'s required `config`, which names the one configuration an answer judges. A split answer covers several configurations, so `config` must be bent to name something else or made optional for one command.
-
-Recommendation: split-format — Every `tsconfig-answer` judges one configuration, and its readers rely on `config` naming it. Split judges none and lists several, so a format of its own keeps both shapes exact. `tsconfig-answer` already takes the stamp 0.3.0 for the legacy refusal, so either option adds one stamp this cycle, and the split format's cost is only its documentation.
+None.
 
 ## 9b. Arbitrated questions
 
@@ -460,8 +455,9 @@ Why: A copied or misnamed file must not be read silently as another configuratio
 
 Recommendation: read-for-a-cycle — The release cycle allows breaking 0.2.0's baselines but does not require it. Refusing breaks the very run that ships the change, and breaks every upgrading project before it splits. Reading for a cycle keeps everything green until `split` runs, and the warning makes the remaining loss visible. Refusing a legacy baseline is left to a later cycle. The requirements are written for this option.
 
-Decision: read-for-a-cycle — by operator (Rémy Loubradou), 2026-12-15
-Why: Keeps holdline's own gates and every upgrading project green until split; refusing comes in a later cycle. Advocate: The strongest case for refusing: a refusal leaves one path through every command and no file with several writers, so the chain problem cannot recur for anyone who has not split. Principles: S1. Reversibility: cheap. Revised: none.
+Decision: refuse — by operator (Rémy Loubradou), 2026-12-15
+Why: The new version forces the upgrade: no command operates on a legacy baseline, each names split. One path through every command and no legacy write; a legacy baseline is still read per configuration at the base, so check --base proves the split added nothing. Advocate: The strongest case for reading for a cycle: every upgrading project's CI stays green until it splits, at its own pace, and holdline's own run needs no lifted protection to keep its gates green. Principles: S3, S4, C2. Reversibility: cheap. Revised: productGoal, terminology, requirements, surface, nonGoals, acceptanceCriteria, planningNote, docsPage.
+Earlier decision: read-for-a-cycle — by operator (Rémy Loubradou), 2026-12-15
 
 ### q-split — How does a project turn a legacy baseline into one file per configuration?
 
@@ -480,8 +476,19 @@ Why: A migration that moves entries without retyping, proven by check --base per
 
 Recommendation: maintainer-after — With the recommended legacy reading, holdline's gates stay green through the run, so nothing forces the protected edit into it. The maintainer's commit is small and mechanical: `split`, three `protectedWrites`, the oxfmt arguments, and the test's expected list.
 
-Decision: maintainer-after — by operator (Rémy Loubradou), 2026-12-15
-Why: The run ships commands and docs; the maintainer's PR splits holdline's baseline and rewires it after the merge. Advocate: The strongest case for doing it in the run: holdline holds itself to the new layout in the very change that ships it, so its own chain stops losing drops at once and no gap remains between release and adoption. Principles: S1, S7. Reversibility: cheap. Revised: none.
+Decision: in-the-run — by operator (Rémy Loubradou), 2026-12-15
+Why: For the baseline files only: the refusal would make holdline's own gates refuse its legacy file, so the change that brings it also runs split at holdline's root. The maintainer lifts before the run (the *-baseline.json glob narrowed, prune-tsconfig's protectedWrites, wirings.test.ts, frozen/tsconfig-baseline) and restores after the merge with the three files; the run edits neither phax.json nor wirings.test.ts. Advocate: The strongest case for the maintainer splitting after the merge: no phase ever writes a protected path and no guardrail is ever lifted, so the run is held exactly as every other run is. Principles: S8, C4. Reversibility: cheap. Revised: acceptanceCriteria, planningNote.
+Earlier decision: maintainer-after — by operator (Rémy Loubradou), 2026-12-15
+
+### q-split-answer — Which format does `holdline tsconfig split --json` answer in?
+
+- split-format — A new format, `tsconfig-split-answer`, stamped 0.3.0: the configurations with their files, entry counts and commands, the files written and removed, the commit command, and a refusal — abandons: One answer format per tool: a fourth answer format to freeze, publish as a JSON Schema and document, for a command a project runs once.
+- tsconfig-answer-split — `tsconfig-answer` at 0.3.0 gains `command: "split"` and a `split` key — abandons: The meaning of `tsconfig-answer`'s required `config`, which names the one configuration an answer judges. A split answer covers several configurations, so `config` must be bent to name something else or made optional for one command.
+
+Recommendation: split-format — Every `tsconfig-answer` judges one configuration, and its readers rely on `config` naming it. Split judges none and lists several, so a format of its own keeps both shapes exact. `tsconfig-answer` already takes the stamp 0.3.0 for the legacy refusal, so either option adds one stamp this cycle, and the split format's cost is only its documentation.
+
+Decision: other — by operator (Rémy Loubradou), 2026-12-15
+Why: Neither: split is a one-time migration command, removed in the cycle that stops reading a legacy baseline at the base. It has no --json and no answer format; its contract is its exit code, the tsconfig-baseline 0.3.0 files it writes, and its human output (§5.19, §7). Advocate: The strongest case for the new split-format: a machine-readable answer lets tooling and agents read the wiring to change without scraping human output, with its own exact shape. Principles: S5, S4. Reversibility: cheap. Revised: requirements, surface, nonGoals, acceptanceCriteria, planningNote.
 
 ## 10. Implementation-planning note
 
@@ -500,8 +507,6 @@ Settled:
 
 Left open:
 
-- The maintainer's amendment of 2026-12-15 changes two decisions, and they are to be recorded with `phax artifact decide`: q-legacy becomes `refuse`, replacing read-for-a-cycle, and q-own-wiring becomes `in-the-run`, for the baseline files only, replacing maintainer-after. The body is already written for those choices. Until they are recorded, the verdicts shown under q-legacy and q-own-wiring are the earlier ones.
-- The maintainer's second amendment of 2026-12-15 answers q-split-answer with neither option: `split` gets no answer format and no `--json`. That is to be recorded with `phax artifact decide` as `other`, and the body is already written for it.
 - Which refusal reason each case takes. Indicatively, a missing file takes `no-baseline`, a file naming another configuration takes `not-listed`, and a legacy baseline takes a new `legacy-baseline`.
 - How `holdline/schemas` reports a 0.1.0 file that lists several configurations, since no single 0.3.0 value holds it. It is never read as one configuration's file.
 - The exact wording of the refusals and of `split`'s lines, and the conventional commit message `split` prints.
@@ -528,5 +533,8 @@ Example: After `tsconfig.json`, which `tsconfig.test.json` extends, turns `erasa
 - 2026-12-15 q-name decided beside-derived — operator (Rémy Loubradou)
 - 2026-12-15 q-format decided names-config — operator (Rémy Loubradou)
 - 2026-12-15 q-legacy decided read-for-a-cycle — operator (Rémy Loubradou)
+- 2026-12-15 q-legacy decided refuse — operator (Rémy Loubradou) — revised 8 sections
 - 2026-12-15 q-split decided split-command — operator (Rémy Loubradou)
 - 2026-12-15 q-own-wiring decided maintainer-after — operator (Rémy Loubradou)
+- 2026-12-15 q-own-wiring decided in-the-run — operator (Rémy Loubradou) — revised 2 sections
+- 2026-12-15 q-split-answer decided other — operator (Rémy Loubradou) — revised 5 sections
