@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-approval-record/0.25.0.json",
+  "artifact": "docs/specs/2612151402-tsconfig-baseline-per-config.md",
+  "specFingerprint": "fc45ce8e5630411259af859a764c33bcc044e7e7d872643ad1f252df3bcf68df",
+  "approvedAt": "2026-12-15T14:15:19.746Z",
+  "baseline": "bc271fc2feb2488bd490d640b4097d19a0b1c0f0",
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
