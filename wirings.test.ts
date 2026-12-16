@@ -219,7 +219,7 @@ describe("mise.toml", () => {
 
 describe("phax.json", () => {
   test("the baselines stay protected", () => {
-    expect(strings(field(phax, "protectedPaths"))).toEqual(
+    expect(strings(field(phax, "protectedPaths"))).toStrictEqual(
       expect.arrayContaining(["oxlint-baseline.json", "knip-baseline.json"]),
     );
   });
