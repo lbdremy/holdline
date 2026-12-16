@@ -59,7 +59,7 @@ describe("ac-raise-chain: raises of several configurations need no commit betwee
 
 describe("ac-legacy-refused: a legacy tsconfig-baseline.json at HEAD", () => {
   const MESSAGE =
-    "tsconfig-baseline.json at `HEAD` holds several configurations: split it once with `holdline tsconfig split` and commit the split, then raise.";
+    "tsconfig-baseline.json at `HEAD` holds configurations other than tsconfig.json alone: split it once with `holdline tsconfig split` and commit the split, then raise.";
 
   test.each(["tsconfig.json", TEST])("is refused for %s, writing nothing", (config) => {
     const project = chained();

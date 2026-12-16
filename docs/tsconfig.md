@@ -420,7 +420,7 @@ holdline 0.2.0 wrote every configuration into one `tsconfig-baseline.json`. When
 `tsconfig.json` alone, `check` refuses it:
 
 ```
-✗ tsconfig-baseline.json holds several configurations, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.
+✗ tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.
 ```
 
 `init` refuses it the same way. A file that lists only `tsconfig.json` is already that configuration's file, and needs
@@ -459,7 +459,7 @@ Then, in this order:
 3. Commit the split with the printed lines. Until then, `prune` and `raise` refuse the file committed at `HEAD`:
 
 ```
-✗ tsconfig-baseline.json at `HEAD` holds several configurations: split it once with `holdline tsconfig split` and commit the split, then prune.
+✗ tsconfig-baseline.json at `HEAD` holds configurations other than tsconfig.json alone: split it once with `holdline tsconfig split` and commit the split, then prune.
 ```
 
 A base that still holds the old file is read per configuration, so `check --base origin/main` shows that the split added
@@ -468,7 +468,7 @@ nothing.
 `split` reads the working copy only, with no stdin and no git, and it never stages or commits. It has no `--json`, which
 exits 64 as an unknown option. It exits 2, writing and removing nothing, when:
 
-- there is no `tsconfig-baseline.json`, or it holds one configuration alone: there is nothing to split
+- there is no `tsconfig-baseline.json`, or it already holds `tsconfig.json` alone: there is nothing to split
 - the file cannot be read, or holds two entries for one configuration and option
 - it lists a configuration whose file would leave the current folder
 - it lists a configuration whose folder does not exist
@@ -504,7 +504,7 @@ holdline exits 2 in each of these cases:
   value that differs from the pipe, which means that it is not the configuration piped.
 - No `typescript` package is installed here or above and `--typescript` is not given, or the version of the installed
   package cannot be read.
-- `tsconfig-baseline.json` lists several configurations (`legacy-baseline`). `check` and `init` refuse it in the
+- `tsconfig-baseline.json` lists configurations other than `tsconfig.json` alone (`legacy-baseline`). `check` and `init` refuse it in the
   working copy, and `prune` and `raise` at `HEAD`. See [Upgrading from 0.2.0](#upgrading-from-020).
 - The configuration is not held (`no-baseline`): `check` finds no file for it, `prune` finds none committed at the base
   or at `HEAD`, or `raise` finds none at `HEAD`.
@@ -535,7 +535,7 @@ A file that names another configuration is refused with both names:
 2. the named configuration
 3. the pipe
 4. the TypeScript version
-5. a `tsconfig-baseline.json` that lists several configurations
+5. a `tsconfig-baseline.json` that lists configurations other than `tsconfig.json` alone
 6. the baseline
 
 ## `--json`

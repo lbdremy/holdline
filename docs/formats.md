@@ -199,7 +199,8 @@ no work tree or when git does not run. In that case, a `--base` is refused with 
 unchanged. `raise` changed no baseline format.
 
 `tsconfig-answer` is now at 0.3.0, which adds the refusal reason `legacy-baseline`: a `tsconfig-baseline.json` that
-holds several configurations. A 0.2.0 answer is upgraded unchanged.
+holds configurations other than `tsconfig.json` alone, as holdline 0.2.0 wrote it. A 0.2.0 answer is upgraded
+unchanged.
 
 At 0.2.0, `command` may be `raise`, and each answer's closed list of refusal reasons gains `baseline-modified`: the
 working copy's baseline differs from `HEAD`'s. A `raise` that was not refused sets `raised`:
