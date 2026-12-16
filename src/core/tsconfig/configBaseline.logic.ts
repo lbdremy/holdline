@@ -4,7 +4,9 @@
 // 0.2.0 wrote for every configuration at once. Reading a legacy root file as a slice is the shipped
 // behaviour at a base. Elsewhere it is transitional: the working copy for `check`, until the
 // `legacy-baseline` refusal replaces it in phase-07. A configuration read is projected into the
-// model the comparisons use, `{ configs: [project], entries }`, so that they run unchanged.
+// model the comparisons use, `{ configs: [project], entries }`, so that they run unchanged. It also
+// holds the rule a `--project` path follows, so that its file stays under the folder holdline runs
+// in, and the refusal every command shares for a legacy `tsconfig-baseline.json`.
 import { holdline } from "../../contracts/holdline.js";
 import type { Refusal } from "./answer.logic.js";
 import { readBaselineFile } from "./baseline.logic.js";
@@ -35,13 +37,39 @@ export function baselineFileFor(project: string): string {
 
 /** Whether the root `tsconfig-baseline.json`'s text `rootText` is a legacy baseline: a 0.1.0 file
  *  listing anything but tsconfig.json alone. A missing or unreadable file is not; whoever reads it
- *  as its own file refuses it. */
+ *  refuses an unreadable one (`readConfigBaseline` does, in every state). */
 export function isLegacy(rootText: string | null): boolean {
   if (rootText === null) {
     return false;
   }
   const read = holdline.parse["tsconfig-baseline"](rootText);
   return read.ok && "configs" in read.value;
+}
+
+/** The refusal of a working copy whose `tsconfig-baseline.json` is a legacy baseline (`isLegacy`):
+ *  `init` refuses it before any other baseline refusal, and `check` shares it from phase-07. A
+ *  refusal of a legacy root at a commit (HEAD, for `raise` and `prune`) belongs beside it. */
+export const LEGACY_REFUSAL: Refusal = {
+  reason: "legacy-baseline",
+  message: `${LEGACY_FILE} holds several configurations, as holdline 0.2.0 wrote it: split it once with \`holdline tsconfig split\`, then commit the split.`,
+};
+
+/** Why the `--project` path `project` cannot name a configuration (a sentence naming `project`), or
+ *  `null` when it can: the path must end with `.json` and stay under the folder holdline runs in,
+ *  so it is neither absolute (a leading `/`, `\` read as `/`, or a drive such as `C:`) nor holds a
+ *  `..` segment. Its baseline file, named after it, then stays under that folder too. */
+export function unnamedProject(project: string): string | null {
+  const path = project.replaceAll("\\", "/");
+  if (path.startsWith("/") || /^[A-Za-z]:/u.test(path)) {
+    return `${project} is absolute: give the configuration's path from the folder holdline runs in`;
+  }
+  if (path.split("/").includes("..")) {
+    return `${project} leaves the folder holdline runs in: give the configuration's path under it, with no .. segment`;
+  }
+  if (!path.endsWith(JSON_SUFFIX)) {
+    return `${project} names no .json file: give the configuration's file, for example tsconfig.test.json`;
+  }
+  return null;
 }
 
 /** A configuration as one state holds it: held, with its projection; not held; or refused. */
@@ -102,8 +130,8 @@ function ownRead(read: BaselineFile, project: string, named: string): ConfigBase
 /** Reads `project` in one state from `texts`; `at` follows each file a refusal names (`""` for the
  *  working copy). Its own file, present, must name it: one naming another configuration, or a
  *  legacy file other than the root, is refused `not-listed`. A legacy root is read as its slice,
- *  whether it is the configuration's own file or stands beside a missing one. Otherwise it is not
- *  held. */
+ *  whether it is the configuration's own file or stands beside a missing one; a root beside a
+ *  missing one that cannot be read is refused `baseline-unreadable`. Otherwise it is not held. */
 export function readConfigBaseline(
   project: string,
   texts: StateTexts,
@@ -122,11 +150,18 @@ export function readConfigBaseline(
       : ownRead(read.file, project, named);
   }
   const { root: rootText } = texts;
-  if (file === LEGACY_FILE || rootText === null || !isLegacy(rootText)) {
+  if (file === LEGACY_FILE || rootText === null) {
     return { kind: "not-held" };
   }
   const root = readBaselineFile(rootText, namedIn(LEGACY_FILE, at));
-  return root.ok
-    ? sliceOf(root.file.baseline, project)
-    : { kind: "refused", refusal: root.refusal };
+  if (root.ok) {
+    return root.file.kind === "legacy"
+      ? sliceOf(root.file.baseline, project)
+      : { kind: "not-held" };
+  }
+  // An unreadable root may be a legacy baseline holding the configuration: refused, never read as
+  // not held. Two entries for an option in tsconfig.json's own file are that file's refusal alone.
+  return root.refusal.reason === "baseline-unreadable" || isLegacy(rootText)
+    ? { kind: "refused", refusal: root.refusal }
+    : { kind: "not-held" };
 }

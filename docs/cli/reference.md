@@ -177,7 +177,7 @@ Exit codes:
   - `--base` is given where git does not answer
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. The path ends with .json and stays under this folder: an absolute path, or one with a .. segment, is refused with exit code 64. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
@@ -214,7 +214,7 @@ Exit codes:
   - the configuration's baseline file already holds it. Lower it with `holdline tsconfig prune`
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. The path ends with .json and stays under this folder: an absolute path, or one with a .. segment, is refused with exit code 64. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
@@ -248,7 +248,7 @@ Exit codes:
   - git does not answer in the folder
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. The path ends with .json and stays under this folder: an absolute path, or one with a .. segment, is refused with exit code 64. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
@@ -285,7 +285,7 @@ Exit codes:
 - 64: `--reason` is empty.
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. The path ends with .json and stays under this folder: an absolute path, or one with a .. segment, is refused with exit code 64. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above

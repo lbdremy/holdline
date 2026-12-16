@@ -59,6 +59,7 @@ const workingTexts = (inputs: CheckInputs): Effect.Effect<StateTexts> =>
     if (file === LEGACY_FILE) {
       return { own, root: own };
     }
+    // phase-07 must read the root regardless of the own file, so a legacy root beside one is refused.
     return { own, root: own === null ? yield* inputs.baselineText(LEGACY_FILE) : null };
   });
 

@@ -16,6 +16,7 @@ import {
   DEFAULT_PROJECT,
   init,
   normalisedProject,
+  projectProblem,
   prune,
   raise,
   refuse,
@@ -57,13 +58,13 @@ const VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-
 
 /** The options every tsconfig command takes. */
 const ConfigFlags = Schema.Struct({
-  project: Schema.String.pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_PROJECT)),
-  ).annotateKey({
-    identifier: "path",
-    description:
-      "The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json",
-  }),
+  project: Schema.String.check(Schema.makeFilter((project) => projectProblem(project) ?? undefined))
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_PROJECT)))
+    .annotateKey({
+      identifier: "path",
+      description:
+        "The configuration piped in, given by its path from this folder. The path ends with .json and stays under this folder: an absolute path, or one with a .. segment, is refused with exit code 64. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json",
+    }),
   typescript: Schema.optionalKey(Schema.String.check(Schema.isPattern(VERSION))).annotateKey({
     identifier: "version",
     description:
