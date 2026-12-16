@@ -170,6 +170,30 @@ describe("split refuses, deciding no write and no removal", () => {
     expect(splitOf(files)).toStrictEqual({ ok: false, message });
   });
 
+  test("two entries for a configuration and option, spelt two ways", () => {
+    const twice = writeTsconfigBaselineV010({
+      configs: [TEST],
+      entries: [debt(TEST, "skipLibCheck"), debt("./tsconfig.test.json", "skipLibCheck")],
+    });
+    expect(splitOf({ [ROOT]: twice })).toStrictEqual({
+      ok: false,
+      message:
+        "tsconfig-baseline.json holds more than one entry for tsconfig.test.json skipLibCheck: keep one entry per configuration and option.",
+    });
+  });
+
+  test("two configurations whose files are one where case is ignored, naming both", () => {
+    const clash = writeTsconfigBaselineV010({
+      configs: [TEST, "Tsconfig.test.json"],
+      entries: [debt(TEST, "skipLibCheck"), debt("Tsconfig.test.json", "noEmit")],
+    });
+    expect(splitOf({ [ROOT]: clash })).toStrictEqual({
+      ok: false,
+      message:
+        "tsconfig-baseline.json lists tsconfig.test.json and Tsconfig.test.json, which split would write to one file, Tsconfig.test-baseline.json: merge them into one configuration in tsconfig-baseline.json, then split",
+    });
+  });
+
   test("a configuration whose folder does not exist", () => {
     const listed = writeTsconfigBaselineV010({
       configs: ["tsconfig.json", "web/tsconfig.json"],
@@ -236,4 +260,35 @@ describe("a split keeps every entry", () => {
       { seed: 20_261_216, numRuns: 200 },
     );
   });
+});
+
+const SLASHED = String.raw`packages\a//tsconfig.json`;
+
+describe("split names each configuration as the baseline files name it", () => {
+  test.each([
+    { spelt: "one listed two ways", listed: [TEST, `./${TEST}`], named: [TEST, `./${TEST}`] },
+    {
+      spelt: "an entry naming a listed one another way",
+      listed: [TEST],
+      named: [TEST, `.//${TEST}`],
+    },
+    { spelt: "one not normalised", listed: ["./x.json"], named: ["./x.json"], config: "x.json" },
+    {
+      spelt: "one with a backslash and a repeated slash",
+      listed: [SLASHED],
+      named: [SLASHED, "packages/a/tsconfig.json"],
+      config: "packages/a/tsconfig.json",
+    },
+  ])(
+    "$spelt: one file, under the normalised name, every entry kept",
+    ({ listed, named, config = TEST }) => {
+      const entries = named.map((name, index) => debt(name, `option${String(index)}`));
+      const done = splitDone({ [ROOT]: writeTsconfigBaselineV010({ configs: listed, entries }) });
+      expect(done.rows.map((row) => row.config)).toStrictEqual([config]);
+      expect(done.writes).toHaveLength(1);
+      const written = done.writes.flatMap(({ text }) => taggedEntries(text));
+      const kept = entries.map(({ option, reason }) => ({ config, option, reason }));
+      expect(sorted(written)).toStrictEqual(sorted(kept));
+    },
+  );
 });

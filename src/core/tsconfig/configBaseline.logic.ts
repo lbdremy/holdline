@@ -8,7 +8,7 @@
 // rule a `--project` path follows, so that its file stays under the folder holdline runs in.
 import { holdline } from "../../contracts/holdline.js";
 import type { Refusal } from "./answer.logic.js";
-import { readBaselineFile } from "./baseline.logic.js";
+import { orderedEntries, readBaselineFile } from "./baseline.logic.js";
 import type { BaselineFile, TsconfigBaseline } from "./baseline.logic.js";
 
 /** The file holdline 0.2.0 wrote every configuration in, and tsconfig.json's own file. */
@@ -94,16 +94,21 @@ export interface StateTexts {
 const namedIn = (file: string, at: string): string => `${file}${at}`;
 
 /** `project`'s slice of the legacy `baseline`: held with its entries when listed, not held
- *  otherwise. */
+ *  otherwise. A configuration it names is read as the baseline files name it (`posixPath`), as
+ *  `project` is, and its entries are given that name. */
 function sliceOf(baseline: TsconfigBaseline, project: string): ConfigBaselineRead {
-  if (!baseline.configs.includes(project)) {
+  if (!baseline.configs.some((config) => posixPath(config) === project)) {
     return { kind: "not-held" };
   }
   return {
     kind: "held",
     baseline: {
       configs: [project],
-      entries: baseline.entries.filter(({ config }) => config === project),
+      entries: orderedEntries(
+        baseline.entries
+          .filter(({ config }) => posixPath(config) === project)
+          .map(({ option, reason }) => ({ config: project, option, reason })),
+      ),
     },
   };
 }

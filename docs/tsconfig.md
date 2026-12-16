@@ -472,7 +472,12 @@ exits 64 as an unknown option. It exits 2, writing and removing nothing, when:
 - the file cannot be read, or holds two entries for one configuration and option
 - it lists a configuration whose file would leave the current folder
 - it lists a configuration whose folder does not exist
+- it lists two configurations whose files are one where case is ignored, such as `tsconfig.test.json` and
+  `Tsconfig.test.json`
 - a file that it would write already exists
+
+`split` names each configuration as the baseline files do: `./tsconfig.test.json` and `tsconfig.test.json` are one
+configuration, named `tsconfig.test.json`, and its file holds the entries of both.
 
 It writes `tsconfig-baseline.json` last, so a write that fails leaves the old file whole.
 

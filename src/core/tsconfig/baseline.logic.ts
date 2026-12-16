@@ -39,11 +39,11 @@ function byKey(a: TsconfigEntry, b: TsconfigEntry): number {
 }
 
 /** `entries` ordered by configuration, then option. */
-const orderedEntries = (entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] =>
+export const orderedEntries = (entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] =>
   entries.toSorted(byKey);
 
 /** The configurations and options more than one entry names, each once, ordered. */
-function repeated(entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] {
+export function repeated(entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] {
   const met = new Set<string>();
   const twice = new Map<string, TsconfigEntry>();
   for (const item of entries) {
@@ -54,6 +54,12 @@ function repeated(entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] {
     met.add(key);
   }
   return orderedEntries([...twice.values()]);
+}
+
+/** The sentence that refuses the file `named` for the entries `twice` (`repeated`) names. */
+export function repeatedMessage(named: string, twice: readonly TsconfigEntry[]): string {
+  const keys = twice.map(({ config, option }) => `${config} ${option}`).join(", ");
+  return `${named} holds more than one entry for ${keys}: keep one entry per configuration and option.`;
 }
 
 /** A baseline file as read: one configuration's (at 0.3.0, or a 0.1.0 file listing only
@@ -103,13 +109,9 @@ export function readBaselineFile(
   const { configs, entries } = file.baseline;
   const twice = repeated(entries);
   if (twice.length > 0) {
-    const keys = twice.map(({ config, option }) => `${config} ${option}`).join(", ");
     return {
       ok: false,
-      refusal: {
-        reason: "duplicate-entries",
-        message: `${named} holds more than one entry for ${keys}: keep one entry per configuration and option.`,
-      },
+      refusal: { reason: "duplicate-entries", message: repeatedMessage(named, twice) },
     };
   }
   const baseline = { configs, entries: orderedEntries(entries) };
