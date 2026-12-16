@@ -66,7 +66,7 @@ Without this configuration the preflight check will fail before any agent spawns
 - `holdline tsconfig split` has no output contract and no `--json`. The command library declares `--json` and `--json-schema` on every command today. phase-05 adds a per-command opt-out to the library, for a command that declares no output, so that `--json` is an unknown option there (exit 64). Its refusals are declared errors that exit 2, on stderr. It checks every target before it writes anything, writes the files and then removes the legacy file, and lists `tsconfig-baseline.json` first in its `git add` and `git commit` lines, then the other files sorted.
 - phase-06 changes `package.json`'s `tsconfig:prune` so that it formats the three files. `package.json` is not a protected path. The prune step's command in `phax.json`, its `protectedWrites` and `wirings.test.ts` are the maintainer's restore, after the merge.
 
-## Open questions
+## Arbitrated questions
 
 ### q-answer-lift — The spec settles that `tsconfig-answer` takes the stamp 0.3.0 for the legacy baseline's refusal reason. docs/formats.md and the history check then require a new module, `src/contracts/frozen/tsconfig-answer/v0.3.0.ts`. The maintainer's decided lift (q-frozen-lift: lift-one-folder) opens only `src/contracts/frozen/tsconfig-baseline/`, and keeps every other format's folder protected, `tsconfig-answer`'s included. How is that module written?
 
@@ -75,12 +75,23 @@ Without this configuration the preflight check will fail before any agent spawns
 
 Recommendation: lift-answer-folder — The settled spec needs the module, and the lift that the maintainer already decided for `tsconfig-baseline` is the documented, history-checked route for a format change. The narrowed patterns keep both released answer modules protected, so only the opened version's new shape is writable. phase-01's instructions spell out that shape (the 0.2.0 shape plus one literal, and an identity upgrade), and the reviewer holds the phase to it.
 
+Decision: lift-answer-folder — by operator (Rémy Loubradou), 2026-12-16
+Why: The settled spec needs the module; the released answer modules stay protected. Advocate: The strongest case for reuse-reason: no second frozen folder is ever opened to the run and no new answer stamp is frozen at the cut, while the message alone already tells the reader to run `holdline tsconfig split`. Principles: P9, C1, E0. Reversibility: cheap. Revised: none. Phase: phase-01.
+
 ### q-grant-split — phase-06 must run the shipped `holdline tsconfig split` at holdline's root, then format the three files as the prune step does. Neither `pnpm holdline tsconfig split` nor that `pnpm exec oxfmt` command is in `security.agentCommands` or in the gate's steps. Are they granted to the run's sessions?
 
 - grant-narrow — Grant exactly `pnpm holdline tsconfig split` and `pnpm exec oxfmt tsconfig-baseline.json tsconfig.site-baseline.json tsconfig.test-baseline.json` for the run, and remove both with the restore after the merge — abandons: A session that cannot run the code it writes outside the gate. `pnpm holdline` runs holdline from the source the session itself edits. Any phase's session (not only phase-06's) could change `src/cli/main.ts` and then run any code through the granted `split`. It can already run code it writes through the gate's `pnpm test`, so the reach widens little, but it widens. The oxfmt grant only formats three named files.
 - hand-written — No grant: phase-06 writes the three files with the Edit tool, exactly as `split` would, and a test proves that `split`'s output over a copy of the legacy file equals them — abandons: The brief's proof on the real file: holdline's own split is not made by the shipped command. The handoff cannot show the command's real output at holdline's root, and the three files are typed by an agent, entry by entry. A test catches a dropped entry or reason only if the test itself is right.
 
 Recommendation: grant-narrow — The brief asks for the split to run as the shipped command, with its full output in the handoff. That is the strongest evidence the migration works on the very file that motivated it. The added reach is small next to the gate's `pnpm test`, which already runs session-written code. The grant is narrow (one subcommand, one formatter call on three fixed files) and is removed at the restore.
+
+Decision: grant-narrow — by operator (Rémy Loubradou), 2026-12-16
+Why: holdline's own split is made by the shipped command, its real output in the handoff; both grants go with the restore. Advocate: The strongest case for hand-written: no session gains a new way to run code it has just edited outside the gate, and a test comparing `split`'s output with the hand-written files still proves they agree. Principles: C4, C1. Reversibility: cheap. Revised: none. Phase: phase-06.
+
+## Decision log
+
+- 2026-12-16 q-answer-lift decided lift-answer-folder — operator (Rémy Loubradou)
+- 2026-12-16 q-grant-split decided grant-narrow — operator (Rémy Loubradou)
 
 ---
 
