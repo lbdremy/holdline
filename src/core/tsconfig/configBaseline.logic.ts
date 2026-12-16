@@ -2,11 +2,12 @@
 // `tsconfig.test-baseline.json`), and how a configuration is read in one state, a commit or the
 // working copy: its own file, or its slice of a legacy `tsconfig-baseline.json`, the file holdline
 // 0.2.0 wrote for every configuration at once. Reading a legacy root file as a slice is the shipped
-// behaviour at a base. Elsewhere it is transitional: the working copy for `check`, until the
-// `legacy-baseline` refusal replaces it in phase-07. A configuration read is projected into the
-// model the comparisons use, `{ configs: [project], entries }`, so that they run unchanged. It also
-// holds the rule a `--project` path follows, so that its file stays under the folder holdline runs
-// in, and the refusal every command shares for a legacy `tsconfig-baseline.json`.
+// behaviour at a base. Elsewhere it is transitional: the working copy for `check` and HEAD for
+// `prune`, until the `legacy-baseline` refusal replaces both in phase-07. A configuration read is
+// projected into the model the comparisons use, `{ configs: [project], entries }`, so that they run
+// unchanged. It also holds the rule a `--project` path follows, so that its file stays under the
+// folder holdline runs in, and the refusal every command shares for a legacy
+// `tsconfig-baseline.json`.
 import { holdline } from "../../contracts/holdline.js";
 import type { Refusal } from "./answer.logic.js";
 import { readBaselineFile } from "./baseline.logic.js";

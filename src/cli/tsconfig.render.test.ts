@@ -146,6 +146,12 @@ describe("renderTsconfigAnswer", () => {
         "✓ pruned tsconfig-baseline.json from main: tsconfig.json, 0 dropped",
       );
     });
+
+    test("names the configuration's own file", () => {
+      expect(renderTsconfigAnswer({ ...pruned([]), config: "packages/a/tsconfig.json" })).toBe(
+        "✓ pruned packages/a/tsconfig-baseline.json from main: packages/a/tsconfig.json, 0 dropped",
+      );
+    });
   });
 
   test("prints nothing on stdout for a refusal, and its sentence as the note", () => {

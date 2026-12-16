@@ -5,7 +5,7 @@
 // path.
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
-import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/testing/tsconfigBaselineV010.js";
 import type { TsconfigEntry } from "./baseline.logic.js";
 import {
   baselineFileFor,

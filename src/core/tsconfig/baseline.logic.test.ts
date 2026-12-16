@@ -2,13 +2,12 @@
 // entry, and, for the checked configuration, its entries, the ones no longer needed, the ones
 // without a reason and its size.
 import { describe, expect, test } from "vitest";
-import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/testing/tsconfigBaselineV010.js";
 import {
   entriesFor,
-  isListed,
   newConfigs,
   prunedBaseline,
-  readBaseline,
+  readBaselineFile,
   sizeOf,
   staleEntries,
   unaccepted,
@@ -30,16 +29,16 @@ const textOf = (configs: readonly string[], entries: readonly TsconfigEntry[]): 
 
 /** The baseline `text` holds; a text that cannot be read fails the test. */
 function baselineOf(text: string): TsconfigBaseline {
-  const read = readBaseline(text, FILE);
+  const read = readBaselineFile(text, FILE);
   if (!read.ok) {
     throw new Error(read.refusal.message);
   }
-  return read.baseline;
+  return read.file.baseline;
 }
 
 /** The refusal of `text`; a text that is read fails the test. */
 function refusalOf(text: string): { readonly reason: string; readonly message: string } {
-  const read = readBaseline(text, FILE);
+  const read = readBaselineFile(text, FILE);
   if (read.ok) {
     throw new Error("the baseline was read");
   }
@@ -48,7 +47,7 @@ function refusalOf(text: string): { readonly reason: string; readonly message: s
 
 const SET = setFor(parseVersion("7.0.2") ?? { major: 0, minor: 0, patch: 0 }, true);
 
-describe("readBaseline", () => {
+describe("readBaselineFile", () => {
   test("reads the configurations and the entries, ordered by configuration then option", () => {
     const entries = [
       entry("skipLibCheck", "debt", "tsconfig.test.json"),
@@ -83,7 +82,7 @@ describe("readBaseline", () => {
       ["tsconfig.json"],
       [entry("skipLibCheck"), entry("skipLibCheck", "why"), entry("skipLibCheck", "again")],
     );
-    expect(readBaseline(text, FILE)).toStrictEqual({
+    expect(readBaselineFile(text, FILE)).toStrictEqual({
       ok: false,
       refusal: {
         reason: "duplicate-entries",
@@ -104,11 +103,6 @@ describe("a configuration's entries", () => {
       ],
     ),
   );
-
-  test("are listed only under the configurations init ran for", () => {
-    expect(isListed(baseline, "tsconfig.json")).toBe(true);
-    expect(isListed(baseline, "tsconfig.build.json")).toBe(false);
-  });
 
   test("are its own, ordered, and counted with their debt", () => {
     const entries = entriesFor(baseline, "tsconfig.json");

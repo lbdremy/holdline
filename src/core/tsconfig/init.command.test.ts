@@ -4,7 +4,7 @@
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import { heldBy } from "../../contracts/testing/heldTsconfigBaseline.js";
-import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/testing/tsconfigBaselineV010.js";
 import type { Stdin } from "../baseline/index.js";
 import { init } from "./index.js";
 import type { Addition } from "./effective.logic.js";

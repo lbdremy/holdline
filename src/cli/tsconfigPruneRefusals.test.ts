@@ -111,7 +111,7 @@ describe("holdline tsconfig prune refuses with 2, leaving every file's bytes", (
     expect(ran.stderr).toContain(says);
   });
 
-  test("a configuration the committed baseline does not list names it and init", () => {
+  test("a configuration the base holds no baseline file for names it and init", () => {
     const project = committed(OPTIONS, baselineOf(["tsconfig.json"]));
     project.write({ "tsconfig.build.json": '{ "extends": "./tsconfig.json" }\n' });
     const ran = refusedPrune(project, resolvedOf(OPTIONS), [

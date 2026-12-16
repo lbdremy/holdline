@@ -1,9 +1,9 @@
 // A tsconfig baseline file as the commands read it: refused when its text cannot be read or holds
 // two entries for a configuration and option, and told apart as one configuration's or a legacy
 // one listing several (configBaseline.logic.ts reads a configuration through it); then, for the
-// checked configuration, whether it is listed, its entries, the ones no longer needed, the ones
-// without a reason, and the size an answer reports. An entry is keyed by configuration and option
-// and has no count, so its comparison is its own, not the shared counted one.
+// checked configuration, its entries, the ones no longer needed, the ones without a reason, and
+// the size an answer reports. An entry is keyed by configuration and option and has no count, so
+// its comparison is its own, not the shared counted one.
 import { holdline } from "../../contracts/holdline.js";
 import type {
   TsconfigBaselineFile,
@@ -26,11 +26,6 @@ export interface TsconfigBaseline {
   readonly configs: readonly string[];
   readonly entries: readonly TsconfigEntry[];
 }
-
-/** The baseline, or why a command cannot start from it. */
-type BaselineRead =
-  | { readonly ok: true; readonly baseline: TsconfigBaseline }
-  | { readonly ok: false; readonly refusal: Refusal };
 
 /** Which of two entries comes first: by configuration, then option, as plain strings. */
 function byKey(a: TsconfigEntry, b: TsconfigEntry): number {
@@ -120,16 +115,6 @@ export function readBaselineFile(
   const baseline = { configs, entries: orderedEntries(entries) };
   return { ok: true, file: { ...file, baseline } };
 }
-
-/** Reads a baseline's text as the model, refusing what `readBaselineFile` refuses. */
-export function readBaseline(text: string, named: string): BaselineRead {
-  const read = readBaselineFile(text, named);
-  return read.ok ? { ok: true, baseline: read.file.baseline } : read;
-}
-
-/** Whether `config` is listed: `holdline tsconfig init` ran for it. */
-export const isListed = (baseline: TsconfigBaseline, config: string): boolean =>
-  baseline.configs.includes(config);
 
 /** The entries of `config`, ordered by option. */
 export const entriesFor = (baseline: TsconfigBaseline, config: string): readonly TsconfigEntry[] =>

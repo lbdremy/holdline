@@ -15,10 +15,6 @@ import { readResolved } from "./resolved.logic.js";
 import { isNewerThanNewest, NEWEST_SET, parseVersion, setFor } from "./strictest.logic.js";
 import type { Row, Version } from "./strictest.logic.js";
 
-/** The baseline `prune` still holds for every configuration, at the root of the folder holdline
- *  runs in, until it moves to each configuration's own file. */
-export const BASELINE_FILE = "tsconfig-baseline.json";
-
 /** The configuration holdline holds when `--project` is not given. */
 export const DEFAULT_PROJECT = "tsconfig.json";
 
