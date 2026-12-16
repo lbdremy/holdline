@@ -4,9 +4,9 @@ This page is for a maintainer who holds the compiler options of a TypeScript pro
 the agent that works in that project.
 
 holdline compares the options of each `tsconfig.json` in your project with the strictest set of options that it ships.
-The exceptions that your project accepts are kept in `tsconfig-baseline.json`, which you commit beside the code, and
-each exception has its reason. When an option is looser than the strictest value and has no entry in the baseline, the
-check fails. holdline reads on stdin the configuration that `tsc --showConfig` prints, so you run `tsc` yourself, and
+The exceptions that your project accepts are kept in one baseline file per configuration, which you commit beside the
+code, and each exception has its reason. When an option is looser than the strictest value and has no entry in the
+configuration's file, the check fails. holdline reads on stdin the configuration that `tsc --showConfig` prints, so you run `tsc` yourself, and
 holdline never does.
 
 Run every command from the folder that holds the configurations, which is usually the root of the project, and run it
@@ -81,12 +81,42 @@ TypeScript 6.0 on, `strict` and `noUncheckedSideEffectImports` are on when they 
 same holds for `forceConsistentCasingInFileNames`. When the running release is above 7.0, holdline holds it to the set
 and the defaults of 7.0, which is the newest release that holdline ships, and every answer names both releases.
 
+## One baseline file per configuration
+
+Each configuration's exceptions are in its own file, named after the configuration: its path with the final `.json`
+replaced by `-baseline.json`.
+
+| Configuration              | Its baseline file                   |
+| -------------------------- | ----------------------------------- |
+| `tsconfig.json`            | `tsconfig-baseline.json`            |
+| `tsconfig.test.json`       | `tsconfig.test-baseline.json`       |
+| `packages/a/tsconfig.json` | `packages/a/tsconfig-baseline.json` |
+
+Every command reads and writes only the file of the configuration that `--project` names. So a prune or a raise of one
+configuration never touches another's file, and several of them chain with no commit between them.
+
+A file names its configuration under `config`, and holds one entry per option:
+
+```json
+{
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.3.0/json/tsconfig-baseline.schema.json",
+  "$comment": "Written by holdline: the compiler options this configuration keeps looser than the strictest, each with its reason. Turn an option on and run `holdline tsconfig prune` to remove its entry; only the maintainer adds one, by hand, with its reason.",
+  "config": "tsconfig.test.json",
+  "entries": [
+    {
+      "option": "skipLibCheck",
+      "reason": "debt"
+    }
+  ]
+}
+```
+
 ## List each configuration once
 
 ```sh
 tsc --showConfig -p tsconfig.json | holdline tsconfig init
 tsc --showConfig -p tsconfig.test.json | holdline tsconfig init --project tsconfig.test.json
-git add tsconfig.json tsconfig.test.json tsconfig-baseline.json
+git add tsconfig.json tsconfig.test.json tsconfig-baseline.json tsconfig.test-baseline.json
 ```
 
 ```
@@ -103,23 +133,30 @@ git add tsconfig.json tsconfig.test.json tsconfig-baseline.json
   stays as it was, including comments, trailing commas, order and indentation. When the configuration does not set
   `strict`, `init` writes `"strict": true` instead of the members of the family. Under TypeScript 7, an unset `strict`
   is already on, so `init` writes nothing of the family.
-- It lists the configuration in `tsconfig-baseline.json`, and it creates that file if there is none. For every option
-  that the configuration sets to a looser value, it writes one entry with the reason `debt`, as it did for
-  `skipLibCheck: true` in the output above. The entries of other configurations stay as they are.
+- It writes the configuration's own baseline file. For every option that the configuration sets to a looser value, it
+  writes one entry with the reason `debt`, as it did for `skipLibCheck: true` in the output above. It writes no other
+  baseline file.
 
-`init` writes only the file that `--project` names, and never the file that this configuration extends. After `init`,
-run `tsc` and fix what the added options reveal, because those errors are yours to clear and the baseline does not hold
-them.
+Of the configurations, `init` writes only the one that `--project` names, and never the file that it extends. After
+`init`, run `tsc` and fix what the added options reveal, because those errors are yours to clear and the baseline does
+not hold them.
 
 `--project` takes a path from the current folder, written with `/`, so `./tsconfig.test.json` is the same as
-`tsconfig.test.json`. This path names the configuration in the baseline. Pipe in the configuration that this file
-resolves to. If the file sets an option of the set, or `strict`, `declaration` or `composite`, to a value that differs
+`tsconfig.test.json`. The path ends with `.json` and stays under the current folder: an absolute path, or one with a
+`..` segment, exits 64. This path names the configuration in its baseline file. Pipe in the configuration that this
+file resolves to. If the file sets an option of the set, or `strict`, `declaration` or `composite`, to a value that differs
 from the one in the pipe, holdline exits 2 and names the option and both values. That way it does not judge another
 configuration under this name. No other option is compared, because `tsc --showConfig` leaves some options out, such as
 `pretty` and `noErrorTruncation`, and it prints others that it computes from the ones that are set.
 
-`init` runs once per configuration. For a configuration that the baseline already lists, it exits 2, names `holdline
-tsconfig prune`, and writes nothing. Commit the baseline after `init`, because `prune` starts from the committed one.
+`init` runs once per configuration. When the configuration's file already holds it, `init` exits 2, names `holdline
+tsconfig prune`, and writes nothing:
+
+```
+✗ tsconfig.test-baseline.json already holds tsconfig.test.json; `init` runs once per configuration. Run `holdline tsconfig prune` to lower it (pipe `tsc --showConfig -p tsconfig.test.json` into `holdline tsconfig prune --project tsconfig.test.json`).
+```
+
+Commit the baseline file after `init`, because `prune` starts from the committed one.
 
 ## Check in CI, and before each commit
 
@@ -135,27 +172,25 @@ tsc --showConfig -p tsconfig.test.json | holdline tsconfig check --project tscon
 ```
 
 `--base <ref>` is required in a git repository, and without it `check` exits 64. With it, `check` also compares the
-baseline file with the one committed at the base, and it fails when the file grew since then. The base commit must be in
+configuration's baseline file with the one committed at the base, and it fails when the file grew since then. The base commit must be in
 the clone, so set `fetch-depth: 0` in CI. See [Holding a baseline against the base](against-the-base.md) for more.
 
 Sometimes git does not answer, because the folder is in no work tree or git does not run. In that case, leave `--base`
 out. `check` then compares with no base, and its output ends with `– not compared with a base: not a git repository`, or
 with `git not found` as the reason. If you give `--base` there, holdline exits 2 with `no-git`.
 
-For TypeScript, growth is judged on the whole baseline file, whichever configuration is piped. So every `check` run
-fails when a configuration is newly listed, when an entry is added to any configuration, or when `debt` is relabelled as
-an exception.
+For TypeScript, growth is judged on the named configuration's own file, and another configuration's file never enters
+it. The `check` fails when an entry is added to that file or when `debt` is relabelled as an exception. A
+configuration whose file the base lacks is newly listed, and each of its entries is new:
 
 ```
 ✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline
-  tsconfig.test.json                  new configuration
-  tsconfig.test.json  skipLibCheck    new
-  tsconfig.json       skipLibCheck    debt → exception
+  tsconfig.test.json                new configuration
+  tsconfig.test.json  skipLibCheck  new
 ```
 
 Remove what grew. Only the maintainer raises the baseline, and they do so by landing the change on the base branch.
-Removing an entry, or a whole configuration, never fails. Renames are not followed, because the keys are configurations
-and options, not paths.
+Removing an entry never fails. Renames are not followed, because the keys are configurations and options, not paths.
 
 holdline cannot find your configurations, so **a configuration that is never piped is never checked.** When one
 configuration is weakened beneath another, the failure shows under its own name. For example, if `tsconfig.test.json`
@@ -196,10 +231,28 @@ tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD
   tsconfig.json  skipLibCheck
 ```
 
-`prune` reads the baseline **committed at `HEAD`**, and never the file in your working copy. For the configuration that
-`--project` names, it drops the entries that are no longer needed. It keeps every other entry and every listed
-configuration with their reasons, adds nothing, and overwrites `tsconfig-baseline.json`. So an entry that you added or
-edited by hand and did not commit is erased, which is why you should commit it first.
+`prune` reads the configuration's baseline file **committed at `HEAD`**, and never the one in your working copy. It
+drops the entries that are no longer needed, keeps every other entry with its reason, adds nothing, and overwrites that
+file alone. So an entry that you added or edited by hand and did not commit is erased, which is why you should commit
+it first.
+
+Prunes of several configurations chain with no commit between them. Say that `tsconfig.test.json` extends
+`tsconfig.json`, both keep `erasableSyntaxOnly` off, and you turn it on in `tsconfig.json`. Prune each configuration:
+
+```
+$ tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD
+✓ pruned tsconfig-baseline.json from HEAD: tsconfig.json, 1 dropped
+  tsconfig.json  erasableSyntaxOnly
+$ tsc --showConfig -p tsconfig.test.json | holdline tsconfig prune --project tsconfig.test.json --base HEAD
+✓ pruned tsconfig.test-baseline.json from HEAD: tsconfig.test.json, 1 dropped
+  tsconfig.test.json  erasableSyntaxOnly
+$ git status --short
+ M tsconfig-baseline.json
+ M tsconfig.json
+ M tsconfig.test-baseline.json
+```
+
+Both files keep their drop, in whichever order you run the two prunes.
 
 `--base <ref>` is required, and `prune` needs git. When git does not answer, `prune` exits 2 with `no-git`. With `--base
 HEAD`, `prune` starts from the baseline committed at `HEAD`, and it reads the baseline of another commit the same way:
@@ -208,10 +261,10 @@ HEAD`, `prune` starts from the baseline committed at `HEAD`, and it reads the ba
 tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base origin/main
 ```
 
-Even with another base, the baseline committed at `HEAD` still caps the result. An entry that `HEAD` no longer has stays
-dropped, a configuration that `HEAD` does not list is not written, and an entry that the base does not have is never
-written. So a base other than `HEAD` can only lower the file further, and it never restores what `HEAD` no longer
-accepts. When no baseline is committed at `HEAD`, `prune` exits 2 and writes nothing.
+Even with another base, the file committed at `HEAD` still caps the result. An entry that `HEAD` no longer has stays
+dropped, and an entry that the base does not have is never written. So a base other than `HEAD` can only lower the file
+further, and it never restores what `HEAD` no longer accepts. When `HEAD` holds no file for the configuration, `prune`
+exits 2 and writes nothing.
 
 `prune` reports what it dropped from the base, not from the file that it overwrites. The entries listed as dropped are
 the base's entries for the configuration that the written file no longer holds, either because they are no longer needed
@@ -220,30 +273,27 @@ or because they are absent at `HEAD`. The written file holds only what both the 
 for the configuration before pruning.
 
 `prune` exits 0 once it has written the file, whatever is still looser, so run `check` to know where you stand. When the
-base or `HEAD` does not list the configuration, `prune` exits 2 and names `holdline tsconfig init`.
+base or `HEAD` holds no file for the configuration, `prune` exits 2. When the base holds none, its message names
+`holdline tsconfig init`.
 
 ## Accept an exception
 
 An agent fixes the configuration and does not add entries. The maintainer accepts one exception by hand, or many at
 once with `raise`.
 
-**One entry, by hand**, in `tsconfig-baseline.json`, for one configuration and option, with its reason:
+**One entry, by hand**, in the configuration's own file, such as `tsconfig.test-baseline.json`, under `entries`:
 
 ```json
 {
-  "config": "tsconfig.test.json",
   "option": "noUnusedLocals",
   "reason": "Tests declare fixtures that only some cases read."
 }
 ```
 
-- `config` is the path that `--project` names, with `/` between folders. The same path must also appear in `configs`,
-  which is the list of configurations that holdline holds.
 - `option` is a compiler option of the set.
 - `reason` says why the option stays looser. `init` writes the reason `debt`, which marks an exception to be paid by
   turning the option on.
-- There is at most one entry per configuration and option. Entries have no counts, because an option is either looser or
-  it is not.
+- There is at most one entry per option. Entries have no counts, because an option is either looser or it is not.
 
 Commit the entry before you next run `prune`.
 
@@ -262,20 +312,20 @@ tsc --showConfig -p tsconfig.json | holdline tsconfig raise
   git commit -m 'chore(tsconfig): raise tsconfig-baseline.json, 1 added' -- tsconfig-baseline.json
 ```
 
-`raise [--project <path>] [--reason <text>]` starts from the baseline committed at `HEAD` and adds an entry for every
-looser option of that one configuration that has none. Every other configuration and entry stays. You format the file,
-commit it and land it on the base: see [Raising a baseline](against-the-base.md#raising-a-baseline).
+`raise [--project <path>] [--reason <text>]` starts from the configuration's file committed at `HEAD` and adds an entry
+for every looser option that has none. Every entry stays. You format the file, commit it and land it on the base: see
+[Raising a baseline](against-the-base.md#raising-a-baseline). To raise several configurations, run one `raise` per
+configuration. Each writes its own file, so you need no commit between them.
 
-`raise` never lists a configuration: for one that `HEAD`'s baseline does not list, it exits 2 naming
-`holdline tsconfig init`. To raise several configurations, commit each raise before the next: a `raise` of another
-configuration refuses a file that differs from `HEAD`'s (`baseline-modified`).
+`raise` never lists a configuration: for one that `HEAD` holds no file for, it exits 2 naming
+`holdline tsconfig init`.
 
 ## In a phax run
 
 phax 0.46 and later runs the command of a step without a shell, so you write the pipe as an object. Its `"exit": "last"`
 makes holdline's exit code the exit code of the step. `prune` runs before the gate as a protected writer, which is the
-only step that phax lets rewrite the baseline, and its command list holds one pipe per configuration. `check` runs in
-the gate, with one step per configuration:
+only step that phax lets rewrite the baselines. Its command list holds one pipe per configuration, then the formatter
+over every file, and `protectedWrites` lists each file. `check` runs in the gate, with one step per configuration:
 
 ```json
 {
@@ -300,10 +350,17 @@ the gate, with one step per configuration:
               ],
               "exit": "last"
             },
-            "pnpm exec oxfmt tsconfig-baseline.json"
+            {
+              "pipe": [
+                "pnpm exec tsc --showConfig -p tsconfig.site.json",
+                "pnpm exec holdline tsconfig prune --project tsconfig.site.json --base HEAD"
+              ],
+              "exit": "last"
+            },
+            "pnpm exec oxfmt tsconfig-baseline.json tsconfig.site-baseline.json tsconfig.test-baseline.json"
           ],
-          "protectedWrites": ["tsconfig-baseline.json"],
-          "runsFrom": ["tsconfig.json", "tsconfig.test.json"]
+          "protectedWrites": ["tsconfig-baseline.json", "tsconfig.site-baseline.json", "tsconfig.test-baseline.json"],
+          "runsFrom": ["tsconfig.json", "tsconfig.test.json", "tsconfig.site.json"]
         }
       ],
       "steps": [
@@ -328,6 +385,17 @@ the gate, with one step per configuration:
           },
           "surface": "local",
           "firing": "every-phase"
+        },
+        {
+          "command": {
+            "pipe": [
+              "pnpm exec tsc --showConfig -p tsconfig.site.json",
+              "pnpm exec holdline tsconfig check --project tsconfig.site.json --base origin/main"
+            ],
+            "exit": "last"
+          },
+          "surface": "local",
+          "firing": "every-phase"
         }
       ]
     }
@@ -339,15 +407,79 @@ the gate, with one step per configuration:
 - `check` compares with `origin/main`, so the clone must hold that branch. Set `fetch-depth: 0` in CI, and run `git
   fetch origin` in the main checkout, which phax's worktrees share. If the gate step exits 2 with `base-unresolved`,
   fetch, and then run `phax resume`. `*-baseline.json` stays a protected path.
+- A protected path `*-baseline.json` at the root covers the files of the configurations at the root. A configuration in
+  a subfolder has its file in that subfolder, such as `packages/a/tsconfig-baseline.json`, and needs its own protected
+  path.
 - `runsFrom` names the tracked files that the step runs from. Here those files are the configurations, so the agent may
   not loosen them. holdline and `tsc` run from `node_modules`, which no `runsFrom` can name, as is already the case for
   every gate command.
+
+## Upgrading from 0.2.0
+
+holdline 0.2.0 wrote every configuration into one `tsconfig-baseline.json`. When that file lists anything but
+`tsconfig.json` alone, `check` refuses it:
+
+```
+✗ tsconfig-baseline.json holds several configurations, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.
+```
+
+`init` refuses it the same way. A file that lists only `tsconfig.json` is already that configuration's file, and needs
+no split.
+
+Split it once, before any `prune` or `raise`:
+
+```sh
+holdline tsconfig split
+```
+
+```
+✓ split tsconfig-baseline.json (0.1.0) into 3 files, every entry and reason kept
+  tsconfig.json       tsconfig-baseline.json       3 entries
+  tsconfig.site.json  tsconfig.site-baseline.json  0 entries
+  tsconfig.test.json  tsconfig.test-baseline.json  3 entries
+→ check and prune each configuration as before:
+  tsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main
+  tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD
+  tsc --showConfig -p tsconfig.site.json | holdline tsconfig check --project tsconfig.site.json --base origin/main
+  tsc --showConfig -p tsconfig.site.json | holdline tsconfig prune --project tsconfig.site.json --base HEAD
+  tsc --showConfig -p tsconfig.test.json | holdline tsconfig check --project tsconfig.test.json --base origin/main
+  tsc --showConfig -p tsconfig.test.json | holdline tsconfig prune --project tsconfig.test.json --base HEAD
+→ wherever your wiring names tsconfig-baseline.json (to protect, format or add), name:
+  tsconfig-baseline.json tsconfig.site-baseline.json tsconfig.test-baseline.json
+→ format them as the project does, then commit the split alone:
+  git add -- tsconfig-baseline.json tsconfig.site-baseline.json tsconfig.test-baseline.json
+  git commit -m 'chore(tsconfig): split tsconfig-baseline.json into 3 files' -- tsconfig-baseline.json tsconfig.site-baseline.json tsconfig.test-baseline.json
+```
+
+Then, in this order:
+
+1. Change the wiring: wherever it names `tsconfig-baseline.json` to protect, format or add it, name the files listed. In
+   a phax run, that means one protected write and one formatter argument per file.
+2. Format the files as your project does.
+3. Commit the split with the printed lines. Until then, `prune` and `raise` refuse the file committed at `HEAD`:
+
+```
+✗ tsconfig-baseline.json at `HEAD` holds several configurations: split it once with `holdline tsconfig split` and commit the split, then prune.
+```
+
+A base that still holds the old file is read per configuration, so `check --base origin/main` shows that the split added
+nothing.
+
+`split` reads the working copy only, with no stdin and no git, and it never stages or commits. It has no `--json`, which
+exits 64 as an unknown option. It exits 2, writing and removing nothing, when:
+
+- there is no `tsconfig-baseline.json`, or it holds one configuration alone: there is nothing to split
+- the file cannot be read, or holds two entries for one configuration and option
+- it lists a configuration whose file would leave the current folder
+- a file that it would write already exists
+
+When the old file does not list `tsconfig.json`, `split` removes it, and the printed lines commit the removal.
 
 ## Exit codes
 
 | Code | Meaning                                                                          |
 | ---- | -------------------------------------------------------------------------------- |
-| 0    | `check`: nothing fails. `init`, `prune` and `raise`: the files are written. |
+| 0    | `check`: nothing fails. `init`, `prune`, `raise` and `split`: the files are written. |
 | 1    | `check`: something fails.                                                        |
 | 2    | No verdict, and nothing written.                                                 |
 | 64   | The call itself is wrong, such as an unknown option, a `--typescript` not `X.Y.Z` or an empty `--reason`. |
@@ -364,33 +496,48 @@ holdline exits 2 in each of these cases:
   value that differs from the pipe, which means that it is not the configuration piped.
 - No `typescript` package is installed here or above and `--typescript` is not given, or the version of the installed
   package cannot be read.
-- `check` or `prune` finds no `tsconfig-baseline.json`, or finds one that does not list the configuration.
-- `init` finds that the configuration is already listed.
-- `raise` finds no baseline committed at `HEAD` (`no-baseline`), or finds one that does not list the configuration
-  (`not-listed`), or the baseline in the working copy differs from `HEAD`'s (`baseline-modified`).
+- `tsconfig-baseline.json` lists several configurations (`legacy-baseline`). `check` and `init` refuse it in the
+  working copy, and `prune` and `raise` at `HEAD`. See [Upgrading from 0.2.0](#upgrading-from-020).
+- The configuration is not held (`no-baseline`): `check` finds no file for it, `prune` finds none committed at the base
+  or at `HEAD`, or `raise` finds none at `HEAD`.
+- The file names another configuration under `config` (`not-listed`).
+- `init` finds that the configuration's file already holds it (`already-listed`).
+- The file of `raise` in the working copy differs from `HEAD`'s (`baseline-modified`).
 - `--base` names no commit, which is reported as `base-unresolved`.
-- The base of `prune`, or `HEAD`, holds no baseline, or holds one that does not list the configuration.
 - `--base` is given, or `prune` or `raise` runs, where git does not answer, because the folder is in no work tree or git does not
   run. This is reported as `no-git`.
-- The baseline, or the one committed at the base of `check`, cannot be read, comes from a newer holdline, or has two
-  entries for one configuration and option.
+- A baseline file that the command reads cannot be read, comes from a newer holdline, or has two entries for one
+  option.
 
-holdline checks for these refusals in the same order for all four commands:
+A configuration that is not held is named with the command that lists it:
+
+```
+✗ no tsconfig.test-baseline.json to compare tsconfig.test.json with: list it once with `holdline tsconfig init` (pipe `tsc --showConfig -p tsconfig.test.json` into `holdline tsconfig init --project tsconfig.test.json`).
+```
+
+A file that names another configuration is refused with both names:
+
+```
+✗ tsconfig.test-baseline.json names tsconfig.json, not tsconfig.test.json: each configuration's baseline file names its own configuration.
+```
+
+`check`, `init`, `prune` and `raise` check for these refusals in the same order:
 
 1. stdin
 2. the named configuration
 3. the pipe
 4. the TypeScript version
-5. the baseline
+5. a `tsconfig-baseline.json` that lists several configurations
+6. the baseline
 
 ## `--json`
 
-All four commands take `--json`. With it, stdout holds one `tsconfig-answer` document, even when the run is refused,
-and the exit code stays the same:
+`check`, `init`, `prune` and `raise` take `--json`; `split` does not. With it, stdout holds one `tsconfig-answer`
+document, even when the run is refused, and the exit code stays the same:
 
 ```json
 {
-  "$schema": "https://unpkg.com/@lbdremy/holdline@0.2.0/json/tsconfig-answer.schema.json",
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.3.0/json/tsconfig-answer.schema.json",
   "tool": "tsconfig",
   "command": "check",
   "ok": false,
@@ -403,13 +550,13 @@ and the exit code stays the same:
 }
 ```
 
-`check` also gives `base: { ref, commit }`, which names the commit that `--base` names. In `grownConfigs`, it lists the
-configurations that are newly listed since that commit. In `grown`, it lists every entry that grew, whichever
-configuration the entry belongs to. Each entry in `grown` has `config`, `option` and `growth`, and the value of `growth`
-is `new-entry` or `debt-relabelled`:
+`check` also gives `base: { ref, commit }`, which names the commit that `--base` names. Both `grownConfigs` and
+`grown` cover the named configuration only. `grownConfigs` holds it when the base lacks its file, and `grown` lists its
+entries that grew. Each entry in `grown` has `config`, `option` and `growth`, and the value of `growth` is `new-entry` or
+`debt-relabelled`:
 
 ```json
-"grownConfigs": ["tsconfig.test.json"],
+"grownConfigs": [],
 "grown": [{ "config": "tsconfig.json", "option": "skipLibCheck", "growth": "debt-relabelled" }]
 ```
 
@@ -438,8 +585,8 @@ lists empty. See [formats.md](formats.md) for the format and its JSON Schema.
   predicates, assertion functions, `declare` and thrown errors, because the linter's rules are for those.
 - It writes an option only into the file that `--project` names, and never into the configuration that this file
   extends.
-- It never commits a raise. `raise` writes the file, and `check --base` fails on the raise as growth until the
-  maintainer lands it on the base branch, as for a configuration newly listed.
+- It never commits a raise or a split. `raise` writes the file, and `check --base` fails on the raise as growth until
+  the maintainer lands it on the base branch, as for a configuration newly listed.
 
 ## See also
 

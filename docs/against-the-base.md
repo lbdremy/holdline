@@ -55,14 +55,16 @@ tool:
 | ---------- | ----------------------------------------------------------------------------------------------------------------- |
 | `oxlint`   | an entry that the base does not have, a higher `count`, or `debt` relabelled as an exception                      |
 | `knip`     | an entry that the base does not have, by file, type and name, or `debt` relabelled as an exception                |
-| `tsconfig` | a configuration that the base does not list, an entry that the base's configuration does not have, or debt relabelled |
+| `tsconfig` | a configuration whose file the base lacks, an entry that the base's file does not have, or debt relabelled       |
 
-TypeScript is judged on the whole file. Whichever configuration `check` is piped, it compares every configuration in
-`tsconfig-baseline.json` with the base's. So when a configuration is newly listed, or an entry is added for another
-configuration, the run fails whichever configuration it checks.
+TypeScript growth is judged on the named configuration's own file only, such as `tsconfig.test-baseline.json` for
+`--project tsconfig.test.json`. Another configuration's file never enters it, so run one `check` per configuration.
+When the base holds no file for the configuration, it is newly listed, and each of its entries is new. A base that holds
+the single `tsconfig-baseline.json` that holdline 0.2.0 wrote is read per configuration, so `check --base` proves that a
+[split](tsconfig.md#upgrading-from-020) added nothing.
 
-Lowering a baseline never fails. A removed entry, a lower count, an exception relabelled as `debt` and a dropped
-configuration are all fine. An agent may remove an entry, but it may never add one.
+Lowering a baseline never fails. A removed entry, a lower count and an exception relabelled as `debt` are all fine. An
+agent may remove an entry, but it may never add one.
 
 The growth is listed in the same answer as every other failure, so a single run shows everything that you need to fix:
 
@@ -77,11 +79,10 @@ $? = 1
 ```
 
 ```
-$ tsc --showConfig -p tsconfig.json | holdline tsconfig check --base origin/main
+$ tsc --showConfig -p tsconfig.test.json | holdline tsconfig check --project tsconfig.test.json --base origin/main
 ✗ grown since origin/main (3f2a1c9) — only the maintainer raises the baseline
-  tsconfig.test.json                  new configuration
-  tsconfig.test.json  skipLibCheck    new
-  tsconfig.json       skipLibCheck    debt → exception
+  tsconfig.test.json  noUnusedLocals  new
+  tsconfig.test.json  skipLibCheck    debt → exception
 $? = 1
 ```
 
@@ -212,6 +213,7 @@ Pipe into `raise` the same report you pipe into `check`, with the same flags but
 - **It writes the baseline and nothing else.** It never stages, commits or pushes. The `git commit` line it prints
   commits the baseline alone, whatever else is staged.
 - **With nothing past**, it says that nothing was raised, still names what is gone, and prints no command.
+- **For TypeScript, one `raise` per configuration.** Each writes its own file, so you need no commit between them.
 
 A raise is growth until the base holds it: `check --base` reports every added or raised entry as grown. A pull request
 that raises a baseline is therefore red in CI by design. The maintainer lands it either by pushing it directly to the
