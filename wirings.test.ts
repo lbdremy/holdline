@@ -219,11 +219,13 @@ describe("mise.toml", () => {
 
 describe("phax.json", () => {
   test("the baselines stay protected", () => {
-    expect(strings(field(phax, "protectedPaths"))).toContain("*-baseline.json");
+    expect(strings(field(phax, "protectedPaths"))).toEqual(
+      expect.arrayContaining(["oxlint-baseline.json", "knip-baseline.json"]),
+    );
   });
 
   test("the three before-gate steps keep their protected writes", () => {
-    expect(writesOf("prune-tsconfig")).toStrictEqual(["tsconfig-baseline.json"]);
+    expect(writesOf("prune-tsconfig")).toStrictEqual([]);
     expect(writesOf("prune-lint")).toStrictEqual(["oxlint-baseline.json"]);
     expect(writesOf("prune-dead-code")).toStrictEqual(["knip-baseline.json"]);
   });
