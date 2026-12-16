@@ -197,13 +197,15 @@ const raiseCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
   defineCommand.expecting<GitPresence>()({
     name: "raise",
     summary:
-      "Raise the tsconfig-baseline.json committed at HEAD to what a configuration sets looser",
+      "Raise a configuration's baseline file committed at HEAD to what the configuration sets looser",
     help: [
-      "Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It also reads the tsconfig-baseline.json committed at HEAD. Run it after the strictest set gains an option.",
-      "It adds an entry under the configuration that `--project` names, for each option that the configuration sets looser than its entries accept. Each new entry has the reason `debt` or the one that `--reason` gives. It keeps every entry and its reason, every other configuration, and the list of configurations. It names the entries that are no longer needed, which `prune` drops once the raise is on the base.",
-      "It writes tsconfig-baseline.json when the working copy's file holds HEAD's configurations and entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone. It never stages or commits anything itself.",
+      "Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It also reads the configuration's own baseline file committed at HEAD. Each configuration has its own file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json. Run it after the strictest set gains an option.",
+      "It adds an entry to that file for each option that the configuration sets looser than its entries accept. Each new entry has the reason `debt` or the one that `--reason` gives. It keeps every entry and its reason. It names the entries that are no longer needed, which `prune` drops once the raise is on the base.",
+      "It reads and writes no other configuration's file. So raises of several configurations need no commit between them.",
+      "It writes the file when the working copy's file holds HEAD's entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone. It never stages or commits anything itself.",
+      "A tsconfig-baseline.json at HEAD that lists several configurations, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.",
       "Exit codes:",
-      "- 0: the file is written, or left as it is.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - HEAD holds no baseline that can be read\n  - HEAD's baseline does not list the configuration. List it with `holdline tsconfig init`\n  - the working copy's file differs from both HEAD's and the raise\n  - git does not answer in the folder\n- 64: `--reason` is empty.",
+      "- 0: the file is written, or left as it is.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json at HEAD lists several configurations. Split it with `holdline tsconfig split`\n  - HEAD holds no baseline file for the configuration. Write it with `holdline tsconfig init`\n  - the file at HEAD cannot be read, or names another configuration\n  - the working copy's file differs from both HEAD's and the raise\n  - git does not answer in the folder\n- 64: `--reason` is empty.",
     ].join("\n\n"),
     examples: [`${PIPE} raise`],
     input: { flags: reject(TsconfigRaiseFlags) },

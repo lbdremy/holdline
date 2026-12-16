@@ -66,11 +66,11 @@ const pruneFor: TsconfigInputs["prune"] = ({ project, typescript }, base) => ({
 });
 
 /** `raise`'s inputs for a call and a reason: what every command reads of the working directory,
- *  with the baseline committed at HEAD. */
+ *  with a baseline file committed at HEAD. */
 const raiseFor: TsconfigInputs["raise"] = (call, reason) => ({
   ...workingFor(call),
   reason,
-  baselineAtHead: () => baselineAt("HEAD", BASELINE_FILE),
+  baselineAtHead: (file) => baselineAt("HEAD", file),
 });
 
 /** The `tsconfig` group, each use case reading through the adapters of the working directory. */

@@ -265,11 +265,15 @@ tsc --showConfig -p tsconfig.json | holdline tsconfig prune --base HEAD
 
 - **Usage:** `holdline tsconfig raise [FLAGS]`
 
-Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It also reads the tsconfig-baseline.json committed at HEAD. Run it after the strictest set gains an option.
+Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It also reads the configuration's own baseline file committed at HEAD. Each configuration has its own file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json. Run it after the strictest set gains an option.
 
-It adds an entry under the configuration that `--project` names, for each option that the configuration sets looser than its entries accept. Each new entry has the reason `debt` or the one that `--reason` gives. It keeps every entry and its reason, every other configuration, and the list of configurations. It names the entries that are no longer needed, which `prune` drops once the raise is on the base.
+It adds an entry to that file for each option that the configuration sets looser than its entries accept. Each new entry has the reason `debt` or the one that `--reason` gives. It keeps every entry and its reason. It names the entries that are no longer needed, which `prune` drops once the raise is on the base.
 
-It writes tsconfig-baseline.json when the working copy's file holds HEAD's configurations and entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone. It never stages or commits anything itself.
+It reads and writes no other configuration's file. So raises of several configurations need no commit between them.
+
+It writes the file when the working copy's file holds HEAD's entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone. It never stages or commits anything itself.
+
+A tsconfig-baseline.json at HEAD that lists several configurations, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.
 
 Exit codes:
 
@@ -278,8 +282,9 @@ Exit codes:
   - stdin holds no resolved configuration
   - the configuration that `--project` names is missing, cannot be read, or is not the one piped
   - the running TypeScript is unknown
-  - HEAD holds no baseline that can be read
-  - HEAD's baseline does not list the configuration. List it with `holdline tsconfig init`
+  - tsconfig-baseline.json at HEAD lists several configurations. Split it with `holdline tsconfig split`
+  - HEAD holds no baseline file for the configuration. Write it with `holdline tsconfig init`
+  - the file at HEAD cannot be read, or names another configuration
   - the working copy's file differs from both HEAD's and the raise
   - git does not answer in the folder
 - 64: `--reason` is empty.

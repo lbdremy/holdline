@@ -47,12 +47,18 @@ export function isLegacy(rootText: string | null): boolean {
 }
 
 /** The refusal of a working copy whose `tsconfig-baseline.json` is a legacy baseline (`isLegacy`):
- *  `init` refuses it before any other baseline refusal, and `check` shares it from phase-07. A
- *  refusal of a legacy root at a commit (HEAD, for `raise` and `prune`) belongs beside it. */
+ *  `init` refuses it before any other baseline refusal, and `check` shares it from phase-07. */
 export const LEGACY_REFUSAL: Refusal = {
   reason: "legacy-baseline",
   message: `${LEGACY_FILE} holds several configurations, as holdline 0.2.0 wrote it: split it once with \`holdline tsconfig split\`, then commit the split.`,
 };
+
+/** The refusal of a legacy `tsconfig-baseline.json` committed at `ref`, for a `command` that starts
+ *  from it. */
+export const legacyRefusalAt = (ref: string, command: "raise" | "prune"): Refusal => ({
+  reason: "legacy-baseline",
+  message: `${LEGACY_FILE} at \`${ref}\` holds several configurations: split it once with \`holdline tsconfig split\` and commit the split, then ${command}.`,
+});
 
 /** Why the `--project` path `project` cannot name a configuration (a sentence naming `project`), or
  *  `null` when it can: the path must end with `.json` and stay under the folder holdline runs in,

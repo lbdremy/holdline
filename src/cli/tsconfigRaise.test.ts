@@ -1,5 +1,5 @@
-// `holdline tsconfig raise` run as a project runs it: in a fixture repository whose HEAD lists two
-// configurations, a resolved configuration on stdin, its exit code, stdout, stderr and the
+// `holdline tsconfig raise` run as a project runs it: in a fixture repository whose HEAD holds two
+// configurations' own files, a resolved configuration on stdin, its exit code, stdout, stderr and the
 // baseline's bytes the real ones. One `describe` per acceptance criterion; its refusals are in
 // tsconfigRaiseRefusals.test.ts.
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
