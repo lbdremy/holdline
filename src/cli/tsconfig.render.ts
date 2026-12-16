@@ -3,6 +3,7 @@
 // stdout.
 import type { TsconfigAnswer } from "../contracts/tsconfigAnswer.js";
 import { counted } from "../core/baseline/index.js";
+import { baselineFileFor } from "../core/tsconfig/index.js";
 import {
   baseText,
   columns,
@@ -11,9 +12,6 @@ import {
   notComparedLines,
   raisedClosingLines,
 } from "./lines.contract.js";
-
-/** The baseline a raised answer names; the core's `BASELINE_FILE` is the composition's to give. */
-const BASELINE_FILE = "tsconfig-baseline.json";
 
 /** The option `isolatedDeclarations`, asked only because the configuration emits declarations. */
 const DECLARATIONS_ONLY = "isolatedDeclarations";
@@ -136,20 +134,20 @@ function raisedLines({ raised, config }: TsconfigAnswer): readonly string[] {
     return [];
   }
   const { from, reason } = raised;
+  const file = baselineFileFor(config);
   const added = raised.added.map(({ option }) => [config, option, "new"]);
   const gone = raised.gone.map(({ option }) => [config, option]);
   const line = columns([...added, ...gone]);
   const counts = `${String(added.length)} added`;
   const header =
     added.length === 0
-      ? nothingRaisedLine(BASELINE_FILE, from.commit)
-      : `✓ raised ${BASELINE_FILE} from ${baseText(from)}: ${config}, ${counts}, with the reason \`${reason}\``;
+      ? nothingRaisedLine(file, from.commit)
+      : `✓ raised ${file} from ${baseText(from)}: ${config}, ${counts}, with the reason \`${reason}\``;
   const warned =
     gone.length === 0
       ? []
       : ["! no longer needed, kept: `prune` drops them once the raise is on the base"];
-  const closing =
-    added.length === 0 ? [] : raisedClosingLines({ tool: "tsconfig", file: BASELINE_FILE, counts });
+  const closing = added.length === 0 ? [] : raisedClosingLines({ tool: "tsconfig", file, counts });
   return [
     header,
     ...added.map((row) => line(row)),

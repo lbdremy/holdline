@@ -6,6 +6,7 @@
 // (configBaseline.logic.ts).
 export { check } from "./check.query.js";
 export type { CheckInputs } from "./check.query.js";
+export { baselineFileFor } from "./configBaseline.logic.js";
 export {
   BASELINE_FILE,
   DEFAULT_PROJECT,

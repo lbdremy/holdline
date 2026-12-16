@@ -186,6 +186,19 @@ describe("renderTsconfigAnswer, a raise", () => {
     ]);
   });
 
+  test("names the configuration's own file in the header and the commit line", () => {
+    const answer = {
+      ...raised(["noUncheckedSideEffectImports"], []),
+      config: "tsconfig.test.json",
+    };
+    expect(renderTsconfigAnswer(answer).split("\n")).toStrictEqual([
+      "✓ raised tsconfig.test-baseline.json from HEAD (3f2a1c9): tsconfig.test.json, 1 added, with the reason `debt`",
+      "  tsconfig.test.json  noUncheckedSideEffectImports  new",
+      "→ format tsconfig.test-baseline.json as the project does; `check --base` reports the raise as grown until it lands on the base",
+      "  git commit -m 'chore(tsconfig): raise tsconfig.test-baseline.json, 1 added' -- tsconfig.test-baseline.json",
+    ]);
+  });
+
   test("says nothing was raised, with no warning and no command", () => {
     expect(renderTsconfigAnswer(raised([], []))).toBe(
       "✓ nothing past tsconfig-baseline.json at HEAD (3f2a1c9): nothing raised",

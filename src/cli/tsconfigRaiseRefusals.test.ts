@@ -1,5 +1,5 @@
-// `holdline tsconfig raise` refused, run as a project runs it: an unlisted configuration, an empty
-// `--reason`, a working copy other than HEAD's and the raise, no git or no baseline at HEAD, and a
+// `holdline tsconfig raise` refused, run as a project runs it: a configuration HEAD does not hold, an
+// empty `--reason`, a working copy other than HEAD's and the raise, no git or no baseline at HEAD, and a
 // pipe prune refuses. Each writes nothing. One `describe` per acceptance criterion.
 import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,7 +24,7 @@ afterEach(() => {
 const refusedWith = (): string | undefined =>
   answerOf(project.holdline(["raise", "--json"], RESOLVED).stdout).refused?.reason;
 
-describe("ac-tsconfig-unlisted: a configuration HEAD does not list is refused", () => {
+describe("ac-tsconfig-unlisted: a configuration HEAD does not hold is refused", () => {
   test("exit 2, naming init, the file unchanged", () => {
     project.write({ "tsconfig.e2e.json": '{ "extends": "./tsconfig.json" }\n' });
     project.commit();
@@ -32,7 +32,7 @@ describe("ac-tsconfig-unlisted: a configuration HEAD does not list is refused", 
       code: 2,
       stdout: "",
       stderr:
-        "✗ tsconfig.e2e.json is not listed in tsconfig-baseline.json at HEAD: list it once with `holdline tsconfig init --project tsconfig.e2e.json`.\n",
+        "✗ HEAD holds no tsconfig.e2e-baseline.json: write the first one with `holdline tsconfig init --project tsconfig.e2e.json`.\n",
     });
     expect(project.read(BASELINE)).toBe(HEAD_BASELINE);
   });
@@ -102,7 +102,7 @@ describe("ac-refused-git: no raise without git and HEAD's baseline", () => {
       code: 2,
       stdout: "",
       stderr:
-        "✗ HEAD holds no tsconfig-baseline.json: write the first one with `holdline tsconfig init`.\n",
+        "✗ HEAD holds no tsconfig-baseline.json: write the first one with `holdline tsconfig init --project tsconfig.json`.\n",
     });
     expect(refusedWith()).toBe("no-baseline");
     expect(existsSync(path.join(project.dir, BASELINE))).toBe(false);
