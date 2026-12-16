@@ -322,11 +322,11 @@ Reads the working copy's tsconfig-baseline.json, as holdline 0.2.0 wrote it for 
 
 It writes one baseline file per configuration the file lists, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json, and packages/a/tsconfig.json's is packages/a/tsconfig-baseline.json. Each file keeps every entry and reason of its configuration. A configuration with no entry gets a file with none.
 
-When the file does not list tsconfig.json, it then removes tsconfig-baseline.json.
+It writes tsconfig-baseline.json last, so a write that fails leaves it whole. When the file does not list tsconfig.json, it then removes tsconfig-baseline.json.
 
 It ends with each configuration's `check` and `prune` pipes, the files that replace tsconfig-baseline.json wherever the wiring names it, and the `git add` and `git commit` commands that land the split. It never stages or commits anything itself.
 
-It refuses, writing and removing nothing, when tsconfig-baseline.json is missing, cannot be read, holds two entries for a configuration and option, or already holds one configuration alone. It also refuses when a file it would write already exists, or a configuration's file would leave this folder.
+It refuses, writing and removing nothing, when tsconfig-baseline.json is missing, cannot be read, holds two entries for a configuration and option, or already holds one configuration alone. It also refuses when a file it would write already exists, or would be written in a folder that does not exist, or a configuration's file would leave this folder.
 
 It has no `--json`: it answers in text alone.
 
@@ -337,6 +337,7 @@ Exit codes:
   - there is no tsconfig-baseline.json, or it holds one configuration alone: there is nothing to split
   - tsconfig-baseline.json cannot be read, or holds two entries for a configuration and option
   - tsconfig-baseline.json lists a configuration whose file would leave this folder
+  - tsconfig-baseline.json lists a configuration whose folder does not exist
   - a file it would write already exists
 - 64: the call gives an option, `--json` included.
 
