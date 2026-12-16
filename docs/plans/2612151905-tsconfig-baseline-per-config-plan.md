@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612151402-tsconfig-baseline-per-config.md
 completes-spec: true
+approved:
+  date: 2026-12-16
+  baseline: 6c2c5c6
 ---
 # TSConfig baseline per config
 

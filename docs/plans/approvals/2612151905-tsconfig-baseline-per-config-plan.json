@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.phax.run/schemas/plan-approval-record/0.40.0.json",
+  "artifact": "docs/plans/2612151905-tsconfig-baseline-per-config-plan.md",
+  "planFingerprint": "aae2f84769168fa5357f28861679353884bd682d2ba429c4ea8b530735d7bd5a",
+  "approvedAt": "2026-12-16T08:17:57.464Z",
+  "baseline": "6c2c5c6f256c22c89021bea304a67bdbcaafa8a2",
+  "code": null,
+  "sourceSpec": {
+    "path": "docs/specs/2612151402-tsconfig-baseline-per-config.md",
+    "fingerprint": "7e091f24a9f28ac92610b2e4a5a1005a4995ccb79b59b3f1172a17b4a5f7833c"
+  },
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
