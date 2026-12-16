@@ -7,7 +7,7 @@
 // pipe guard, the version), a base that names no commit, a base without the baseline, a baseline
 // it cannot read, the same for HEAD's, then a configuration the base or HEAD does not list.
 import { Effect } from "effect";
-import { holdline } from "../../contracts/holdline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import type { BaselineAtBase } from "../baseline/index.js";
 import { answerWith, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
@@ -123,7 +123,7 @@ export function prune(inputs: PruneInputs): Effect.Effect<Decision> {
         baseline: sizeOf(own),
         pruned: { base, dropped },
       }),
-      writes: [{ file: BASELINE_FILE, text: holdline.write("tsconfig-baseline", baseline) }],
+      writes: [{ file: BASELINE_FILE, text: writeTsconfigBaselineV010(baseline) }],
     } satisfies Decision;
   });
 }

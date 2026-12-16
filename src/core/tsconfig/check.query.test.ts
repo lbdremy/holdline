@@ -2,13 +2,13 @@
 // and the one answer it gives otherwise, writing nothing.
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
-import { holdline } from "../../contracts/holdline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import type { BaselineAtBase, Stdin } from "../baseline/index.js";
 import { check } from "./index.js";
 import type { CheckInputs, Decision, InstalledTypescript, NamedConfig } from "./index.js";
 import { STRICTEST_SET } from "./strictest.logic.js";
 
-type Entry = Parameters<typeof holdline.write<"tsconfig-baseline">>[1]["entries"][number];
+type Entry = Parameters<typeof writeTsconfigBaselineV010>[0]["entries"][number];
 
 /** What the inputs were asked, in order. */
 type Asked = "stdin" | "namedConfig" | "installedTypescript" | "baselineText" | "baselineAtBase";
@@ -47,7 +47,7 @@ const entry = (option: string, reason = "debt", config = "tsconfig.json"): Entry
 });
 
 const baselineOf = (entries: readonly Entry[] = [], configs = ["tsconfig.json"]): string =>
-  holdline.write("tsconfig-baseline", { configs, entries });
+  writeTsconfigBaselineV010({ configs, entries });
 
 /** The baseline at `main` when a test names none: the working one, so that nothing grew. */
 const atBaseOf = (text: string | null): BaselineAtBase =>

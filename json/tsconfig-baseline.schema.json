@@ -1,30 +1,24 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/tsconfig-baseline.schema.json",
+  "$id": "https://unpkg.com/@lbdremy/holdline@0.3.0/json/tsconfig-baseline.schema.json",
   "title": "holdline tsconfig-baseline",
   "type": "object",
   "properties": {
     "$schema": {
       "type": "string",
-      "const": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/tsconfig-baseline.schema.json"
+      "const": "https://unpkg.com/@lbdremy/holdline@0.3.0/json/tsconfig-baseline.schema.json"
     },
     "$comment": {
       "type": "string"
     },
-    "configs": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
+    "config": {
+      "type": "string"
     },
     "entries": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "config": {
-            "type": "string"
-          },
           "option": {
             "type": "string"
           },
@@ -32,11 +26,11 @@
             "type": "string"
           }
         },
-        "required": ["config", "option", "reason"],
+        "required": ["option", "reason"],
         "additionalProperties": false
       }
     }
   },
-  "required": ["$schema", "configs", "entries"],
+  "required": ["$schema", "config", "entries"],
   "additionalProperties": false
 }

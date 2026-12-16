@@ -131,8 +131,8 @@ describe("the formats the door lists", () => {
     expect(holdline.formats).toStrictEqual([
       expect.objectContaining({ kind: "written", name: "oxlint-baseline", stamp: "0.1.0" }),
       expect.objectContaining({ kind: "written", name: "check-answer", stamp: "0.2.0" }),
-      expect.objectContaining({ kind: "written", name: "tsconfig-baseline", stamp: "0.1.0" }),
-      expect.objectContaining({ kind: "written", name: "tsconfig-answer", stamp: "0.2.0" }),
+      expect.objectContaining({ kind: "written", name: "tsconfig-baseline", stamp: "0.3.0" }),
+      expect.objectContaining({ kind: "written", name: "tsconfig-answer", stamp: "0.3.0" }),
       expect.objectContaining({ kind: "written", name: "knip-report", stamp: "0.1.0" }),
       expect.objectContaining({ kind: "written", name: "knip-baseline", stamp: "0.1.0" }),
       expect.objectContaining({ kind: "written", name: "knip-answer", stamp: "0.2.0" }),

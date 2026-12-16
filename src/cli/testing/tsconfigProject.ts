@@ -10,6 +10,7 @@ import type { FixtureRepository } from "../../adapters/testing/fixtureRepository
 import { holdline } from "../../contracts/holdline.js";
 import type { RecordedName } from "../../contracts/testing/tsconfigProjects.js";
 import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import { STRICTEST_SET } from "../../core/tsconfig/strictest.logic.js";
 import { runHoldline } from "./runHoldline.js";
 import type { Ran } from "./runHoldline.js";
@@ -48,7 +49,7 @@ export function keysOf(text: string): readonly string[] {
   return typeof value === "object" && value !== null ? Object.keys(value) : [];
 }
 
-type Baseline = Parameters<typeof holdline.write<"tsconfig-baseline">>[1];
+type Baseline = Parameters<typeof writeTsconfigBaselineV010>[0];
 
 /** A baseline entry. */
 export type Entry = Baseline["entries"][number];
@@ -98,9 +99,9 @@ export function tsconfigProject(project: ProjectFiles): TsconfigProject {
   };
 }
 
-/** The baseline holdline writes for `configs` and `entries`. */
+/** The 0.1.0 baseline holdline 0.2.0 writes for `configs` and `entries`. */
 export const baselineOf = (configs: readonly string[], entries: readonly Entry[] = []): string =>
-  holdline.write("tsconfig-baseline", { configs, entries });
+  writeTsconfigBaselineV010({ configs, entries });
 
 /** The text of a passing `check --base HEAD` of `tsconfig.json` in `project`: for `version`, with
  *  `size` as `N exception(s), N debt`, ending with HEAD and its short commit. */

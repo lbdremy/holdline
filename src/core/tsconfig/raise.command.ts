@@ -8,7 +8,7 @@
 // which it would otherwise erase. A working copy that holds the raise already is left as it is, so
 // that a formatter's bytes survive a second run.
 import { Effect } from "effect";
-import { holdline } from "../../contracts/holdline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import { DEBT, workingCopyOf } from "../baseline/index.js";
 import type { BaselineAtBase } from "../baseline/index.js";
 import { answerWith, refused } from "./answer.logic.js";
@@ -151,7 +151,7 @@ export function raise(inputs: RaiseInputs): Effect.Effect<Decision> {
       }),
       writes:
         copy === "as-head"
-          ? [{ file: BASELINE_FILE, text: holdline.write("tsconfig-baseline", raised) }]
+          ? [{ file: BASELINE_FILE, text: writeTsconfigBaselineV010(raised) }]
           : [],
     } satisfies Decision;
   });

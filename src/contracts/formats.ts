@@ -166,10 +166,10 @@ function describeFormats(
   ];
 }
 
-/** Writes a written format's current-shape value: `$schema` first, a baseline's `$comment` second,
+/** Writes a value of a written format's shape: `$schema` first, a baseline's `$comment` second,
  *  then the body, two spaces of indent and a final newline. A value its shape refuses, or that holds
  *  the unknown marker, is a defect. */
-function writeDocument<C>(
+export function writeDocument<C>(
   written: { readonly format: string; readonly url: string; readonly comment: string | null },
   encode: (value: C) => Result.Result<unknown, Schema.SchemaError>,
   value: C,

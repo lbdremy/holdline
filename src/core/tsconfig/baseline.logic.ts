@@ -4,6 +4,10 @@
 // reports. An entry is keyed by configuration and option and has no count, so its comparison is
 // its own, not the shared counted one.
 import { holdline } from "../../contracts/holdline.js";
+import type {
+  TsconfigBaselineFile,
+  TsconfigBaselineUpgraded,
+} from "../../contracts/tsconfigBaseline.js";
 import { DEBT, isUnreasoned } from "../baseline/index.js";
 import type { Refusal } from "./answer.logic.js";
 import type { Looser } from "./effective.logic.js";
@@ -61,6 +65,19 @@ function repeated(entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] {
   return orderedEntries([...twice.values()]);
 }
 
+/** A value read, as the model: one configuration's (at 0.3.0, or upgraded to it) lists that
+ *  configuration and gives its name to every entry; a 0.1.0 one kept whole is the model already. */
+function modelOf(value: TsconfigBaselineFile | TsconfigBaselineUpgraded): TsconfigBaseline {
+  if ("configs" in value) {
+    return value;
+  }
+  const { config, entries } = value;
+  return {
+    configs: [config],
+    entries: entries.map(({ option, reason }) => ({ config, option, reason })),
+  };
+}
+
 /** Reads a baseline's text, refusing one that cannot be read or that holds two entries for a
  *  configuration and option; `named` is how the refusal names it. */
 export function readBaseline(text: string, named: string): BaselineRead {
@@ -73,7 +90,7 @@ export function readBaseline(text: string, named: string): BaselineRead {
       `${named} cannot be read (${failure.kind}${at}): ${failure.message}`,
     );
   }
-  const { configs, entries } = read.value;
+  const { configs, entries } = modelOf(read.value);
   const twice = repeated(entries);
   if (twice.length > 0) {
     const keys = twice.map(({ config, option }) => `${config} ${option}`).join(", ");

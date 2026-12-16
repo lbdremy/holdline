@@ -10,16 +10,22 @@ import { knipBaseline } from "./knipBaseline.js";
 import { knipReport } from "./knipReport.js";
 import { oxlintBaseline } from "./oxlintBaseline.js";
 import { oxlintReport } from "./oxlintReport.js";
-import { tsconfigAnswer, tsconfigAnswerV010 } from "./tsconfigAnswer.js";
-import { tsconfigBaseline } from "./tsconfigBaseline.js";
+import { tsconfigAnswer, tsconfigAnswerV010, tsconfigAnswerV020 } from "./tsconfigAnswer.js";
+import { tsconfigBaseline, tsconfigBaselineV010 } from "./tsconfigBaseline.js";
 import { tsconfigResolved } from "./tsconfigResolved.js";
 
 export const holdline = defineFormats((kit) => ({
   written: {
     "oxlint-baseline": kit.written(oxlintBaseline),
     "check-answer": kit.written({ ...checkAnswer, frozen: [kit.frozen(checkAnswerV010)] }),
-    "tsconfig-baseline": kit.written(tsconfigBaseline),
-    "tsconfig-answer": kit.written({ ...tsconfigAnswer, frozen: [kit.frozen(tsconfigAnswerV010)] }),
+    "tsconfig-baseline": kit.written({
+      ...tsconfigBaseline,
+      frozen: [kit.frozen(tsconfigBaselineV010)],
+    }),
+    "tsconfig-answer": kit.written({
+      ...tsconfigAnswer,
+      frozen: [kit.frozen(tsconfigAnswerV010), kit.frozen(tsconfigAnswerV020)],
+    }),
     "knip-report": kit.written(knipReport),
     "knip-baseline": kit.written(knipBaseline),
     "knip-answer": kit.written({ ...knipAnswer, frozen: [kit.frozen(knipAnswerV010)] }),

@@ -125,9 +125,9 @@ describe("holdline tsconfig init on the spec's configuration", () => {
     expect(holdline.parseDocument(text)).toStrictEqual({
       ok: true,
       format: "tsconfig-baseline",
-      stamp: "0.1.0",
-      upgradedFrom: null,
-      value: { configs: ["tsconfig.json"], entries: [entry("skipLibCheck")] },
+      stamp: "0.3.0",
+      upgradedFrom: "0.1.0",
+      value: { config: "tsconfig.json", entries: [{ option: "skipLibCheck", reason: "debt" }] },
     });
   });
 

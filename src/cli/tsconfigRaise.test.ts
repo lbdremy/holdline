@@ -87,7 +87,7 @@ describe("ac-rerun: a raise run again over the formatted raise leaves the format
   });
 });
 
-describe("ac-json: raise --json answers a tsconfig-answer at 0.2.0", () => {
+describe("ac-json: raise --json answers a tsconfig-answer at 0.3.0", () => {
   test("with command raise and the raise under raised", () => {
     project.commit();
     expect(project.read(BASELINE)).toBe(HEAD_BASELINE);
@@ -96,7 +96,7 @@ describe("ac-json: raise --json answers a tsconfig-answer at 0.2.0", () => {
     expect(holdline.parseDocument(ran.stdout)).toMatchObject({
       ok: true,
       format: "tsconfig-answer",
-      stamp: "0.2.0",
+      stamp: "0.3.0",
     });
     expect(answerOf(ran.stdout)).toStrictEqual({
       tool: "tsconfig",

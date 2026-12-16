@@ -3,14 +3,15 @@
 // the refusals that write nothing.
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
-import { holdline } from "../../contracts/holdline.js";
+import { heldBy } from "../../contracts/testing/heldTsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import type { Stdin } from "../baseline/index.js";
 import { init } from "./index.js";
 import type { Addition } from "./effective.logic.js";
 import type { Decision, InitInputs } from "./index.js";
 import { STRICTEST_SET } from "./strictest.logic.js";
 
-type Entry = Parameters<typeof holdline.write<"tsconfig-baseline">>[1]["entries"][number];
+type Entry = Parameters<typeof writeTsconfigBaselineV010>[0]["entries"][number];
 
 /** What the inputs were asked, in order. */
 type Asked = "stdin" | "namedConfig" | "installedTypescript" | "baselineText" | "configText";
@@ -37,7 +38,7 @@ const entry = (option: string, reason = "debt", config = "tsconfig.json"): Entry
 });
 
 const baselineOf = (configs: readonly string[], entries: readonly Entry[] = []): string =>
-  holdline.write("tsconfig-baseline", { configs, entries });
+  writeTsconfigBaselineV010({ configs, entries });
 
 /** `init` run on `project`, what it asked, and the edit it was given. */
 function run(project: Project): Decision & {
@@ -93,11 +94,7 @@ function writtenBaseline(decision: Decision): {
   readonly entries: readonly Entry[];
 } {
   const text = decision.writes.find(({ file }) => file === "tsconfig-baseline.json")?.text ?? "";
-  const read = holdline.parse["tsconfig-baseline"](text);
-  if (!read.ok) {
-    throw new Error("no baseline was written");
-  }
-  return read.value;
+  return heldBy(text);
 }
 
 /** The strictest value of `option` in the set. */

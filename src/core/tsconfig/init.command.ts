@@ -6,7 +6,7 @@
 // library that keeps its comments. It writes the configuration first (when something is added),
 // then the baseline.
 import { Effect } from "effect";
-import { holdline } from "../../contracts/holdline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import { answerWith, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
 import {
@@ -89,10 +89,7 @@ export function init(inputs: InitInputs): Effect.Effect<Decision> {
         unreasoned: [],
         written,
       }),
-      writes: [
-        ...configWrites,
-        { file: BASELINE_FILE, text: holdline.write("tsconfig-baseline", baseline) },
-      ],
+      writes: [...configWrites, { file: BASELINE_FILE, text: writeTsconfigBaselineV010(baseline) }],
     } satisfies Decision;
   });
 }
