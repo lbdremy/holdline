@@ -12,8 +12,8 @@ report from another tool, and holdline accepts it from a range of that tool's ve
 | ------------------- | ------- | -------------------------- | -------------------------------------------------------------------------- |
 | `oxlint-baseline`   | written | 0.1.0                      | The baseline `oxlint-baseline.json`, which lists the Oxlint exceptions that a project accepts and carries a `$comment` |
 | `check-answer`      | written | 0.2.0                      | What `holdline oxlint` answers under `--json`, including a refusal          |
-| `tsconfig-baseline` | written | 0.1.0                      | The baseline `tsconfig-baseline.json`, which lists the compiler options that a project keeps looser than the strictest and carries a `$comment` |
-| `tsconfig-answer`   | written | 0.2.0                      | What `holdline tsconfig` answers under `--json`, including a refusal        |
+| `tsconfig-baseline` | written | 0.3.0                      | The baseline of one TypeScript configuration, such as `tsconfig-baseline.json` or `tsconfig.test-baseline.json`, which lists the compiler options that it keeps looser than the strictest and carries a `$comment` |
+| `tsconfig-answer`   | written | 0.3.0                      | What `holdline tsconfig` answers under `--json`, including a refusal        |
 | `knip-report`       | written | 0.1.0                      | The output of holdline's Knip reporter, which `knip --no-exit-code --reporter @lbdremy/holdline/knip-reporter` prints and `holdline knip` reads. It holds each finding by file, issue type and name, the reported types, the configuration hints and whether the run gave them, and whether a configuration file failed to load |
 | `knip-baseline`     | written | 0.1.0                      | The baseline `knip-baseline.json`, which lists the dead code that Knip finds and a project accepts, by file, issue type and name, and carries a `$comment` |
 | `knip-answer`       | written | 0.2.0                      | What `holdline knip` answers under `--json`, including a refusal            |
@@ -50,6 +50,27 @@ When a file is read successfully, the answer looks like this:
 
 `stamp` is the stamp of the shape that `value` is in, which is always the format's current stamp. When the file was
 upgraded on read, `upgradedFrom` is the older stamp that the file carries, and otherwise it is `null`.
+
+## `tsconfig-baseline` 0.3.0
+
+One file holds one configuration, named under `config`, and one entry per option:
+
+```json
+{
+  "$schema": "https://unpkg.com/@lbdremy/holdline@0.3.0/json/tsconfig-baseline.schema.json",
+  "$comment": "Written by holdline: …",
+  "config": "tsconfig.test.json",
+  "entries": [{ "option": "skipLibCheck", "reason": "debt" }]
+}
+```
+
+The 0.1.0 shape held every configuration in one file, as `configs` and entries that each named their `config`. It is
+still read:
+
+- A 0.1.0 file that lists only `tsconfig.json`, with every entry naming it, is upgraded to that configuration's value.
+- Any other 0.1.0 file is returned whole. So the value of an upgraded `tsconfig-baseline` is one of the two shapes, and
+  a reader of `@lbdremy/holdline/schemas` narrows on `config` or `configs`. The commands refuse such a file, and
+  [`holdline tsconfig split`](tsconfig.md#upgrading-from-020) rewrites it.
 
 ## The stamp
 
@@ -152,7 +173,7 @@ omits them all.
 | -------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `base`         | all three answers                        | `{ ref, commit }`, which holds the ref that was given and the full commit that it names        |
 | `grown`        | all three answers                        | Every entry that grew since the base, with one item for each way it grew                      |
-| `grownConfigs` | `tsconfig-answer`                        | The configurations that the baseline lists and the base does not                              |
+| `grownConfigs` | `tsconfig-answer`                        | The named configuration, when the base does not hold its baseline file                        |
 | `renamedFrom`  | the `grown` items of `check-answer` and `knip-answer` | The file's old path, when git saw that the file was renamed since the base       |
 | `noBase`       | all three answers                        | Why a `check` compared with no base, either `not-a-repository` or `git-not-found`. When it is set, the answer has no `base` or `grown` |
 
@@ -162,7 +183,7 @@ omits them all.
 - In `knip-answer`, each item is `{ file, type, name, growth }`, and `growth` is one of `new-entry` or
   `debt-relabelled`.
 - In `tsconfig-answer`, each item is `{ config, option, growth }`, and `growth` is one of `new-entry` or
-  `debt-relabelled`. `grownConfigs` lists the configurations that are newly listed.
+  `debt-relabelled`. `grown` and `grownConfigs` cover the configuration that the answer's `config` names, and no other.
 
 An entry that grew in two ways is listed once for each way. Growth makes `ok` false, and the command exits with 1.
 
@@ -175,7 +196,10 @@ no work tree or when git does not run. In that case, a `--base` is refused with 
 `holdline <tool> raise` raises the baseline committed at `HEAD` to what the code has
 ([Raising a baseline](against-the-base.md#raising-a-baseline)). It moves the three answers, `check-answer`,
 `knip-answer` and `tsconfig-answer`, to 0.2.0. Their 0.1.0 shapes are frozen, and a 0.1.0 answer is upgraded
-unchanged. The baseline formats stay at 0.1.0.
+unchanged. `raise` changed no baseline format.
+
+`tsconfig-answer` is now at 0.3.0, which adds the refusal reason `legacy-baseline`: a `tsconfig-baseline.json` that
+holds several configurations. A 0.2.0 answer is upgraded unchanged.
 
 At 0.2.0, `command` may be `raise`, and each answer's closed list of refusal reasons gains `baseline-modified`: the
 working copy's baseline differs from `HEAD`'s. A `raise` that was not refused sets `raised`:
