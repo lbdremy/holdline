@@ -2,12 +2,13 @@
 // the order of its refusals, and when it writes the one file.
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
-import { holdline } from "../../contracts/holdline.js";
+import { heldBy } from "../../contracts/testing/heldTsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import type { BaselineAtBase, Stdin } from "../baseline/index.js";
 import { raise } from "./index.js";
 import type { Decision, RaiseInputs } from "./index.js";
 
-type Entry = Parameters<typeof holdline.write<"tsconfig-baseline">>[1]["entries"][number];
+type Entry = Parameters<typeof writeTsconfigBaselineV010>[0]["entries"][number];
 
 /** What the inputs were asked, in order. */
 type Asked = "stdin" | "namedConfig" | "installedTypescript" | "baselineAtHead" | "baselineText";
@@ -21,7 +22,7 @@ const entry = (option: string, reason = "debt", config = "tsconfig.json"): Entry
 const BOTH = ["tsconfig.json", "tsconfig.test.json"];
 
 const baselineOf = (entries: readonly Entry[], configs: readonly string[] = BOTH): string =>
-  holdline.write("tsconfig-baseline", { configs, entries });
+  writeTsconfigBaselineV010({ configs, entries });
 
 const OTHER = entry("noUnusedLocals", "Tests declare locals.", "tsconfig.test.json");
 const NEEDED = entry("skipLibCheck", "A dependency's types fail.");
@@ -82,11 +83,7 @@ function written(decision: Decision): {
   readonly configs: readonly string[];
   readonly entries: readonly Entry[];
 } {
-  const read = holdline.parse["tsconfig-baseline"](textOf(decision));
-  if (!read.ok) {
-    throw new Error("no baseline was written");
-  }
-  return read.value;
+  return heldBy(textOf(decision));
 }
 
 describe("raise", () => {

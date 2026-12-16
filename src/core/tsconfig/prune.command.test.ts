@@ -2,12 +2,13 @@
 // checked configuration, what HEAD caps, the order of its refusals, and the one file it writes.
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
-import { holdline } from "../../contracts/holdline.js";
+import { heldBy } from "../../contracts/testing/heldTsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import type { BaselineAtBase, Stdin } from "../baseline/index.js";
 import { prune } from "./index.js";
 import type { Decision, PruneInputs } from "./index.js";
 
-type Entry = Parameters<typeof holdline.write<"tsconfig-baseline">>[1]["entries"][number];
+type Entry = Parameters<typeof writeTsconfigBaselineV010>[0]["entries"][number];
 
 /** What the inputs were asked, in order. */
 type Asked = "stdin" | "namedConfig" | "installedTypescript" | "baselineAtBase" | "baselineAtHead";
@@ -19,7 +20,7 @@ const entry = (option: string, reason = "debt", config = "tsconfig.json"): Entry
 });
 
 const baselineOf = (configs: readonly string[], entries: readonly Entry[] = []): string =>
-  holdline.write("tsconfig-baseline", { configs, entries });
+  writeTsconfigBaselineV010({ configs, entries });
 
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
@@ -67,11 +68,7 @@ function written(decision: Decision): {
   readonly entries: readonly Entry[];
 } {
   const file = decision.writes.find(({ file: name }) => name === "tsconfig-baseline.json");
-  const read = holdline.parse["tsconfig-baseline"](file?.text ?? "");
-  if (!read.ok) {
-    throw new Error("no baseline was written");
-  }
-  return read.value;
+  return heldBy(file?.text ?? "");
 }
 
 const refusalIn = ({ answer }: Decision): { readonly reason: string; readonly message: string } =>

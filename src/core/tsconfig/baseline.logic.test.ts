@@ -2,7 +2,7 @@
 // entry, and, for the checked configuration, its entries, the ones no longer needed, the ones
 // without a reason and its size.
 import { describe, expect, test } from "vitest";
-import { holdline } from "../../contracts/holdline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import {
   entriesFor,
   isListed,
@@ -28,7 +28,7 @@ const entry = (option: string, reason = "debt", config = "tsconfig.json"): Tscon
 });
 
 const textOf = (configs: readonly string[], entries: readonly TsconfigEntry[]): string =>
-  holdline.write("tsconfig-baseline", { configs, entries });
+  writeTsconfigBaselineV010({ configs, entries });
 
 /** The baseline `text` holds; a text that cannot be read fails the test. */
 function baselineOf(text: string): TsconfigBaseline {

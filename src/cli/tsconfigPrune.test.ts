@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { git } from "../adapters/testing/fixtureRepository.js";
 import { holdline } from "../contracts/holdline.js";
+import { heldBy } from "../contracts/testing/heldTsconfigBaseline.js";
 import {
   answerOf,
   baselineOf,
@@ -38,11 +39,8 @@ function committed(
 
 /** The entries of the baseline `project` holds now, as `[config, option, reason]`. */
 function entriesOf(project: TsconfigProject): readonly (readonly string[])[] {
-  const read = holdline.parse["tsconfig-baseline"](project.read(BASELINE));
-  if (!read.ok) {
-    throw new Error("the baseline cannot be read");
-  }
-  return read.value.entries.map(({ config, option, reason }) => [config, option, reason]);
+  const { entries } = heldBy(project.read(BASELINE));
+  return entries.map(({ config, option, reason }) => [config, option, reason]);
 }
 
 describe("holdline tsconfig prune on the spec's two configurations", () => {
