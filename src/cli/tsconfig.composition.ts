@@ -13,7 +13,6 @@ import { readConfigFile, writeConfigFile } from "../adapters/system/configFile.j
 import { installedTypescript } from "../adapters/system/installedTypescript.js";
 import { baselineAt } from "../adapters/system/git.js";
 import { readStdin } from "../adapters/system/stdin.js";
-import { BASELINE_FILE } from "../core/tsconfig/index.js";
 import type { NamedConfig } from "../core/tsconfig/index.js";
 import { tsconfigGroup } from "./tsconfig.command.js";
 import type { TsconfigInputs } from "./tsconfig.command.js";
@@ -57,8 +56,8 @@ const initFor: TsconfigInputs["init"] = (call) => ({
   addOptions: addCompilerOptions,
 });
 
-/** `prune`'s inputs for a call and a base: what every command reads, with the baselines
- *  committed at the base and at HEAD, never the working copy's. */
+/** `prune`'s inputs for a call and a base: what every command reads, with a baseline file
+ *  committed at a ref (the base and HEAD), never the working copy's. */
 const pruneFor: TsconfigInputs["prune"] = ({ project, typescript }, base) => ({
   project,
   typescript,
@@ -66,8 +65,7 @@ const pruneFor: TsconfigInputs["prune"] = ({ project, typescript }, base) => ({
   namedConfig,
   installedTypescript: () => installedTypescript(),
   base,
-  baselineAtBase: () => baselineAt(base, BASELINE_FILE),
-  baselineAtHead: () => baselineAt("HEAD", BASELINE_FILE),
+  baselineAt: (ref, file) => baselineAt(ref, file),
 });
 
 /** `raise`'s inputs for a call and a reason: what every command reads of the working directory,

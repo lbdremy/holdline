@@ -113,7 +113,8 @@ function writtenLines(answer: TsconfigAnswer): readonly string[] {
   ];
 }
 
-/** The lines of a `prune` that wrote: the base it started from and what it dropped. */
+/** The lines of a `prune` that wrote: the configuration's own file, the base it started from and
+ *  what it dropped. */
 function prunedLines(answer: TsconfigAnswer): readonly string[] {
   const { pruned, config } = answer;
   if (pruned === undefined) {
@@ -122,7 +123,7 @@ function prunedLines(answer: TsconfigAnswer): readonly string[] {
   const { base, dropped } = pruned;
   const line = columns(dropped.map(({ option }) => [config, option]));
   return [
-    `✓ pruned tsconfig-baseline.json from ${base}: ${config}, ${String(dropped.length)} dropped`,
+    `✓ pruned ${baselineFileFor(config)} from ${base}: ${config}, ${String(dropped.length)} dropped`,
     ...dropped.map(({ option }) => line([config, option])),
   ];
 }

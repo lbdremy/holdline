@@ -2,7 +2,7 @@
 // and the one answer it gives otherwise, writing nothing.
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
-import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/testing/tsconfigBaselineV010.js";
 import type { BaselineAtBase, Stdin } from "../baseline/index.js";
 import { check } from "./index.js";
 import type { CheckInputs, Decision, InstalledTypescript, NamedConfig } from "./index.js";

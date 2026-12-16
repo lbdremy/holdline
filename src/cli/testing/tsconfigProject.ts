@@ -11,7 +11,7 @@ import type { FixtureRepository } from "../../adapters/testing/fixtureRepository
 import { holdline } from "../../contracts/holdline.js";
 import type { RecordedName } from "../../contracts/testing/tsconfigProjects.js";
 import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
-import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/testing/tsconfigBaselineV010.js";
 import { baselineFileFor } from "../../core/tsconfig/configBaseline.logic.js";
 import { STRICTEST_SET } from "../../core/tsconfig/strictest.logic.js";
 import { runHoldline } from "./runHoldline.js";

@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
-import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/testing/tsconfigBaselineV010.js";
 import { split } from "./index.js";
 import type { Split } from "./index.js";
 

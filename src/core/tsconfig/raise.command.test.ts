@@ -3,7 +3,7 @@
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
-import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "../../contracts/testing/tsconfigBaselineV010.js";
 import type { BaselineAtBase, Stdin } from "../baseline/index.js";
 import { raise } from "./index.js";
 import type { Decision, RaiseInputs } from "./index.js";

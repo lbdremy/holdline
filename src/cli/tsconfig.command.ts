@@ -159,7 +159,7 @@ const PruneFlags = Schema.Struct({
   base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed tsconfig-baseline.json is pruned, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's baseline still caps the result. A base other than HEAD can only lower the file further, and it never restores what HEAD no longer accepts",
+      "The commit whose committed baseline file of the configuration is pruned, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's file still caps the result. A base other than HEAD can only lower the file further, and it never restores what HEAD no longer accepts",
   }),
 });
 
@@ -167,13 +167,15 @@ const pruneCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
   defineCommand.expecting<GitPresence>()({
     name: "prune",
     summary:
-      "Rewrite tsconfig-baseline.json from the base's, without the exceptions no longer needed",
+      "Rewrite a configuration's baseline file from the base's, without the exceptions no longer needed",
     help: [
-      "Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It also reads the tsconfig-baseline.json committed at the base and at HEAD. It never reads the working copy's file.",
-      "From the base's file, it drops the entries of the configuration `--project` names that are no longer needed. It keeps every other entry and configuration that HEAD also holds, with the base's reasons, and it never adds an entry.",
-      "It then overwrites tsconfig-baseline.json with the result. So an entry added since the base is erased, and an entry that HEAD no longer accepts stays dropped.",
+      "Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It also reads the configuration's own baseline file committed at the base and at HEAD. Each configuration has its own file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json. It never reads the working copy's file.",
+      "From the base's file, it drops the entries that are no longer needed. It keeps every other entry that HEAD's file also holds, with the base's reasons, and it never adds an entry.",
+      "It then overwrites that file with the result. So an entry added since the base is erased, and an entry that HEAD no longer accepts stays dropped.",
+      "It writes no other configuration's file. So prunes of several configurations from the same base keep every drop, in any order.",
+      "A base whose tsconfig-baseline.json lists several configurations, as holdline 0.2.0 wrote it, is read per configuration: `prune` takes the configuration's entries from it.",
       "Exit codes:",
-      "- 0: the file is written, even when options are still looser. Reporting those is `holdline tsconfig check`'s job.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - the base names no commit\n  - the base or HEAD holds no baseline that can be read, or either does not list the configuration\n  - git does not answer in the folder",
+      "- 0: the file is written, even when options are still looser. Reporting those is `holdline tsconfig check`'s job.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - the base names no commit\n  - the base or HEAD holds no baseline file for the configuration\n  - the file at the base or HEAD cannot be read, or names another configuration\n  - git does not answer in the folder",
     ].join("\n\n"),
     examples: [`${PIPE} prune --base HEAD`],
     input: { flags: reject(PruneFlags) },

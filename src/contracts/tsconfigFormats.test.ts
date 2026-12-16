@@ -6,7 +6,7 @@ import path from "node:path";
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { holdline } from "./holdline.js";
-import { writeTsconfigBaselineV010 } from "./tsconfigBaseline.js";
+import { writeTsconfigBaselineV010 } from "./testing/tsconfigBaselineV010.js";
 
 const RECORDED = path.join(import.meta.dirname, "testing/tsconfigResolved");
 
