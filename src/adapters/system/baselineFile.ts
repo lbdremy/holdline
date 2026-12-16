@@ -1,6 +1,6 @@
 // A baseline in the working directory, named by the command that holds it (`oxlint-baseline.json`,
-// `tsconfig-baseline.json`): whether it exists, reading it, and writing it whole.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+// `tsconfig-baseline.json`): whether it exists, reading it, writing it whole, and removing it.
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { Effect } from "effect";
@@ -28,4 +28,10 @@ export const writeBaseline = (
 ): Effect.Effect<void> =>
   Effect.sync(() => {
     writeFileSync(path.join(cwd, file), text);
+  });
+
+/** Removes the baseline `file` in `cwd`. A removal that fails is a defect. */
+export const removeBaseline = (file: string, cwd: string = process.cwd()): Effect.Effect<void> =>
+  Effect.sync(() => {
+    rmSync(path.join(cwd, file));
   });

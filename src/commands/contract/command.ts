@@ -232,6 +232,11 @@ export interface CommandDef<
    *  to the path and the written-file record is the answer. `--out -`, or no `--out`, answers the
    *  document itself. A command declaring an option `out` beside this stops the program. */
   readonly writesDocument?: true;
+  /** Gain carried for upstream (a command without JSON): a command that declares no output
+   *  contract and answers in text alone. The runner owns neither `--json` nor `--json-schema` on
+   *  it: neither is declared, listed in its help or its usage spec, or read, so a call giving one
+   *  is refused as an option it does not declare, with the program's `refused` code. */
+  readonly jsonless?: true;
   /** Gain carried for upstream (a command that prompts): whether the call, its input decoded,
    *  would ask a person something. When it holds and `--json` is given, the runner refuses the
    *  call after decoding and before `run`, with the program's `refused` code: `--json` never

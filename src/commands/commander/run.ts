@@ -175,6 +175,7 @@ function specOf(program: Program<unknown>, command: Command<unknown>): CommandSp
             help: stdinFlagHelp(stdin.contract),
           },
     writesDocument: command.writesDocument === true,
+    jsonless: command.jsonless === true,
     env: variablesOf(program, command),
   };
 }
@@ -570,7 +571,8 @@ function precheck<R>(
     ].flatMap((flag) =>
       flag.alias === undefined ? [`--${flag.option}`] : [`--${flag.option}`, `-${flag.alias}`],
     );
-    known.push("--json", "--json-schema", "--help");
+    if (command.jsonless !== true) known.push("--json", "--json-schema");
+    known.push("--help");
     for (const option of read.undeclared) {
       problems.push({
         text: `error: unknown option '${option}'${suggestSimilar(option, known)}`,
@@ -1610,12 +1612,31 @@ function runProgram<R>(program: Program<R>, io: Io): Effect.Effect<ExitCode, nev
     if (usage === true) return io.out(usageSpec(program)).pipe(Effect.as(0));
   }
   const located = locate(program, called === undefined ? [] : [called, ...taken.kept]);
+  // Gain (a command without JSON): the runner owns neither option of a `jsonless` command, so
+  // both stay among its words, as options it does not declare.
+  if (located.tag === "Command" && located.command.jsonless === true) {
+    const rest = withoutPath(argv, located.path.length);
+    return guarded(program, io, { ...located, rest }, given, false);
+  }
   if (taken.schema && located.tag === "Command") {
     return printContracts(program, io, json, located.path);
   }
   // Gain (the program's variables and guard): on the located command, the program's variables
   // decoded, then the guard asked, before any of the command's sources is decoded.
   return guarded(program, io, located, given, json);
+}
+
+/** Gain (a command without JSON): the call's words without the first `count` words that are not
+ *  the runner's two options, the words that name the command; the runner's options kept where
+ *  they stand. */
+function withoutPath(words: Words, count: number): Words {
+  const rest: string[] = [];
+  let skipped = 0;
+  for (const word of words) {
+    if (skipped < count && !RESERVED.some((name) => word === `--${name}`)) skipped += 1;
+    else rest.push(word);
+  }
+  return rest;
 }
 
 /** The call read, decoded and run: refused, displayed (help, the version), or run. The order, for

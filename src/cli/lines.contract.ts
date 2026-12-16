@@ -43,6 +43,24 @@ export function raisedClosingLines({
   ];
 }
 
+/** A path as one word of a POSIX shell: as it is when every character is plain, quoted
+ *  otherwise. */
+const shellPath = (file: string): string => (/^[\w./-]+$/u.test(file) ? file : shellQuoted(file));
+
+/** The lines that end a split: to format the files, then the two commands, ready to copy, that
+ *  stage them and commit them alone under the one-line subject `subject`. */
+export function splitClosingLines({
+  files,
+  subject,
+}: Readonly<{ files: readonly string[]; subject: string }>): readonly string[] {
+  const named = files.map((file) => shellPath(file)).join(" ");
+  return [
+    "→ format them as the project does, then commit the split alone:",
+    `  git add -- ${named}`,
+    `  git commit -m ${shellQuoted(subject)} -- ${named}`,
+  ];
+}
+
 /** The line of a raise that found nothing past `file` as HEAD's `commit` holds it. */
 export const nothingRaisedLine = (file: string, commit: string): string =>
   `✓ nothing past ${file} at HEAD (${shortCommit(commit)}): nothing raised`;

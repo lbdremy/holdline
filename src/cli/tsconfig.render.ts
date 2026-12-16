@@ -3,7 +3,7 @@
 // stdout.
 import type { TsconfigAnswer } from "../contracts/tsconfigAnswer.js";
 import { counted } from "../core/baseline/index.js";
-import { baselineFileFor } from "../core/tsconfig/index.js";
+import { baselineFileFor, LEGACY_FILE } from "../core/tsconfig/index.js";
 import {
   baseText,
   columns,
@@ -11,6 +11,7 @@ import {
   nothingRaisedLine,
   notComparedLines,
   raisedClosingLines,
+  splitClosingLines,
 } from "./lines.contract.js";
 
 /** The option `isolatedDeclarations`, asked only because the configuration emits declarations. */
@@ -174,6 +175,52 @@ export function renderTsconfigAnswer(answer: TsconfigAnswer): string {
       grown: (answer.grownConfigs ?? []).length + (answer.grown ?? []).length,
     }),
     ...notComparedLines(answer),
+  ].join("\n");
+}
+
+/** The configuration piped into `holdline tsconfig <command>`, with `--project` unless it is
+ *  tsconfig.json (whose file is tsconfig-baseline.json), and `--base <base>`. */
+const pipeLine = (config: string, command: string, base: string): string => {
+  const project = baselineFileFor(config) === LEGACY_FILE ? "" : ` --project ${config}`;
+  return `  tsc --showConfig -p ${config} | holdline tsconfig ${command}${project} --base ${base}`;
+};
+
+/** What a split's lines say: the stamp it read, a row per configuration, ordered, and the files
+ *  the commit that lands it names. */
+interface SplitLines {
+  readonly source: string;
+  readonly rows: readonly {
+    readonly config: string;
+    readonly file: string;
+    readonly entries: number;
+  }[];
+  readonly files: readonly string[];
+}
+
+/** The lines of a split: what it wrote, one row per configuration, then each configuration's
+ *  `check` and `prune` pipes, the files that replace tsconfig-baseline.json in the wiring, and the
+ *  commands that commit the split alone. */
+export function renderSplit({ source, rows, files }: SplitLines): string {
+  const count = counted(rows.length, "file", "files");
+  const cells = rows.map(({ config, file, entries }) => [
+    config,
+    file,
+    counted(entries, "entry", "entries"),
+  ]);
+  return [
+    `✓ split ${LEGACY_FILE} (${source}) into ${count}, every entry and reason kept`,
+    ...cells.map(columns(cells)),
+    "→ check and prune each configuration as before:",
+    ...rows.flatMap(({ config }) => [
+      pipeLine(config, "check", "origin/main"),
+      pipeLine(config, "prune", "HEAD"),
+    ]),
+    `→ wherever your wiring names ${LEGACY_FILE} (to protect, format or add), name:`,
+    `  ${files.join(" ")}`,
+    ...splitClosingLines({
+      files,
+      subject: `chore(tsconfig): split ${LEGACY_FILE} into ${count}`,
+    }),
   ].join("\n");
 }
 
