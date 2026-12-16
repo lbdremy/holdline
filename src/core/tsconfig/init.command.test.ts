@@ -260,7 +260,7 @@ describe("init beside other configurations", () => {
     expect(refusalIn(ran)).toStrictEqual({
       reason: "already-listed",
       message:
-        "tsconfig-baseline.json already holds tsconfig.json; `init` runs once per configuration. Run `holdline tsconfig prune` to lower it.",
+        "tsconfig-baseline.json already holds tsconfig.json; `init` runs once per configuration. Run `holdline tsconfig prune` to lower it (pipe `tsc --showConfig -p tsconfig.json` into `holdline tsconfig prune`).",
     });
     expect(ran.writes).toStrictEqual([]);
     expect(ran.answer.ok).toBe(false);

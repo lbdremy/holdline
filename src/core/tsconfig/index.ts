@@ -6,7 +6,12 @@
 // (configBaseline.logic.ts).
 export { check } from "./check.query.js";
 export type { CheckInputs } from "./check.query.js";
-export { BASELINE_FILE, DEFAULT_PROJECT, normalisedProject } from "./config.reader.js";
+export {
+  BASELINE_FILE,
+  DEFAULT_PROJECT,
+  normalisedProject,
+  projectProblem,
+} from "./config.reader.js";
 export type { Decision, InstalledTypescript, NamedConfig } from "./config.reader.js";
 export { init } from "./init.command.js";
 export type { InitInputs } from "./init.command.js";

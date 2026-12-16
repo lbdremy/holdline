@@ -3,8 +3,9 @@
 // strictest. It refuses, in order, what config.reader.ts refuses (stdin, the named configuration,
 // the pipe guard, the version), then a working copy whose `tsconfig-baseline.json` is a legacy
 // baseline listing several configurations, then an own file it cannot read, that holds two entries
-// for an option or that names another configuration, then a configuration its own file already
-// holds. The configuration's text is edited by a port, so that the core never sees the library that
+// for an option or that names another configuration (or, the own file missing, a
+// `tsconfig-baseline.json` it cannot read), then a configuration its own file already holds, naming
+// the prune that lowers it. The configuration's text is edited by a port, so that the core never sees the library that
 // keeps its comments. It writes the configuration first (when something is added), then its own
 // baseline file at 0.3.0, and no other file.
 import { Effect } from "effect";
@@ -16,9 +17,10 @@ import {
   baselineFileFor,
   isLegacy,
   LEGACY_FILE,
+  LEGACY_REFUSAL,
   readConfigBaseline,
 } from "./configBaseline.logic.js";
-import { readConfig } from "./config.reader.js";
+import { pipeInto, readConfig } from "./config.reader.js";
 import type { ConfigInputs, Decision } from "./config.reader.js";
 import { initPlan } from "./effective.logic.js";
 import type { Addition } from "./effective.logic.js";
@@ -32,13 +34,10 @@ export interface InitInputs extends ConfigInputs {
   readonly addOptions: (text: string, additions: readonly Addition[]) => string;
 }
 
-const LEGACY: Refusal = {
-  reason: "legacy-baseline",
-  message: `${LEGACY_FILE} holds several configurations, as holdline 0.2.0 wrote it: split it once with \`holdline tsconfig split\`, then commit the split.`,
-};
-
+/** The refusal of a configuration its own file already holds, naming the prune that lowers it
+ *  with the configuration piped (`--project` for any but tsconfig.json). */
 const heldMessage = (file: string, project: string): string =>
-  `${file} already holds ${project}; \`init\` runs once per configuration. Run \`holdline tsconfig prune\` to lower it.`;
+  `${file} already holds ${project}; \`init\` runs once per configuration. Run \`holdline tsconfig prune\` to lower it (${pipeInto("prune", project)}).`;
 
 /** Why `init` cannot start for the configuration from the working copy, or `undefined` when its
  *  own file is to be written: tsconfig-baseline.json is read first, then the own file when it is
@@ -49,7 +48,7 @@ function startingRefusal(inputs: InitInputs): Effect.Effect<Refusal | undefined>
     const file = baselineFileFor(project);
     const root = yield* inputs.baselineText(LEGACY_FILE);
     if (isLegacy(root)) {
-      return LEGACY;
+      return LEGACY_REFUSAL;
     }
     const own = file === LEGACY_FILE ? root : yield* inputs.baselineText(file);
     const read = readConfigBaseline(project, { own, root });

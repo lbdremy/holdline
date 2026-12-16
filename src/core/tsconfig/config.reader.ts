@@ -8,7 +8,7 @@ import { Effect } from "effect";
 import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
 import type { Stdin } from "../baseline/index.js";
 import type { Refusal, TsconfigCommand } from "./answer.logic.js";
-import { posixPath } from "./configBaseline.logic.js";
+import { posixPath, unnamedProject } from "./configBaseline.logic.js";
 import { emitsDeclarations, isJudged, unprintedValue } from "./effective.logic.js";
 import type { Flags } from "./effective.logic.js";
 import { readResolved } from "./resolved.logic.js";
@@ -25,6 +25,10 @@ export const DEFAULT_PROJECT = "tsconfig.json";
 /** `--project` as the baseline files name it: a POSIX path from the project's root, `\` read as
  *  `/`, without `.` segments or repeated `/` (`./tsconfig.test.json` is `tsconfig.test.json`). */
 export const normalisedProject = (project: string): string => posixPath(project);
+
+/** Why `--project` cannot name a configuration (not a `.json` path under the folder holdline runs
+ *  in), or `null` when it can; the command line refuses the flag with it. */
+export const projectProblem = (project: string): string | null => unnamedProject(project);
 
 /** How a person pipes the configuration `project` resolves to into `command`. */
 export function pipeInto(command: TsconfigCommand, project: string): string {

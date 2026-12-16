@@ -1,16 +1,20 @@
 // `holdline tsconfig init` and `check` on each configuration's own baseline file, run as a project
 // runs them: in scratch git repositories whose `origin/main` is a commit the tests make, a
-// configuration in a subfolder included. init writes only the named configuration's file and
-// refuses one already held, a legacy tsconfig-baseline.json and a file naming another
-// configuration; check judges the configuration on its own file alone, a configuration the base does
-// not hold being new, and a legacy base read as the configuration's slice.
-import { afterEach, describe, expect, test } from "vitest";
-import { hashOf, pointOriginMainAt } from "../adapters/testing/fixtureRepository.js";
+// configuration in a subfolder included. init writes only the named configuration's file, every
+// other file of the project left byte for byte, and refuses one already held (naming its prune
+// pipe), a legacy tsconfig-baseline.json and a file naming another configuration; check judges the
+// configuration on its own file alone, a configuration the base does not hold being new, a legacy
+// base read as the configuration's slice, and a base whose tsconfig-baseline.json cannot be read
+// refused.
+import { describe, expect, test } from "vitest";
 import { holdline } from "../contracts/holdline.js";
+import { based, LOOSE, removedAfterEach, run } from "./testing/tsconfigCalls.js";
 import {
   answerOf,
   baselineOf,
+  changedFiles,
   entry,
+  filesOf,
   heldBytes,
   nothingGrownSinceHead,
   ownBaselineOf,
@@ -21,53 +25,18 @@ import {
   tsconfigProject,
 } from "./testing/tsconfigProject.js";
 import type { TsconfigProject } from "./testing/tsconfigProject.js";
-import type { Ran } from "./testing/runHoldline.js";
 
 const ROOT = "tsconfig.json";
 const TEST = "tsconfig.test.json";
 const NESTED = "packages/a/tsconfig.json";
 const LEGACY = "tsconfig-baseline.json";
-const LOOSE = { ...STRICTEST, skipLibCheck: true };
 const HEADING = "— only the maintainer raises the baseline";
 
-const projects: TsconfigProject[] = [];
-
-afterEach(() => {
-  for (const project of projects.splice(0)) {
-    project.remove();
-  }
-});
-
-/** `project`, removed after the test. */
-function kept(project: TsconfigProject): TsconfigProject {
-  projects.push(project);
-  return project;
-}
+const kept = removedAfterEach();
 
 /** A split project of `configs`, each set `LOOSE` unless it says otherwise. */
 const split = (configs: Parameters<typeof splitProject>[0]): TsconfigProject =>
   kept(splitProject(configs, LOOSE));
-
-/** How a test runs a command: the configuration named, the options piped, and further flags. */
-interface Call {
-  readonly config?: string;
-  readonly options?: Readonly<Record<string, boolean>>;
-  readonly args?: readonly string[];
-}
-
-/** `command` of `config`, piping `options` resolved, with `args` after `--project`. */
-const run = (
-  project: TsconfigProject,
-  command: string,
-  { config = ROOT, options = LOOSE, args = [] }: Call = {},
-): Ran => project.holdline([command, "--project", config, ...args], resolvedOf(options));
-
-/** Commits the project and points `origin/main` at that commit. */
-function based(project: TsconfigProject): string {
-  project.commit();
-  pointOriginMainAt(project.dir);
-  return hashOf(project.dir, "origin/main").slice(0, 7);
-}
 
 const ORIGIN = ["--base", "origin/main"];
 
@@ -81,7 +50,7 @@ describe("holdline tsconfig init writes the named configuration's own file", () 
       [TEST]: {},
       [NESTED]: {},
     });
-    const before = heldBytes(project, [LEGACY]);
+    const before = filesOf(project);
     const ran = run(project, "init", { config: named });
     expect(ran).toStrictEqual({
       code: 0,
@@ -100,22 +69,21 @@ describe("holdline tsconfig init writes the named configuration's own file", () 
       upgradedFrom: null,
       value: { config, entries: [{ option: "skipLibCheck", reason: "debt" }] },
     });
-    expect(heldBytes(project, [LEGACY])).toStrictEqual(before);
+    expect(changedFiles(before, filesOf(project))).toStrictEqual([file]);
   });
 
-  test("refuses a configuration already held, naming prune, changing no file", () => {
+  test("refuses a configuration already held, naming its prune pipe, changing no file", () => {
     const project = split({ [ROOT]: { entries: [] }, [TEST]: { entries: [] } });
-    const files = [ROOT, TEST, LEGACY, "tsconfig.test-baseline.json"];
-    const before = heldBytes(project, files);
+    const before = filesOf(project);
     expect(run(project, "init", { config: TEST })).toStrictEqual({
       code: 2,
       stdout: "",
       stderr:
-        "✗ tsconfig.test-baseline.json already holds tsconfig.test.json; `init` runs once per configuration. Run `holdline tsconfig prune` to lower it.\n",
+        "✗ tsconfig.test-baseline.json already holds tsconfig.test.json; `init` runs once per configuration. Run `holdline tsconfig prune` to lower it (pipe `tsc --showConfig -p tsconfig.test.json` into `holdline tsconfig prune --project tsconfig.test.json`).\n",
     });
     const json = run(project, "init", { config: TEST, args: ["--json"] });
     expect([json.code, answerOf(json.stdout).refused?.reason]).toStrictEqual([2, "already-listed"]);
-    expect(heldBytes(project, files)).toStrictEqual(before);
+    expect(changedFiles(before, filesOf(project))).toStrictEqual([]);
   });
 });
 
@@ -180,6 +148,25 @@ describe("holdline tsconfig check on each configuration's own file", () => {
       stderr:
         "✗ no tsconfig.e2e-baseline.json to compare tsconfig.e2e.json with: list it once with `holdline tsconfig init` (pipe `tsc --showConfig -p tsconfig.e2e.json` into `holdline tsconfig init --project tsconfig.e2e.json`).\n",
     });
+  });
+
+  test("refuses a base whose tsconfig-baseline.json cannot be read, naming it at the base", () => {
+    const project = split({ [ROOT]: {}, [TEST]: {} });
+    project.write({ [LEGACY]: "{\n" });
+    based(project);
+    project.write({
+      [LEGACY]: ownBaselineOf(ROOT),
+      "tsconfig.test-baseline.json": ownBaselineOf(TEST, [entry("skipLibCheck")]),
+    });
+    const before = filesOf(project);
+    const ran = run(project, "check", { config: TEST, args: ORIGIN });
+    expect([ran.code, ran.stdout]).toStrictEqual([2, ""]);
+    expect(ran.stderr).toMatch(/^✗ tsconfig-baseline\.json at `origin\/main` cannot be read \(/u);
+    const json = run(project, "check", { config: TEST, args: [...ORIGIN, "--json"] });
+    const { refused } = answerOf(json.stdout);
+    expect([json.code, refused?.reason]).toStrictEqual([2, "baseline-unreadable"]);
+    expect(`✗ ${refused?.message}\n`).toBe(ran.stderr);
+    expect(changedFiles(before, filesOf(project))).toStrictEqual([]);
   });
 
   test.each([TEST, NESTED])(

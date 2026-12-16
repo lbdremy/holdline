@@ -1,12 +1,19 @@
 // Each configuration's baseline file and how one state holds a configuration: the file a
 // configuration is named to, whether tsconfig-baseline.json is a legacy baseline, and the
 // per-configuration read for every combination of an own file, a single 0.1.0 file, a legacy root,
-// a missing file and an unreadable one.
+// a missing file and an unreadable one, the refusal of a legacy root and the rule of a `--project`
+// path.
 import { describe, expect, test } from "vitest";
 import { holdline } from "../../contracts/holdline.js";
 import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
 import type { TsconfigEntry } from "./baseline.logic.js";
-import { baselineFileFor, isLegacy, readConfigBaseline } from "./configBaseline.logic.js";
+import {
+  baselineFileFor,
+  isLegacy,
+  LEGACY_REFUSAL,
+  readConfigBaseline,
+  unnamedProject,
+} from "./configBaseline.logic.js";
 
 const ROOT = "tsconfig.json";
 const TEST = "tsconfig.test.json";
@@ -124,6 +131,12 @@ describe("readConfigBaseline", () => {
       name: "a missing file beside an unreadable root",
       own: null,
       root: UNREADABLE,
+      read: refusedWith("baseline-unreadable"),
+    },
+    {
+      name: "a missing file beside an own root with two entries for an option",
+      own: null,
+      root: own(ROOT, [ROOT_ENTRY, ROOT_ENTRY]),
       read: NOT_HELD,
     },
     { name: "no file at all", own: null, root: null, read: NOT_HELD },
@@ -204,5 +217,60 @@ describe("readConfigBaseline", () => {
           "tsconfig-baseline.json at `main` holds more than one entry for tsconfig.test.json noEmit: keep one entry per configuration and option.",
       },
     });
+  });
+});
+
+/** The message of a refused read, `null` for any other. */
+const messageOf = (read: ReturnType<typeof readConfigBaseline>): string | null =>
+  read.kind === "refused" ? read.refusal.message : null;
+
+describe("an unreadable tsconfig-baseline.json beside a missing own file", () => {
+  test.each([
+    { at: "", message: /^tsconfig-baseline\.json cannot be read \(/u },
+    { at: " at `main`", message: /^tsconfig-baseline\.json at `main` cannot be read \(/u },
+  ])("is refused baseline-unreadable, naming the file$at", ({ at, message }) => {
+    const read = readConfigBaseline(TEST, { own: null, root: UNREADABLE }, at);
+    expect(read).toMatchObject({ kind: "refused", refusal: { reason: "baseline-unreadable" } });
+    expect(messageOf(read)).toMatch(message);
+  });
+});
+
+test("the legacy refusal names holdline tsconfig split", () => {
+  expect(LEGACY_REFUSAL).toStrictEqual({
+    reason: "legacy-baseline",
+    message:
+      "tsconfig-baseline.json holds several configurations, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.",
+  });
+});
+
+describe("unnamedProject", () => {
+  test.each([
+    "tsconfig.json",
+    "./tsconfig.test.json",
+    "packages/a/tsconfig.json",
+    String.raw`packages\a\tsconfig.json`,
+    "configs/..json",
+  ])("%s names a configuration", (project) => {
+    expect(unnamedProject(project)).toBeNull();
+  });
+
+  test.each([
+    { project: "tsconfig", problem: "tsconfig names no .json file" },
+    { project: "tsconfig.jsonc", problem: "tsconfig.jsonc names no .json file" },
+    { project: "../x/tsconfig.json", problem: "../x/tsconfig.json leaves the folder" },
+    { project: "a/../../tsconfig.json", problem: "a/../../tsconfig.json leaves the folder" },
+    { project: String.raw`a\..\tsconfig.json`, problem: String.raw`a\..\tsconfig.json leaves` },
+    { project: "/abs/tsconfig.json", problem: "/abs/tsconfig.json is absolute" },
+    {
+      project: String.raw`\\host\tsconfig.json`,
+      problem: String.raw`\\host\tsconfig.json is absolute`,
+    },
+    {
+      project: String.raw`C:\x\tsconfig.json`,
+      problem: String.raw`C:\x\tsconfig.json is absolute`,
+    },
+    { project: "c:tsconfig.json", problem: "c:tsconfig.json is absolute" },
+  ])("$project: $problem", ({ project, problem }) => {
+    expect(unnamedProject(project)).toContain(problem);
   });
 });

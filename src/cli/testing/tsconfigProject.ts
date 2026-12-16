@@ -1,9 +1,10 @@
 // What the process tests of the tsconfig commands share: a fixture project in a temporary folder
 // (its configurations, a stand-in for the installed `typescript` package, a baseline) and the bytes
-// it holds, a configuration at its strictest, a resolved configuration as `tsc --showConfig` prints
-// it or as tsc 7.0.2 printed it, a baseline as holdline writes it, and the answer a `--json` run
-// printed.
-import { existsSync, readFileSync } from "node:fs";
+// it holds, a snapshot of every file of it and what changed since, a configuration at its
+// strictest, a resolved configuration as `tsc --showConfig` prints it or as tsc 7.0.2 printed it, a
+// baseline as holdline writes it, and the answer a `--json` run printed. tsconfigCalls.ts runs the
+// commands in such a project.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fixtureRepository, hashOf } from "../../adapters/testing/fixtureRepository.js";
 import type { FixtureRepository } from "../../adapters/testing/fixtureRepository.js";
@@ -47,6 +48,40 @@ export const heldBytes = (
     const at = path.join(project.dir, file);
     return existsSync(at) ? readFileSync(at, "utf8") : "(none)";
   });
+
+/** Every file of the project, `.git` left out, by its POSIX path from the project's root, each
+ *  with its bytes (read as latin1, one character a byte): a snapshot to compare after a run, with
+ *  `changedFiles`. */
+export function filesOf(project: Pick<FixtureRepository, "dir">): ReadonlyMap<string, string> {
+  const files = new Map<string, string>();
+  const visit = (folder: string): void => {
+    for (const found of readdirSync(path.join(project.dir, folder), { withFileTypes: true })) {
+      const at = folder === "" ? found.name : `${folder}/${found.name}`;
+      if (found.isDirectory()) {
+        if (at !== ".git") {
+          visit(at);
+        }
+      } else {
+        files.set(at, readFileSync(path.join(project.dir, at), "latin1"));
+      }
+    }
+  };
+  visit("");
+  return files;
+}
+
+/** The files added, removed or changed from the snapshot `before` to `after`, sorted. */
+export function changedFiles(
+  before: ReadonlyMap<string, string>,
+  after: ReadonlyMap<string, string>,
+): readonly string[] {
+  const paths = new Set([...before.keys(), ...after.keys()]);
+  const changed = [...paths].filter(
+    (file) => !before.has(file) || !after.has(file) || before.get(file) !== after.get(file),
+  );
+  changed.sort();
+  return changed;
+}
 
 /** The keys of the JSON object `text` holds, in order; none for any other JSON. */
 export function keysOf(text: string): readonly string[] {
