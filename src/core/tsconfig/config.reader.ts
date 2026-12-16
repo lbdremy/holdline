@@ -2,31 +2,29 @@
 // resolved configuration on stdin, then the configuration `--project` names, then the guard that
 // the pipe is that configuration's, then the running TypeScript. Each port is asked only when the
 // order reaches it, so nothing is read after a refusal. `--project` as the commands take it lives
-// here too: its default, its normal form, and the pipe a refusal names for it.
+// here too: its default, its normal form (configBaseline.logic.ts's, which names its baseline file
+// from it), and the pipe a refusal names for it.
 import { Effect } from "effect";
 import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
 import type { Stdin } from "../baseline/index.js";
 import type { Refusal, TsconfigCommand } from "./answer.logic.js";
+import { posixPath } from "./configBaseline.logic.js";
 import { emitsDeclarations, isJudged, unprintedValue } from "./effective.logic.js";
 import type { Flags } from "./effective.logic.js";
 import { readResolved } from "./resolved.logic.js";
 import { isNewerThanNewest, NEWEST_SET, parseVersion, setFor } from "./strictest.logic.js";
 import type { Row, Version } from "./strictest.logic.js";
 
-/** The baseline the tsconfig commands hold, at the root of the folder holdline runs in. */
+/** The baseline `prune` and `raise` still hold for every configuration, at the root of the folder
+ *  holdline runs in, until they move to each configuration's own file. */
 export const BASELINE_FILE = "tsconfig-baseline.json";
 
 /** The configuration holdline holds when `--project` is not given. */
 export const DEFAULT_PROJECT = "tsconfig.json";
 
-/** `--project` as the baseline keys it: a POSIX path from the project's root, `\` read as `/`,
- *  without `.` segments or repeated `/` (`./tsconfig.test.json` is `tsconfig.test.json`). */
-export function normalisedProject(project: string): string {
-  const segments = project.replaceAll("\\", "/").split("/");
-  return segments
-    .filter((segment, index) => segment !== "." && (segment !== "" || index === 0))
-    .join("/");
-}
+/** `--project` as the baseline files name it: a POSIX path from the project's root, `\` read as
+ *  `/`, without `.` segments or repeated `/` (`./tsconfig.test.json` is `tsconfig.test.json`). */
+export const normalisedProject = (project: string): string => posixPath(project);
 
 /** How a person pipes the configuration `project` resolves to into `command`. */
 export function pipeInto(command: TsconfigCommand, project: string): string {
@@ -48,10 +46,15 @@ export type InstalledTypescript =
   | { readonly kind: "version"; readonly version: string; readonly file: string }
   | { readonly kind: "unreadable"; readonly file: string; readonly message: string };
 
-/** What a use case decides: the answer, and the files to write, in order (none for `check`). */
+/** What a use case decides: the answer, and the files to write, in order (none for `check`), each
+ *  a baseline file or a configuration, which the command line writes through their own adapters. */
 export interface Decision {
   readonly answer: TsconfigAnswer;
-  readonly writes: readonly { readonly file: string; readonly text: string }[];
+  readonly writes: readonly {
+    readonly file: string;
+    readonly kind: "baseline" | "config";
+    readonly text: string;
+  }[];
 }
 
 /** What every command gathers before the baseline: the configuration named (normalised), the

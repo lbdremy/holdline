@@ -1,6 +1,7 @@
 // `holdline tsconfig`: the commands that hold a TypeScript configuration's compiler options against
-// the strictest set and tsconfig-baseline.json, each calling its use case of the core with the
-// inputs the composition (tsconfig.composition.ts) gives it for the call's flags. A command reads
+// the strictest set and the configuration's baseline file, each calling its use case of the core
+// with the inputs the composition (tsconfig.composition.ts) gives it for the call's flags. A command
+// reads
 // `tsc --showConfig` on stdin through its input, not the runner's stdin source, so that a missing
 // or broken configuration is refused with 2, its own code, and never with the program's 64. Each
 // answers one `tsconfig-answer` for every outcome: the stamped document under `--json`, the
@@ -45,7 +46,7 @@ export interface TsconfigInputs {
   readonly init: (call: TsconfigCall) => InitInputs;
   readonly prune: (call: TsconfigCall, base: string) => PruneInputs;
   readonly raise: (call: TsconfigCall, reason: string | null) => RaiseInputs;
-  readonly writeFile: (file: string, text: string) => Effect.Effect<void>;
+  readonly writeFile: (write: Decision["writes"][number]) => Effect.Effect<void>;
 }
 
 /** How the commands are called, the configuration piped from tsc. */
@@ -61,7 +62,7 @@ const ConfigFlags = Schema.Struct({
   ).annotateKey({
     identifier: "path",
     description:
-      "The configuration piped in, given by its path from this folder. It keys the entries of tsconfig-baseline.json",
+      "The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json",
   }),
   typescript: Schema.optionalKey(Schema.String.check(Schema.isPattern(VERSION))).annotateKey({
     identifier: "version",
@@ -80,10 +81,7 @@ const callOf = (flags: typeof ConfigFlags.Type): TsconfigCall => ({
 const answeredWith =
   ({ writeFile }: Pick<TsconfigInputs, "writeFile">) =>
   ({ answer, writes }: Decision): Effect.Effect<typeof TsconfigAnswerOutput.Type> =>
-    Effect.as(
-      Effect.forEach(writes, ({ file, text }) => writeFile(file, text), { discard: true }),
-      stampedTsconfig(answer),
-    );
+    Effect.as(Effect.forEach(writes, writeFile, { discard: true }), stampedTsconfig(answer));
 
 /** `check`'s options, beside the ones every command takes. */
 const CheckFlags = Schema.Struct({
@@ -91,7 +89,7 @@ const CheckFlags = Schema.Struct({
   base: Schema.optionalKey(Schema.String).annotateKey({
     identifier: "ref",
     description:
-      "The commit whose committed tsconfig-baseline.json the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base",
+      "The commit whose committed baseline file of the configuration the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base",
   }),
 });
 
@@ -99,15 +97,15 @@ const checkCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
   defineCommand.expecting<GitPresence>()({
     name: "check",
     summary:
-      "Compare tsc --showConfig on stdin with the strictest set and tsconfig-baseline.json; write nothing",
+      "Compare tsc --showConfig on stdin with the strictest set and the configuration's baseline file; write nothing",
     help: [
       "Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It never writes a file.",
-      "It holds that configuration against the strictest set of compiler options of the running TypeScript, which is the version `--typescript` gives or the installed package. It also holds it against the entries that tsconfig-baseline.json accepts for that configuration.",
+      "It holds that configuration against the strictest set of compiler options of the running TypeScript, which is the version `--typescript` gives or the installed package. It also holds it against the entries of its own baseline file. Each configuration has its own file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json, and packages/a/tsconfig.json's is packages/a/tsconfig-baseline.json.",
       "The check fails on every option looser than the strictest that has no entry, and on every entry without a reason. It also fails on every entry that is no longer needed. `holdline tsconfig prune` removes such an entry.",
-      "It also reads the tsconfig-baseline.json committed at `--base`, and names that base in its answer. It fails when the whole file has grown since that base, whichever configuration is piped. The file grows through a configuration newly listed, an entry added, or `debt` relabelled as an exception. A file missing at the base counts as an empty baseline.",
+      "It also reads the configuration's baseline file committed at `--base`, and names that base in its answer. It fails when that file has grown since that base; growth is judged on that file alone, and another configuration's file never enters it. The file grows through an entry added, or `debt` relabelled as an exception. A configuration whose file the base lacks is newly listed, and each of its entries is new.",
       "Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.",
       "Exit codes:",
-      "- 0: nothing fails.\n- 1: something fails.\n- 2, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - the baseline is missing, cannot be read, or does not list the configuration\n  - `--base` names no commit, or its baseline cannot be read\n  - `--base` is given where git does not answer",
+      "- 0: nothing fails.\n- 1: something fails.\n- 2, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - the configuration's baseline file is missing, cannot be read, or names another configuration\n  - `--base` names no commit, or the file committed there cannot be read or names another configuration\n  - `--base` is given where git does not answer",
     ].join("\n\n"),
     examples: [`${PIPE} check --base origin/main`],
     input: { flags: reject(CheckFlags) },
@@ -129,14 +127,14 @@ const checkCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
 const initCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
   defineCommand({
     name: "init",
-    summary:
-      "Add the missing options to a configuration and list it in tsconfig-baseline.json, once",
+    summary: "Add the missing options to a configuration and write its own baseline file, once",
     help: [
       "Reads on stdin the configuration that `tsc --showConfig -p <config>` prints.",
       "It adds to the configuration file that `--project` names every option of the strictest set that the file does not set and that is looser. Each option is added at its strictest. When the file sets no `strict`, it writes `strict: true` instead of the members of the `strict` family. The strictest set is the one of the running TypeScript, which is the version `--typescript` gives or the installed package. Every other byte of the file stays as it was, comments and trailing commas included.",
-      "It then lists the configuration in tsconfig-baseline.json, and creates that file when there is none. Each option that the configuration sets looser gets one entry, with the reason `debt`. The entries of the other configurations stay beside it.",
+      "It then writes the configuration's own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json. Each option that the configuration sets looser gets one entry, with the reason `debt`. It writes no other baseline file.",
+      "A tsconfig-baseline.json that lists several configurations, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.",
       "Exit codes:",
-      "- 0: the files are written.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - the baseline cannot be read\n  - the baseline already lists the configuration. Lower it with `holdline tsconfig prune`",
+      "- 0: the files are written.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json lists several configurations. Split it with `holdline tsconfig split`\n  - the configuration's baseline file cannot be read, or names another configuration\n  - the configuration's baseline file already holds it. Lower it with `holdline tsconfig prune`",
     ].join("\n\n"),
     examples: [`${PIPE} init`],
     input: { flags: reject(ConfigFlags) },
@@ -230,7 +228,7 @@ export const tsconfigGroup = (inputs: TsconfigInputs): Group<never, GitPresence>
   defineGroup({
     name: "tsconfig",
     summary:
-      "Holds the TypeScript compiler options against the strictest set and tsconfig-baseline.json",
+      "Holds the TypeScript compiler options against the strictest set and each configuration's baseline file",
     commands: [
       checkCommand(inputs),
       initCommand(inputs),

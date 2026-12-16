@@ -62,8 +62,8 @@ function failureLines(answer: TsconfigAnswer): readonly string[] {
   );
 }
 
-/** The lines of what the whole file grew since the base, under their heading when anything did:
- *  the configurations newly listed first, then the entries. */
+/** The lines of what the configuration's baseline file grew since the base, under their heading
+ *  when anything did: the configuration first when the base does not hold it, then its entries. */
 function grownLines({ grownConfigs = [], grown = [], base }: TsconfigAnswer): readonly string[] {
   if (base === undefined || (grownConfigs.length === 0 && grown.length === 0)) {
     return [];
@@ -95,8 +95,9 @@ function passedLines(answer: TsconfigAnswer): readonly string[] {
   ];
 }
 
-/** The lines of an `init` that wrote: what it added to the configuration, the baseline it wrote
- *  with each option it accepts as debt, and what the person does next when something was added. */
+/** The lines of an `init` that wrote: what it added to the configuration, the configuration's own
+ *  baseline file it wrote (`written.file`) with each option it accepts as debt, and what the
+ *  person does next when something was added. */
 function writtenLines(answer: TsconfigAnswer): readonly string[] {
   const { written, config } = answer;
   if (written === undefined) {

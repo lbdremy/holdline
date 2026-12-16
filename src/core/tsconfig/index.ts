@@ -2,8 +2,8 @@
 // inputs it gathers to `{ answer, writes }`, and the ports its adapters implement (the named
 // configuration, the installed TypeScript, the edit that adds options to a configuration's text;
 // stdin and a baseline at a commit are the shared baseline's). It holds a resolved configuration
-// against the strictest set of the running TypeScript and tsconfig-baseline.json, whose entries
-// are keyed by configuration and option.
+// against the strictest set of the running TypeScript and its own baseline file, named after it
+// (configBaseline.logic.ts).
 export { check } from "./check.query.js";
 export type { CheckInputs } from "./check.query.js";
 export { BASELINE_FILE, DEFAULT_PROJECT, normalisedProject } from "./config.reader.js";

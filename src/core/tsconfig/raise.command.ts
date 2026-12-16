@@ -28,11 +28,12 @@ import type { ConfigInputs, ConfigRead, Decision } from "./config.reader.js";
 import { looserOptions } from "./effective.logic.js";
 
 /** What `raise` gathers: what every command reads, the reason of the added entries (`null`:
- *  `debt`), the baseline committed at HEAD, and the working copy's text (`null`: no such file). */
+ *  `debt`), the baseline committed at HEAD, and the working copy's text of a baseline file
+ *  (`null`: no such file). */
 export interface RaiseInputs extends ConfigInputs {
   readonly reason: string | null;
   readonly baselineAtHead: () => Effect.Effect<BaselineAtBase>;
-  readonly baselineText: () => Effect.Effect<string | null>;
+  readonly baselineText: (file: string) => Effect.Effect<string | null>;
 }
 
 /** The commit every raise starts from. */
@@ -127,7 +128,10 @@ export function raise(inputs: RaiseInputs): Effect.Effect<Decision> {
     }
     const reason = inputs.reason ?? DEBT;
     const { raised, added, gone } = raiseOf(head.baseline, read, { project, reason });
-    const working = workingEntries(yield* inputs.baselineText(), head.baseline.configs);
+    const working = workingEntries(
+      yield* inputs.baselineText(BASELINE_FILE),
+      head.baseline.configs,
+    );
     const copy = workingCopyOf(
       { working, head: head.baseline.entries, raised: raised.entries },
       entryText,
@@ -151,7 +155,7 @@ export function raise(inputs: RaiseInputs): Effect.Effect<Decision> {
       }),
       writes:
         copy === "as-head"
-          ? [{ file: BASELINE_FILE, text: writeTsconfigBaselineV010(raised) }]
+          ? [{ file: BASELINE_FILE, kind: "baseline", text: writeTsconfigBaselineV010(raised) }]
           : [],
     } satisfies Decision;
   });

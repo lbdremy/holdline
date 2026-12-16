@@ -11,6 +11,7 @@ import { holdline } from "../../contracts/holdline.js";
 import type { RecordedName } from "../../contracts/testing/tsconfigProjects.js";
 import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
 import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
+import { baselineFileFor } from "../../core/tsconfig/configBaseline.logic.js";
 import { STRICTEST_SET } from "../../core/tsconfig/strictest.logic.js";
 import { runHoldline } from "./runHoldline.js";
 import type { Ran } from "./runHoldline.js";
@@ -36,9 +37,13 @@ export const STRICTEST: Readonly<Record<string, boolean>> = {
 export const recordedResolved = (name: RecordedName): string =>
   readFileSync(path.join(RECORDED, `${name}.json`), "utf8");
 
-/** The bytes of the project's tsconfig.json and baseline, `(none)` for one that is not there. */
-export const heldBytes = (project: Pick<FixtureRepository, "dir">): readonly string[] =>
-  ["tsconfig.json", BASELINE].map((file) => {
+/** The bytes of `files` in the project (its tsconfig.json and tsconfig-baseline.json unless
+ *  named), `(none)` for one that is not there. */
+export const heldBytes = (
+  project: Pick<FixtureRepository, "dir">,
+  files: readonly string[] = ["tsconfig.json", BASELINE],
+): readonly string[] =>
+  files.map((file) => {
     const at = path.join(project.dir, file);
     return existsSync(at) ? readFileSync(at, "utf8") : "(none)";
   });
@@ -99,9 +104,18 @@ export function tsconfigProject(project: ProjectFiles): TsconfigProject {
   };
 }
 
-/** The 0.1.0 baseline holdline 0.2.0 writes for `configs` and `entries`. */
+/** The 0.1.0 baseline holdline 0.2.0 writes for `configs` and `entries`: a legacy one, or a single
+ *  one when it lists only tsconfig.json. */
 export const baselineOf = (configs: readonly string[], entries: readonly Entry[] = []): string =>
   writeTsconfigBaselineV010({ configs, entries });
+
+/** The 0.3.0 baseline file of the configuration `config`, holding `entries` (their `config`
+ *  dropped), as holdline writes it. */
+export const ownBaselineOf = (config: string, entries: readonly Entry[] = []): string =>
+  holdline.write("tsconfig-baseline", {
+    config,
+    entries: entries.map(({ option, reason }) => ({ option, reason })),
+  });
 
 /** The text of a passing `check --base HEAD` of `tsconfig.json` in `project`: for `version`, with
  *  `size` as `N exception(s), N debt`, ending with HEAD and its short commit. */
@@ -143,6 +157,40 @@ export function projectWith(
     files: { "tsconfig.json": configOf(options), "src/index.ts": "export const one = 1;\n" },
     typescript,
     baseline,
+  });
+}
+
+/** A configuration of a split project: the options its file sets, which `resolvedOf` also pipes
+ *  for it (the project's default unless given), and the entries of its own baseline file (none:
+ *  no such file). */
+interface SplitConfig {
+  readonly options?: Readonly<Record<string, boolean>>;
+  readonly entries?: readonly Entry[] | null;
+}
+
+/** A file of a project: its path and its text. */
+type File = readonly [string, string];
+
+/** A project holding each configuration of `configs` by its path, a subfolder's included, with
+ *  its own baseline file beside it (named after it) when it has entries, each setting `options`
+ *  unless it says otherwise, TypeScript 7.0.2 installed, and no tsconfig-baseline.json but
+ *  tsconfig.json's own. */
+export function splitProject(
+  configs: Readonly<Record<string, SplitConfig>>,
+  options: Readonly<Record<string, boolean>> = STRICTEST,
+): TsconfigProject {
+  const listed = Object.entries(configs);
+  const files = listed.map(([config, set]): File => [config, configOf(set.options ?? options)]);
+  const baselines = listed.flatMap(([config, { entries = null }]): File[] =>
+    entries === null ? [] : [[baselineFileFor(config), ownBaselineOf(config, entries)]],
+  );
+  return tsconfigProject({
+    files: {
+      ...Object.fromEntries([...files, ...baselines]),
+      "src/index.ts": "export const one = 1;\n",
+    },
+    typescript: "7.0.2",
+    baseline: null,
   });
 }
 

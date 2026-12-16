@@ -33,15 +33,15 @@ const workingFor = ({
   stdin: readStdin,
   namedConfig,
   installedTypescript: () => installedTypescript(),
-  baselineText: () => readBaseline(BASELINE_FILE),
+  baselineText: (file) => readBaseline(file),
 });
 
-/** `check`'s inputs for a call and a base: what it reads of the working directory, and the
- *  baseline committed at a ref. */
+/** `check`'s inputs for a call and a base: what it reads of the working directory, and a baseline
+ *  file committed at a ref. */
 const checkFor: TsconfigInputs["check"] = (call, base) => ({
   ...workingFor(call),
   base,
-  baselineAtBase: (ref) => baselineAt(ref, BASELINE_FILE),
+  baselineAtBase: (ref, file) => baselineAt(ref, file),
 });
 
 /** `init`'s inputs for a call: what it reads of the working directory, the named configuration's
@@ -79,6 +79,6 @@ export const tsconfig: ReturnType<typeof tsconfigGroup> = tsconfigGroup({
   init: initFor,
   prune: pruneFor,
   raise: raiseFor,
-  writeFile: (file, text) =>
-    file === BASELINE_FILE ? writeBaseline(file, text) : writeConfigFile(file, text),
+  writeFile: ({ file, kind, text }) =>
+    kind === "baseline" ? writeBaseline(file, text) : writeConfigFile(file, text),
 });

@@ -7,14 +7,12 @@ import {
   entriesFor,
   isListed,
   newConfigs,
-  NO_BASELINE,
   prunedBaseline,
   readBaseline,
   sizeOf,
   staleEntries,
   unaccepted,
   unreasonedEntries,
-  withConfig,
 } from "./baseline.logic.js";
 import type { TsconfigBaseline, TsconfigEntry } from "./baseline.logic.js";
 import { parseVersion, setFor } from "./strictest.logic.js";
@@ -137,35 +135,6 @@ describe("a configuration's entries", () => {
       { option: "erasableSyntaxOnly", value: false, strictest: true },
     ];
     expect(unaccepted(looser, [entry("skipLibCheck")])).toStrictEqual([looser[1]]);
-  });
-});
-
-describe("withConfig", () => {
-  const listed = baselineOf(
-    textOf(
-      ["tsconfig.json", "tsconfig.test.json"],
-      [entry("skipLibCheck"), entry("noEmit", "kept as written", "tsconfig.test.json")],
-    ),
-  );
-
-  test("lists a configuration among the others, ordered, with one debt entry per option", () => {
-    const added = withConfig(listed, "tsconfig.build.json", ["skipLibCheck", "noUnusedLocals"]);
-    expect(added).toStrictEqual({
-      configs: ["tsconfig.build.json", "tsconfig.json", "tsconfig.test.json"],
-      entries: [
-        entry("noUnusedLocals", "debt", "tsconfig.build.json"),
-        entry("skipLibCheck", "debt", "tsconfig.build.json"),
-        entry("skipLibCheck"),
-        entry("noEmit", "kept as written", "tsconfig.test.json"),
-      ],
-    });
-  });
-
-  test("starts a project without a baseline, and lists a configuration without entries", () => {
-    expect(withConfig(NO_BASELINE, "tsconfig.json", [])).toStrictEqual({
-      configs: ["tsconfig.json"],
-      entries: [],
-    });
   });
 });
 

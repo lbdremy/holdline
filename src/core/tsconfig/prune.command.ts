@@ -123,7 +123,9 @@ export function prune(inputs: PruneInputs): Effect.Effect<Decision> {
         baseline: sizeOf(own),
         pruned: { base, dropped },
       }),
-      writes: [{ file: BASELINE_FILE, text: writeTsconfigBaselineV010(baseline) }],
+      writes: [
+        { file: BASELINE_FILE, kind: "baseline", text: writeTsconfigBaselineV010(baseline) },
+      ],
     } satisfies Decision;
   });
 }

@@ -1,58 +1,87 @@
-// `holdline tsconfig init`: lists a configuration in tsconfig-baseline.json, once, and adds to the
-// configuration the options it lacks at their strictest. It refuses, in order, what config.reader.ts
-// refuses (stdin, the named configuration, the pipe guard, the version), then a baseline it cannot
-// read or that holds two entries for a configuration and option, then a configuration the baseline
-// already lists. The configuration's text is edited by a port, so that the core never sees the
-// library that keeps its comments. It writes the configuration first (when something is added),
-// then the baseline.
+// `holdline tsconfig init`: holds a configuration in its own baseline file (`tsconfig.test.json` in
+// `tsconfig.test-baseline.json`), once, and adds to the configuration the options it lacks at their
+// strictest. It refuses, in order, what config.reader.ts refuses (stdin, the named configuration,
+// the pipe guard, the version), then a working copy whose `tsconfig-baseline.json` is a legacy
+// baseline listing several configurations, then an own file it cannot read, that holds two entries
+// for an option or that names another configuration, then a configuration its own file already
+// holds. The configuration's text is edited by a port, so that the core never sees the library that
+// keeps its comments. It writes the configuration first (when something is added), then its own
+// baseline file at 0.3.0, and no other file.
 import { Effect } from "effect";
-import { writeTsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
+import { holdline } from "../../contracts/holdline.js";
 import { answerWith, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
+import { debtEntries, sizeOf } from "./baseline.logic.js";
 import {
-  entriesFor,
-  isListed,
-  NO_BASELINE,
-  readBaseline,
-  sizeOf,
-  withConfig,
-} from "./baseline.logic.js";
-import type { TsconfigBaseline } from "./baseline.logic.js";
-import { BASELINE_FILE, readConfig } from "./config.reader.js";
+  baselineFileFor,
+  isLegacy,
+  LEGACY_FILE,
+  readConfigBaseline,
+} from "./configBaseline.logic.js";
+import { readConfig } from "./config.reader.js";
 import type { ConfigInputs, Decision } from "./config.reader.js";
 import { initPlan } from "./effective.logic.js";
 import type { Addition } from "./effective.logic.js";
 
-/** What `init` gathers: what every command reads, the baseline's text (`null`: none), the named
- *  configuration's text, and the edit that adds options to a configuration's text. */
+/** What `init` gathers: what every command reads, the working copy's text of a baseline file
+ *  (`null`: none), the named configuration's text, and the edit that adds options to a
+ *  configuration's text. */
 export interface InitInputs extends ConfigInputs {
-  readonly baselineText: () => Effect.Effect<string | null>;
+  readonly baselineText: (file: string) => Effect.Effect<string | null>;
   readonly configText: () => Effect.Effect<string>;
   readonly addOptions: (text: string, additions: readonly Addition[]) => string;
 }
 
-const listedMessage = (project: string): string =>
-  `${BASELINE_FILE} already holds ${project}; \`init\` runs once per configuration. Run \`holdline tsconfig prune\` to lower it.`;
+const LEGACY: Refusal = {
+  reason: "legacy-baseline",
+  message: `${LEGACY_FILE} holds several configurations, as holdline 0.2.0 wrote it: split it once with \`holdline tsconfig split\`, then commit the split.`,
+};
 
-/** The baseline `init` starts from: the one there is, none yet, or the refusal of one that cannot
- *  be read or that already lists `project`. */
-function startingBaseline(
-  text: string | null,
-  project: string,
-):
-  | { readonly ok: true; readonly baseline: TsconfigBaseline }
-  | { readonly ok: false; readonly refusal: Refusal } {
-  const read =
-    text === null
-      ? { ok: true as const, baseline: NO_BASELINE }
-      : readBaseline(text, BASELINE_FILE);
-  if (read.ok && isListed(read.baseline, project)) {
-    return { ok: false, refusal: { reason: "already-listed", message: listedMessage(project) } };
-  }
-  return read;
+const heldMessage = (file: string, project: string): string =>
+  `${file} already holds ${project}; \`init\` runs once per configuration. Run \`holdline tsconfig prune\` to lower it.`;
+
+/** Why `init` cannot start for the configuration from the working copy, or `undefined` when its
+ *  own file is to be written: tsconfig-baseline.json is read first, then the own file when it is
+ *  another. */
+function startingRefusal(inputs: InitInputs): Effect.Effect<Refusal | undefined> {
+  return Effect.gen(function* () {
+    const { project } = inputs;
+    const file = baselineFileFor(project);
+    const root = yield* inputs.baselineText(LEGACY_FILE);
+    if (isLegacy(root)) {
+      return LEGACY;
+    }
+    const own = file === LEGACY_FILE ? root : yield* inputs.baselineText(file);
+    const read = readConfigBaseline(project, { own, root });
+    if (read.kind === "refused") {
+      return read.refusal;
+    }
+    return read.kind === "held"
+      ? { reason: "already-listed", message: heldMessage(file, project) }
+      : undefined;
+  });
 }
 
-/** Decides `init`: the answer, and the files to write, the configuration's before the baseline. */
+/** The configuration's own file holding one `debt` entry for each of `accepted`, ordered by
+ *  option, at 0.3.0, and the size the answer gives it. */
+function ownWrite(
+  project: string,
+  accepted: readonly string[],
+): {
+  readonly file: string;
+  readonly size: ReturnType<typeof sizeOf>;
+  readonly write: Decision["writes"][number];
+} {
+  const file = baselineFileFor(project);
+  const entries = debtEntries(project, accepted);
+  const text = holdline.write("tsconfig-baseline", {
+    config: project,
+    entries: entries.map(({ option, reason }) => ({ option, reason })),
+  });
+  return { file, size: sizeOf(entries), write: { file, kind: "baseline", text } };
+}
+
+/** Decides `init`: the answer, and the files to write, the configuration's before its baseline. */
 export function init(inputs: InitInputs): Effect.Effect<Decision> {
   return Effect.gen(function* () {
     const { project } = inputs;
@@ -60,22 +89,28 @@ export function init(inputs: InitInputs): Effect.Effect<Decision> {
     if (!read.ok) {
       return refused("init", project, read.refusal);
     }
-    const starting = startingBaseline(yield* inputs.baselineText(), project);
-    if (!starting.ok) {
-      return refused("init", project, starting.refusal);
+    const refusal = yield* startingRefusal(inputs);
+    if (refusal !== undefined) {
+      return refused("init", project, refusal);
     }
     const { running } = read;
     const { added, accepted } = initPlan(read.flags, running.at);
-    const baseline = withConfig(starting.baseline, project, accepted);
-    const configWrites =
+    const baselineWrite = ownWrite(project, accepted);
+    const configWrites: Decision["writes"] =
       added.length === 0
         ? []
-        : [{ file: project, text: inputs.addOptions(yield* inputs.configText(), added) }];
+        : [
+            {
+              file: project,
+              kind: "config",
+              text: inputs.addOptions(yield* inputs.configText(), added),
+            },
+          ];
     const written = {
-      file: BASELINE_FILE,
+      file: baselineWrite.file,
       added: added.map(({ option }) => option),
       accepted,
-      ...sizeOf(entriesFor(baseline, project)),
+      ...baselineWrite.size,
     };
     return {
       answer: answerWith({
@@ -89,7 +124,7 @@ export function init(inputs: InitInputs): Effect.Effect<Decision> {
         unreasoned: [],
         written,
       }),
-      writes: [...configWrites, { file: BASELINE_FILE, text: writeTsconfigBaselineV010(baseline) }],
+      writes: [...configWrites, baselineWrite.write],
     } satisfies Decision;
   });
 }

@@ -219,9 +219,9 @@ describe("check's refusals, in order", () => {
       asked: BEFORE_BASE,
     },
     {
-      name: "an unlisted configuration",
+      name: "a legacy baseline not listing the configuration, its slice empty",
       project: { baseline: UNLISTED },
-      reason: "not-listed",
+      reason: "no-baseline",
       asked: BEFORE_BASE,
     },
     {

@@ -148,7 +148,7 @@ Exit codes:
 
 - **Usage:** `holdline tsconfig [SUBCOMMAND]`
 
-Holds the TypeScript compiler options against the strictest set and tsconfig-baseline.json
+Holds the TypeScript compiler options against the strictest set and each configuration's baseline file
 
 ## `holdline tsconfig check`
 
@@ -156,11 +156,11 @@ Holds the TypeScript compiler options against the strictest set and tsconfig-bas
 
 Reads on stdin the configuration that `tsc --showConfig -p <config>` prints. It never writes a file.
 
-It holds that configuration against the strictest set of compiler options of the running TypeScript, which is the version `--typescript` gives or the installed package. It also holds it against the entries that tsconfig-baseline.json accepts for that configuration.
+It holds that configuration against the strictest set of compiler options of the running TypeScript, which is the version `--typescript` gives or the installed package. It also holds it against the entries of its own baseline file. Each configuration has its own file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json, and packages/a/tsconfig.json's is packages/a/tsconfig-baseline.json.
 
 The check fails on every option looser than the strictest that has no entry, and on every entry without a reason. It also fails on every entry that is no longer needed. `holdline tsconfig prune` removes such an entry.
 
-It also reads the tsconfig-baseline.json committed at `--base`, and names that base in its answer. It fails when the whole file has grown since that base, whichever configuration is piped. The file grows through a configuration newly listed, an entry added, or `debt` relabelled as an exception. A file missing at the base counts as an empty baseline.
+It also reads the configuration's baseline file committed at `--base`, and names that base in its answer. It fails when that file has grown since that base; growth is judged on that file alone, and another configuration's file never enters it. The file grows through an entry added, or `debt` relabelled as an exception. A configuration whose file the base lacks is newly listed, and each of its entries is new.
 
 Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.
 
@@ -172,16 +172,16 @@ Exit codes:
   - stdin holds no resolved configuration
   - the configuration that `--project` names is missing, cannot be read, or is not the one piped
   - the running TypeScript is unknown
-  - the baseline is missing, cannot be read, or does not list the configuration
-  - `--base` names no commit, or its baseline cannot be read
+  - the configuration's baseline file is missing, cannot be read, or names another configuration
+  - `--base` names no commit, or the file committed there cannot be read or names another configuration
   - `--base` is given where git does not answer
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, given by its path from this folder. It keys the entries of tsconfig-baseline.json
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
-- **`--base <ref>`** — The commit whose committed tsconfig-baseline.json the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base
+- **`--base <ref>`** — The commit whose committed baseline file of the configuration the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
 ### Examples
@@ -198,7 +198,9 @@ Reads on stdin the configuration that `tsc --showConfig -p <config>` prints.
 
 It adds to the configuration file that `--project` names every option of the strictest set that the file does not set and that is looser. Each option is added at its strictest. When the file sets no `strict`, it writes `strict: true` instead of the members of the `strict` family. The strictest set is the one of the running TypeScript, which is the version `--typescript` gives or the installed package. Every other byte of the file stays as it was, comments and trailing commas included.
 
-It then lists the configuration in tsconfig-baseline.json, and creates that file when there is none. Each option that the configuration sets looser gets one entry, with the reason `debt`. The entries of the other configurations stay beside it.
+It then writes the configuration's own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json. Each option that the configuration sets looser gets one entry, with the reason `debt`. It writes no other baseline file.
+
+A tsconfig-baseline.json that lists several configurations, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.
 
 Exit codes:
 
@@ -207,11 +209,12 @@ Exit codes:
   - stdin holds no resolved configuration
   - the configuration that `--project` names is missing, cannot be read, or is not the one piped
   - the running TypeScript is unknown
-  - the baseline cannot be read
-  - the baseline already lists the configuration. Lower it with `holdline tsconfig prune`
+  - tsconfig-baseline.json lists several configurations. Split it with `holdline tsconfig split`
+  - the configuration's baseline file cannot be read, or names another configuration
+  - the configuration's baseline file already holds it. Lower it with `holdline tsconfig prune`
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, given by its path from this folder. It keys the entries of tsconfig-baseline.json
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
@@ -245,7 +248,7 @@ Exit codes:
   - git does not answer in the folder
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, given by its path from this folder. It keys the entries of tsconfig-baseline.json
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
@@ -282,7 +285,7 @@ Exit codes:
 - 64: `--reason` is empty.
 
 ### Flags
-- **`--project <path>`** — The configuration piped in, given by its path from this folder. It keys the entries of tsconfig-baseline.json
+- **`--project <path>`** — The configuration piped in, given by its path from this folder. Each configuration has its own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json
 
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above

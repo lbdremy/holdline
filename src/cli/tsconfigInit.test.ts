@@ -114,19 +114,19 @@ describe("holdline tsconfig init on the spec's configuration", () => {
     ]);
   });
 
-  test("writes the baseline stamped 0.1.0, $schema then $comment, read back by parseDocument", () => {
+  test("writes its own baseline stamped 0.3.0, $schema then $comment, read back by parseDocument", () => {
     const project = projectOf({ "tsconfig.json": `${SPEC_LINES.join("\n")}\n` });
     expect(project.holdline(["init"], SPEC_PIPE).code).toBe(0);
     const text = textOf(project, BASELINE);
     expect(keysOf(text).slice(0, 2)).toStrictEqual(["$schema", "$comment"]);
     expect(text).toContain(
-      '"$schema": "https://unpkg.com/@lbdremy/holdline@0.1.0/json/tsconfig-baseline.schema.json"',
+      '"$schema": "https://unpkg.com/@lbdremy/holdline@0.3.0/json/tsconfig-baseline.schema.json"',
     );
     expect(holdline.parseDocument(text)).toStrictEqual({
       ok: true,
       format: "tsconfig-baseline",
       stamp: "0.3.0",
-      upgradedFrom: "0.1.0",
+      upgradedFrom: null,
       value: { config: "tsconfig.json", entries: [{ option: "skipLibCheck", reason: "debt" }] },
     });
   });
@@ -200,24 +200,22 @@ describe("holdline tsconfig init beside other configurations", () => {
       '{\n  "extends": "./tsconfig.json",\n  "compilerOptions": { "noUnusedParameters": false }\n}\n',
   };
 
-  test("lists tsconfig.test.json with its debt, leaves tsconfig.json's entry, and refuses a second init", () => {
+  test("writes tsconfig.test.json's debt in its own file, leaves tsconfig.json's, and refuses a second init", () => {
     const project = projectOf(FILES, { baseline: LISTED });
     const first = project.holdline(
       ["init", "--project", "tsconfig.test.json"],
       resolvedOf({ ...STRICTEST, noUnusedParameters: false }),
     );
     expect(first.code).toBe(0);
-    expect(holdline.parseDocument(textOf(project, BASELINE))).toMatchObject({
+    expect(textOf(project, BASELINE)).toBe(LISTED);
+    expect(holdline.parseDocument(textOf(project, "tsconfig.test-baseline.json"))).toMatchObject({
       ok: true,
       value: {
-        configs: ["tsconfig.json", "tsconfig.test.json"],
-        entries: [
-          entry("skipLibCheck", "A dependency's types fail."),
-          entry("noUnusedParameters", "debt", "tsconfig.test.json"),
-        ],
+        config: "tsconfig.test.json",
+        entries: [{ option: "noUnusedParameters", reason: "debt" }],
       },
     });
-    const held = ["tsconfig.json", "tsconfig.test.json", BASELINE];
+    const held = ["tsconfig.json", "tsconfig.test.json", BASELINE, "tsconfig.test-baseline.json"];
     const before = bytes(project, held);
     const again = project.holdline(["init"], resolvedOf({ strict: true, skipLibCheck: true }));
     expect(again).toMatchObject({ code: 2, stdout: "" });
