@@ -1,13 +1,14 @@
 // `holdline tsconfig check --base` on a baseline file that grew since the base, run as a project runs
-// it: in a fixture repository whose `origin/main` is a commit the tests make. The baselines here
-// are legacy files listing several configurations, read as the piped configuration's slice: only
-// that configuration's growth is judged.
+// it: in a fixture repository whose `origin/main` is a commit the tests make. A base listing several
+// configurations is a legacy file, read as the piped configuration's slice, and the working copy
+// holds each configuration's own file: only the piped configuration's growth is judged.
 import { afterEach, describe, expect, test } from "vitest";
 import { hashOf, pointOriginMainAt } from "../adapters/testing/fixtureRepository.js";
 import {
   answerOf,
   baselineOf,
   entry,
+  ownBaselineOf,
   projectWith,
   resolvedOf,
   STRICTEST,
@@ -16,6 +17,7 @@ import type { Entry, TsconfigProject } from "./testing/tsconfigProject.js";
 import type { Ran } from "./testing/runHoldline.js";
 
 const BASELINE = "tsconfig-baseline.json";
+const TEST_BASELINE = "tsconfig.test-baseline.json";
 const ORIGIN = ["--base", "origin/main"];
 const LOOSE = { ...STRICTEST, skipLibCheck: true };
 const ROOT = "tsconfig.json";
@@ -36,8 +38,17 @@ afterEach(() => {
   }
 });
 
+/** `config`'s own file, its path and its text, holding its entries of `held`. */
+const ownFile = (config: string, held: Held): readonly [string, string] => [
+  config === ROOT ? BASELINE : TEST_BASELINE,
+  ownBaselineOf(
+    config,
+    held.entries.filter((found) => found.config === config),
+  ),
+];
+
 /** A project committed with the `base` baseline (none when `null`), `origin/main` pointing there,
- *  and the `working` baseline written over it. */
+ *  and each configuration of `working` written over it, in its own file. */
 function setup(base: Held | null, working: Held): TsconfigProject {
   const project = projectWith(LOOSE, { baseline: null });
   projects.push(project);
@@ -47,7 +58,7 @@ function setup(base: Held | null, working: Held): TsconfigProject {
   });
   project.commit();
   pointOriginMainAt(project.dir);
-  project.write({ [BASELINE]: baselineOf(working.configs, working.entries) });
+  project.write(Object.fromEntries(working.configs.map((config) => ownFile(config, working))));
   return project;
 }
 

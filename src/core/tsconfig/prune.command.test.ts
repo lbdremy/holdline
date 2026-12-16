@@ -189,16 +189,10 @@ describe("prune lowers the checked configuration's own file, keeping the rest as
 
   test.each([
     { read: "a 0.1.0 file of it alone", at: SINGLE, project: ROOT, file: ROOT_FILE, kept: LOCALS },
-    {
-      read: "its slice of a legacy root",
-      at: LEGACY,
-      project: ROOT,
-      file: ROOT_FILE,
-      kept: LOCALS,
-    },
-    { read: "its slice of a legacy root", at: LEGACY, project: TEST, file: TEST_FILE, kept: [] },
+    { read: "a legacy base's slice", at: LEGACY, project: ROOT, file: ROOT_FILE, kept: LOCALS },
+    { read: "a legacy base's slice", at: LEGACY, project: TEST, file: TEST_FILE, kept: [] },
   ])("$project, read from $read, is written at 0.3.0", ({ at, project, file, kept }) => {
-    const ran = run({ resolved: RESOLVED, project, atBase: at });
+    const ran = run({ resolved: RESOLVED, project, base: "main", atBase: at, atHead: SPLIT });
     expect(ran.writes).toStrictEqual([{ file, kind: "baseline", text: ownOf(project, kept) }]);
   });
 });
@@ -216,11 +210,17 @@ describe("prune refuses, writing nothing, in order", () => {
     expect(ran.answer.ok).toBe(false);
   });
 
-  test("a base that names no commit, HEAD not read", () => {
+  test("a legacy HEAD, before the base is read", () => {
+    const ran = run({ resolved: RESOLVED, base: "nope", atBase: null, atHead: LEGACY });
+    expect(refusalIn(ran).reason).toBe("legacy-baseline");
+    expect(ran.asked.filter((name) => name.startsWith("nope "))).toStrictEqual([]);
+    expect(ran.writes).toStrictEqual([]);
+  });
+
+  test("a base that names no commit", () => {
     const ran = run({ resolved: RESOLVED, base: "nope", atBase: null, atHead: SPLIT });
     expect(refusalIn(ran).reason).toBe("base-unresolved");
     expect(refusalIn(ran).message).toContain("`nope`");
-    expect(ran.asked.filter((name) => name.startsWith("HEAD "))).toStrictEqual([]);
     expect(ran.writes).toStrictEqual([]);
   });
 

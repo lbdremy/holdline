@@ -15,6 +15,7 @@ import { defaultOf, parseVersion } from "../core/tsconfig/strictest.logic.js";
 import {
   baselineOf,
   nothingGrownSinceHead,
+  ownBaselineOf,
   passedLine,
   STRICTEST,
   tsconfigProject,
@@ -169,9 +170,9 @@ describe("a configuration weakened beneath the strictest one, piped from the ins
   test("fails under its own name, while the one it extends passes", () => {
     const { files } = tsconfigProjects.weakenedBeneath;
     const project = tsconfigProject({
-      files,
+      files: { ...files, "tsconfig.test-baseline.json": ownBaselineOf("tsconfig.test.json") },
       typescript: "7.0.2",
-      baseline: baselineOf(["tsconfig.json", "tsconfig.test.json"]),
+      baseline: baselineOf(["tsconfig.json"]),
     });
     try {
       const root = tsc(project.dir, ["--showConfig", "-p", "tsconfig.json"]);

@@ -22,7 +22,7 @@ import {
   isLegacy,
   LEGACY_FILE,
   legacyRefusalAt,
-  readConfigBaseline,
+  readStartingBaseline,
 } from "./configBaseline.logic.js";
 import { readConfig } from "./config.reader.js";
 import type { ConfigInputs, ConfigRead, Decision } from "./config.reader.js";
@@ -60,7 +60,7 @@ function workingEntries(text: string | null, project: string): readonly Tsconfig
   if (text === null || isLegacy(text)) {
     return null;
   }
-  const read = readConfigBaseline(project, { own: text, root: text });
+  const read = readStartingBaseline(project, { own: text, root: text });
   return read.kind === "held" ? read.baseline.entries : null;
 }
 
@@ -86,7 +86,7 @@ function headOf(inputs: RaiseInputs): Effect.Effect<Head> {
       return { ok: false, refusal: legacyRefusalAt(HEAD, "raise") };
     }
     const atOwn = file === LEGACY_FILE ? atRoot : yield* inputs.baselineAtHead(file);
-    const read = readConfigBaseline(project, { own: textOf(atOwn), root }, ` at \`${HEAD}\``);
+    const read = readStartingBaseline(project, { own: textOf(atOwn), root }, ` at \`${HEAD}\``);
     if (read.kind === "refused") {
       return { ok: false, refusal: read.refusal };
     }

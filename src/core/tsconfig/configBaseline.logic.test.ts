@@ -11,7 +11,8 @@ import {
   baselineFileFor,
   isLegacy,
   LEGACY_REFUSAL,
-  readConfigBaseline,
+  readBaseBaseline,
+  readStartingBaseline,
   unnamedProject,
 } from "./configBaseline.logic.js";
 
@@ -82,7 +83,7 @@ describe("isLegacy", () => {
   });
 });
 
-describe("readConfigBaseline", () => {
+describe("readBaseBaseline", () => {
   test.each([
     // tsconfig.json, whose own file is tsconfig-baseline.json itself.
     { name: "its own 0.3.0 file", project: ROOT, root: OWN_ROOT, read: held(ROOT, [ROOT_ENTRY]) },
@@ -108,7 +109,7 @@ describe("readConfigBaseline", () => {
       read: refusedWith("not-listed"),
     },
   ])("tsconfig.json from $name", ({ project, root, read }) => {
-    expect(readConfigBaseline(project, { own: root, root })).toMatchObject(read);
+    expect(readBaseBaseline(project, { own: root, root }, "main")).toMatchObject(read);
   });
 
   test.each([
@@ -165,18 +166,25 @@ describe("readConfigBaseline", () => {
       read: refusedWith("duplicate-entries"),
     },
   ])("tsconfig.test.json from $name", ({ own: ownText, root, read }) => {
-    expect(readConfigBaseline(TEST, { own: ownText, root })).toMatchObject(read);
+    expect(readBaseBaseline(TEST, { own: ownText, root }, "main")).toMatchObject(read);
   });
 
   test("a configuration a legacy root does not list is not held", () => {
-    expect(readConfigBaseline("tsconfig.e2e.json", { own: null, root: LEGACY })).toStrictEqual(
-      NOT_HELD,
+    expect(
+      readBaseBaseline("tsconfig.e2e.json", { own: null, root: LEGACY }, "main"),
+    ).toStrictEqual(NOT_HELD);
+  });
+
+  test("a starting state takes no slice of a legacy root, which its command refuses first", () => {
+    expect(readStartingBaseline(TEST, { own: null, root: LEGACY })).toStrictEqual(NOT_HELD);
+    expect(readStartingBaseline(ROOT, { own: null, root: LEGACY })).toMatchObject(
+      refusedWith("not-listed"),
     );
   });
 
   test("a slice holds the configuration's entries alone, ordered by option", () => {
     const text = v010([ROOT, TEST], [entry("skipLibCheck"), TEST_ENTRY, entry("noEmit", "x")]);
-    expect(readConfigBaseline(ROOT, { own: text, root: text })).toStrictEqual(
+    expect(readBaseBaseline(ROOT, { own: text, root: text }, "main")).toStrictEqual(
       held(ROOT, [entry("noEmit", "x"), entry("skipLibCheck")]),
     );
   });
@@ -193,14 +201,14 @@ describe("readConfigBaseline", () => {
       message: `tsconfig.test-baseline.json names several configurations (tsconfig.json, tsconfig.test.json), not tsconfig.test.json: each configuration's baseline file names its own configuration.`,
     },
   ])("refuses $name naming the file and the configurations", ({ text, message }) => {
-    expect(readConfigBaseline(TEST, { own: text, root: null })).toStrictEqual({
+    expect(readStartingBaseline(TEST, { own: text, root: null })).toStrictEqual({
       kind: "refused",
       refusal: { reason: "not-listed", message },
     });
   });
 
   test("names each file at the state the read is told", () => {
-    expect(readConfigBaseline(TEST, { own: OWN_ROOT, root: null }, " at `main`")).toStrictEqual({
+    expect(readBaseBaseline(TEST, { own: OWN_ROOT, root: null }, "main")).toStrictEqual({
       kind: "refused",
       refusal: {
         reason: "not-listed",
@@ -209,7 +217,7 @@ describe("readConfigBaseline", () => {
       },
     });
     const twice = v010([ROOT, TEST], [TEST_ENTRY, TEST_ENTRY]);
-    expect(readConfigBaseline(TEST, { own: null, root: twice }, " at `main`")).toStrictEqual({
+    expect(readBaseBaseline(TEST, { own: null, root: twice }, "main")).toStrictEqual({
       kind: "refused",
       refusal: {
         reason: "duplicate-entries",
@@ -221,15 +229,24 @@ describe("readConfigBaseline", () => {
 });
 
 /** The message of a refused read, `null` for any other. */
-const messageOf = (read: ReturnType<typeof readConfigBaseline>): string | null =>
+const messageOf = (read: ReturnType<typeof readBaseBaseline>): string | null =>
   read.kind === "refused" ? read.refusal.message : null;
 
 describe("an unreadable tsconfig-baseline.json beside a missing own file", () => {
+  const texts = { own: null, root: UNREADABLE };
+
   test.each([
-    { at: "", message: /^tsconfig-baseline\.json cannot be read \(/u },
-    { at: " at `main`", message: /^tsconfig-baseline\.json at `main` cannot be read \(/u },
-  ])("is refused baseline-unreadable, naming the file$at", ({ at, message }) => {
-    const read = readConfigBaseline(TEST, { own: null, root: UNREADABLE }, at);
+    {
+      where: "",
+      read: readStartingBaseline(TEST, texts),
+      message: /^tsconfig-baseline\.json cannot be read \(/u,
+    },
+    {
+      where: " at `main`",
+      read: readBaseBaseline(TEST, texts, "main"),
+      message: /^tsconfig-baseline\.json at `main` cannot be read \(/u,
+    },
+  ])("is refused baseline-unreadable, naming the file$where", ({ read, message }) => {
     expect(read).toMatchObject({ kind: "refused", refusal: { reason: "baseline-unreadable" } });
     expect(messageOf(read)).toMatch(message);
   });

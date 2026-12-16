@@ -1,13 +1,11 @@
 // Each configuration's baseline file, named after it (`tsconfig.test.json` →
-// `tsconfig.test-baseline.json`), and how a configuration is read in one state, a commit or the
-// working copy: its own file, or its slice of a legacy `tsconfig-baseline.json`, the file holdline
-// 0.2.0 wrote for every configuration at once. Reading a legacy root file as a slice is the shipped
-// behaviour at a base. Elsewhere it is transitional: the working copy for `check` and HEAD for
-// `prune`, until the `legacy-baseline` refusal replaces both in phase-07. A configuration read is
-// projected into the model the comparisons use, `{ configs: [project], entries }`, so that they run
-// unchanged. It also holds the rule a `--project` path follows, so that its file stays under the
-// folder holdline runs in, and the refusal every command shares for a legacy
-// `tsconfig-baseline.json`.
+// `tsconfig.test-baseline.json`), and how a configuration is read in one state: its own file. A
+// legacy `tsconfig-baseline.json`, the file holdline 0.2.0 wrote for every configuration at once,
+// is read as the configuration's slice from a base alone (`readBaseBaseline`). A command refuses
+// one in the state it starts from, the working copy or HEAD, with the refusals here, before it
+// reads that state (`readStartingBaseline`). A configuration read is projected into the model the
+// comparisons use, `{ configs: [project], entries }`, so that they run unchanged. It also holds the
+// rule a `--project` path follows, so that its file stays under the folder holdline runs in.
 import { holdline } from "../../contracts/holdline.js";
 import type { Refusal } from "./answer.logic.js";
 import { readBaselineFile } from "./baseline.logic.js";
@@ -38,7 +36,7 @@ export function baselineFileFor(project: string): string {
 
 /** Whether the root `tsconfig-baseline.json`'s text `rootText` is a legacy baseline: a 0.1.0 file
  *  listing anything but tsconfig.json alone. A missing or unreadable file is not; whoever reads it
- *  refuses an unreadable one (`readConfigBaseline` does, in every state). */
+ *  refuses an unreadable one (both reads below do, in every state). */
 export function isLegacy(rootText: string | null): boolean {
   if (rootText === null) {
     return false;
@@ -48,7 +46,7 @@ export function isLegacy(rootText: string | null): boolean {
 }
 
 /** The refusal of a working copy whose `tsconfig-baseline.json` is a legacy baseline (`isLegacy`):
- *  `init` refuses it before any other baseline refusal, and `check` shares it from phase-07. */
+ *  `init` and `check` refuse it before any other baseline refusal. */
 export const LEGACY_REFUSAL: Refusal = {
   reason: "legacy-baseline",
   message: `${LEGACY_FILE} holds several configurations, as holdline 0.2.0 wrote it: split it once with \`holdline tsconfig split\`, then commit the split.`,
@@ -134,15 +132,15 @@ function ownRead(read: BaselineFile, project: string, named: string): ConfigBase
     : foreign(named, read.config, project);
 }
 
-/** Reads `project` in one state from `texts`; `at` follows each file a refusal names (`""` for the
- *  working copy). Its own file, present, must name it: one naming another configuration, or a
- *  legacy file other than the root, is refused `not-listed`. A legacy root is read as its slice,
- *  whether it is the configuration's own file or stands beside a missing one; a root beside a
- *  missing one that cannot be read is refused `baseline-unreadable`. Otherwise it is not held. */
-export function readConfigBaseline(
+/** Reads `project` in one state from `texts`; `at` follows each file a refusal names. Its own
+ *  file, present, must name it: one naming another configuration, or a legacy file, is refused
+ *  `not-listed`, except that with `sliced` a legacy root is read as its slice, whether it is the
+ *  configuration's own file or stands beside a missing one. A root beside a missing own file that
+ *  cannot be read is refused `baseline-unreadable`. Otherwise it is not held. */
+function readState(
   project: string,
   texts: StateTexts,
-  at = "",
+  { at, sliced }: Readonly<{ at: string; sliced: boolean }>,
 ): ConfigBaselineRead {
   const file = baselineFileFor(project);
   const own = file === LEGACY_FILE ? texts.root : texts.own;
@@ -152,7 +150,7 @@ export function readConfigBaseline(
     if (!read.ok) {
       return { kind: "refused", refusal: read.refusal };
     }
-    return read.file.kind === "legacy" && file === LEGACY_FILE
+    return sliced && read.file.kind === "legacy" && file === LEGACY_FILE
       ? sliceOf(read.file.baseline, project)
       : ownRead(read.file, project, named);
   }
@@ -162,7 +160,7 @@ export function readConfigBaseline(
   }
   const root = readBaselineFile(rootText, namedIn(LEGACY_FILE, at));
   if (root.ok) {
-    return root.file.kind === "legacy"
+    return sliced && root.file.kind === "legacy"
       ? sliceOf(root.file.baseline, project)
       : { kind: "not-held" };
   }
@@ -172,3 +170,18 @@ export function readConfigBaseline(
     ? { kind: "refused", refusal: root.refusal }
     : { kind: "not-held" };
 }
+
+/** Reads `project` in a state a command starts from, the working copy (`at` is `""`) or HEAD,
+ *  whose legacy root the command has already refused (`isLegacy`): no slice is taken. */
+export const readStartingBaseline = (
+  project: string,
+  texts: StateTexts,
+  at = "",
+): ConfigBaselineRead => readState(project, texts, { at, sliced: false });
+
+/** Reads `project` at the base `ref`, where a legacy root is read as the configuration's slice. */
+export const readBaseBaseline = (
+  project: string,
+  texts: StateTexts,
+  ref: string,
+): ConfigBaselineRead => readState(project, texts, { at: ` at \`${ref}\``, sliced: true });

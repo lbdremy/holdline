@@ -162,7 +162,9 @@ The check fails on every option looser than the strictest that has no entry, and
 
 It also reads the configuration's baseline file committed at `--base`, and names that base in its answer. It fails when that file has grown since that base; growth is judged on that file alone, and another configuration's file never enters it. The file grows through an entry added, or `debt` relabelled as an exception. A configuration whose file the base lacks is newly listed, and each of its entries is new.
 
-Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.
+A tsconfig-baseline.json in the working copy that lists several configurations, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split. The one committed at `--base` is still read per configuration.
+
+Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out,and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.
 
 Exit codes:
 
@@ -172,6 +174,7 @@ Exit codes:
   - stdin holds no resolved configuration
   - the configuration that `--project` names is missing, cannot be read, or is not the one piped
   - the running TypeScript is unknown
+  - tsconfig-baseline.json lists several configurations. Split it with `holdline tsconfig split`
   - the configuration's baseline file is missing, cannot be read, or names another configuration
   - `--base` names no commit, or the file committed there cannot be read or names another configuration
   - `--base` is given where git does not answer
@@ -240,6 +243,8 @@ It writes no other configuration's file. So prunes of several configurations fro
 
 A base whose tsconfig-baseline.json lists several configurations, as holdline 0.2.0 wrote it, is read per configuration: `prune` takes the configuration's entries from it.
 
+A tsconfig-baseline.json at HEAD that lists several configurations is refused, even after a split that is not committed yet: split it once with `holdline tsconfig split`, commit the split, then prune.
+
 Exit codes:
 
 - 0: the file is written, even when options are still looser. Reporting those is `holdline tsconfig check`'s job.
@@ -247,6 +252,7 @@ Exit codes:
   - stdin holds no resolved configuration
   - the configuration that `--project` names is missing, cannot be read, or is not the one piped
   - the running TypeScript is unknown
+  - tsconfig-baseline.json at HEAD lists several configurations. Split it with `holdline tsconfig split` and commit the split
   - the base names no commit
   - the base or HEAD holds no baseline file for the configuration
   - the file at the base or HEAD cannot be read, or names another configuration
