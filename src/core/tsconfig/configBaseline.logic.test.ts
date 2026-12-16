@@ -189,6 +189,12 @@ describe("readBaseBaseline", () => {
     );
   });
 
+  test("a slice reads each spelling of the configuration as one, under its normalised name", () => {
+    const text = v010([`./${TEST}`], [entry("skipLibCheck", "debt", `./${TEST}`), TEST_ENTRY]);
+    const slice = held(TEST, [TEST_ENTRY, entry("skipLibCheck", "debt", TEST)]);
+    expect(readBaseBaseline(TEST, { own: null, root: text }, "main")).toStrictEqual(slice);
+  });
+
   test.each([
     {
       name: "a file naming another configuration",
