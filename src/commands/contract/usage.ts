@@ -138,6 +138,7 @@ function flagNodes(command: Command<unknown>, depth: number, listsJsonSchema: bo
       ...node(depth, `flag ${usageOf("--out <path>")}${property("help", OPTION_HELP.out)}`),
     );
   }
+  if (command.jsonless === true) return lines;
   lines.push(...node(depth, `flag --json${property("help", OPTION_HELP.json)}`));
   if (listsJsonSchema) {
     lines.push(...node(depth, `flag --json-schema${property("help", OPTION_HELP.jsonSchema)}`));

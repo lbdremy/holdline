@@ -68,6 +68,8 @@ export interface CommandSpec {
     | undefined;
   /** The command writes a document: its `--out <path>` is declared, for help only. */
   readonly writesDocument?: boolean | undefined;
+  /** Gain (a command without JSON): neither `--json` nor `--json-schema` is declared. */
+  readonly jsonless?: boolean | undefined;
   /** The variable names the command reads: the program's (gain, the program's variables; none for
    *  a free command) then its env contract's; `undefined` when it reads none. */
   readonly env: ReadonlyArray<string> | undefined;
@@ -239,8 +241,10 @@ function declare(
   if (spec.writesDocument === true) {
     command.option("--out <path>", OPTION_HELP.out);
   }
-  command.option("--json", OPTION_HELP.json);
-  command.option("--json-schema", OPTION_HELP.jsonSchema);
+  if (spec.jsonless !== true) {
+    command.option("--json", OPTION_HELP.json);
+    command.option("--json-schema", OPTION_HELP.jsonSchema);
+  }
   if (spec.stdin !== undefined) {
     command.addHelpText("after", `\nstdin: ${spec.stdin === "text" ? "text" : "JSON"}`);
   }

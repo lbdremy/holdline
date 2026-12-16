@@ -9,6 +9,8 @@ import {
   reject,
   strip,
   type ExitCode,
+  type Inputs,
+  type RunContext,
 } from "../contract/index.js";
 import { TodoNotFound } from "../testing/renameTodo.js";
 import { call, memoryIo } from "./testing/memoryIo.js";
@@ -548,5 +550,45 @@ describe("--json and the gains", () => {
     const text = await call(programOf([stepping(true)]), { argv: ["steps"] });
     expect(text.code).toBe(6);
     expect(text.err.at(-1)).toBe("stalled at step 2\n");
+  });
+});
+
+// Gain carried for upstream (a command without JSON): a command that declares no output contract
+// and opts out of the runner's two options.
+describe("a jsonless command", () => {
+  const plain = defineCommand({
+    name: "say",
+    summary: "say a line",
+    input: {},
+    jsonless: true,
+    exits: {},
+    run: ({ say }: RunContext<Inputs>): Effect.Effect<void> => say("said"),
+  });
+
+  test("runs and writes its lines as text", async () => {
+    const result = await call(programOf([plain]), { argv: ["say"] });
+    expect(result.code).toBe(0);
+    expect(result.out).toStrictEqual(["said\n"]);
+    expect(result.err).toStrictEqual([]);
+  });
+
+  test.each(["--json", "--json-schema"])(
+    "refuses %s as an option it does not declare, writing nothing on stdout",
+    async (option) => {
+      const result = await call(programOf([plain]), { argv: ["say", option] });
+      expect(result.code).toBe(2);
+      expect(result.out).toStrictEqual([]);
+      expect(result.err).toStrictEqual([`error: unknown option '${option}'\n`]);
+    },
+  );
+
+  test("lists neither option in its help, while another command keeps both", async () => {
+    const todos = makeTodos();
+    const program = programOf([plain, ...todos.program.commands]);
+    const help = await call(program, { argv: ["say", "--help"] });
+    expect(help.out.join("")).not.toContain("--json");
+    const other = await call(program, { argv: [...rename, "--json"], env });
+    expect(other.code).toBe(0);
+    expect(other.out.join("")).toBe(`${JSON.stringify({ id: "t1", name: "one" }, null, 2)}\n`);
   });
 });

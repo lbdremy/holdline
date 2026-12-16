@@ -3,7 +3,12 @@
 // configuration joins two adapters: its text from the file, its options from jsonc-parser.
 import { Effect } from "effect";
 import { addCompilerOptions, compilerOptionsOf } from "../adapters/engines/jsonc.js";
-import { readBaseline, writeBaseline } from "../adapters/system/baselineFile.js";
+import {
+  baselineExists,
+  readBaseline,
+  removeBaseline,
+  writeBaseline,
+} from "../adapters/system/baselineFile.js";
 import { readConfigFile, writeConfigFile } from "../adapters/system/configFile.js";
 import { installedTypescript } from "../adapters/system/installedTypescript.js";
 import { baselineAt } from "../adapters/system/git.js";
@@ -79,6 +84,11 @@ export const tsconfig: ReturnType<typeof tsconfigGroup> = tsconfigGroup({
   init: initFor,
   prune: pruneFor,
   raise: raiseFor,
+  split: {
+    baselineText: (file) => readBaseline(file),
+    baselineExists: (file) => baselineExists(file),
+  },
   writeFile: ({ file, kind, text }) =>
     kind === "baseline" ? writeBaseline(file, text) : writeConfigFile(file, text),
+  removeBaseline: (file) => removeBaseline(file),
 });
