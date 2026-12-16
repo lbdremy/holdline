@@ -6,7 +6,8 @@
     ".oxlintrc.json",
     ".oxfmtrc.json",
     "knip.json",
-    "*-baseline.json",
+    "oxlint-baseline.json",
+    "knip-baseline.json",
     "tsconfig.build.json",
     "tsconfig.site.json",
     "vitest.config.ts",
@@ -18,7 +19,13 @@
     "src/contracts/history.modules.test.ts",
     "src/contracts/testing/history.ts",
     "src/contracts/testing/fixtureModules.ts",
-    "src/contracts/frozen/**",
+    "src/contracts/frozen/*/v0.1.0.ts",
+    "src/contracts/frozen/*/v0.2.0.ts",
+    "src/contracts/frozen/check-answer/**",
+    "src/contracts/frozen/knip-answer/**",
+    "src/contracts/frozen/knip-baseline/**",
+    "src/contracts/frozen/knip-report/**",
+    "src/contracts/frozen/oxlint-baseline/**",
     "mise.toml",
     "mise.lock",
     ".gitleaks.toml",
@@ -33,7 +40,9 @@
       "pnpm gen:usage-spec",
       "pnpm gen:reference",
       "pnpm gen:json-schemas",
-      "pnpm gen:type-escapes-docs"
+      "pnpm gen:type-escapes-docs",
+      "pnpm holdline tsconfig split",
+      "pnpm exec oxfmt tsconfig-baseline.json tsconfig.site-baseline.json tsconfig.test-baseline.json"
     ]
   },
   "publish": {
@@ -90,9 +99,7 @@
               "exit": "last"
             },
             "pnpm exec oxfmt tsconfig-baseline.json"
-          ],
-          "protectedWrites": ["tsconfig-baseline.json"],
-          "runsFrom": ["tsconfig.site.json"]
+          ]
         },
         {
           "id": "prune-lint",
