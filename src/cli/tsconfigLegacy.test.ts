@@ -1,8 +1,9 @@
 // The tsconfig commands over a legacy `tsconfig-baseline.json`, the file holdline 0.2.0 wrote for
 // several configurations, end to end in scratch repositories: each refuses it in the state it
 // starts from, writing nothing, after the stdin and configuration refusals and before every other
-// baseline refusal; `prune` refuses it at HEAD even after an uncommitted split; and a 0.1.0 file
-// listing only tsconfig.json is refused by none.
+// baseline refusal; `prune` refuses it at HEAD even after an uncommitted split; a 0.1.0 file
+// listing only tsconfig.json is refused by none; and one listing only another configuration is
+// refused in words that fit it, and split.
 import { describe, expect, test } from "vitest";
 import type { Ran } from "./testing/runHoldline.js";
 import { based, LOOSE, removedAfterEach, run } from "./testing/tsconfigCalls.js";
@@ -48,9 +49,9 @@ function preSplit(): TsconfigProject {
 }
 
 const WORKING =
-  "tsconfig-baseline.json holds several configurations, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.";
+  "tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.";
 const atHead = (command: "prune" | "raise"): string =>
-  `tsconfig-baseline.json at \`HEAD\` holds several configurations: split it once with \`holdline tsconfig split\` and commit the split, then ${command}.`;
+  `tsconfig-baseline.json at \`HEAD\` holds configurations other than tsconfig.json alone: split it once with \`holdline tsconfig split\` and commit the split, then ${command}.`;
 
 /** Each command over the pre-split layout, and the sentence it refuses with. */
 const REFUSALS: readonly {
@@ -144,5 +145,19 @@ describe("ac-legacy-single: a 0.1.0 file listing only tsconfig.json", () => {
     expect([run(project, "check", call).code, run(project, "prune", call).code]).toStrictEqual([
       0, 0,
     ]);
+  });
+});
+
+describe("ac-legacy-other: a 0.1.0 file listing only tsconfig.test.json", () => {
+  test("is refused in words that fit it, then split, which the refusal names", () => {
+    const project = kept(splitProject({ [TEST]: { options: LOOSE } }));
+    project.write({ [ROOT_FILE]: baselineOf([TEST], debtsOf(TEST)) });
+    project.commit();
+    expect(run(project, "check", { config: TEST, args: ["--base", "HEAD"] })).toStrictEqual({
+      code: 2,
+      stdout: "",
+      stderr: `✗ ${WORKING}\n`,
+    });
+    expect(project.holdline(["split"], "").code).toBe(0);
   });
 });

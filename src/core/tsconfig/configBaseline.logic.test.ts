@@ -262,7 +262,7 @@ test("the legacy refusal names holdline tsconfig split", () => {
   expect(LEGACY_REFUSAL).toStrictEqual({
     reason: "legacy-baseline",
     message:
-      "tsconfig-baseline.json holds several configurations, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.",
+      "tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.",
   });
 });
 

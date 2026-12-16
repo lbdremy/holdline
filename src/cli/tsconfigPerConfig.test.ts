@@ -89,7 +89,7 @@ describe("holdline tsconfig init writes the named configuration's own file", () 
 
 describe("holdline tsconfig init over a legacy tsconfig-baseline.json", () => {
   const MESSAGE =
-    "tsconfig-baseline.json holds several configurations, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.";
+    "tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.";
 
   test.each([ROOT, TEST])("refuses %s, with and without --json, creating no file", (config) => {
     const project = kept(

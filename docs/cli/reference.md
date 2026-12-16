@@ -162,9 +162,9 @@ The check fails on every option looser than the strictest that has no entry, and
 
 It also reads the configuration's baseline file committed at `--base`, and names that base in its answer. It fails when that file has grown since that base; growth is judged on that file alone, and another configuration's file never enters it. The file grows through an entry added, or `debt` relabelled as an exception. A configuration whose file the base lacks is newly listed, and each of its entries is new.
 
-A tsconfig-baseline.json in the working copy that lists several configurations, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split. The one committed at `--base` is still read per configuration.
+A tsconfig-baseline.json in the working copy that lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split. The one committed at `--base` is still read per configuration.
 
-Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out,and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.
+Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.
 
 Exit codes:
 
@@ -174,7 +174,7 @@ Exit codes:
   - stdin holds no resolved configuration
   - the configuration that `--project` names is missing, cannot be read, or is not the one piped
   - the running TypeScript is unknown
-  - tsconfig-baseline.json lists several configurations. Split it with `holdline tsconfig split`
+  - tsconfig-baseline.json lists configurations other than tsconfig.json alone. Split it with `holdline tsconfig split`
   - the configuration's baseline file is missing, cannot be read, or names another configuration
   - `--base` names no commit, or the file committed there cannot be read or names another configuration
   - `--base` is given where git does not answer
@@ -203,7 +203,7 @@ It adds to the configuration file that `--project` names every option of the str
 
 It then writes the configuration's own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json. Each option that the configuration sets looser gets one entry, with the reason `debt`. It writes no other baseline file.
 
-A tsconfig-baseline.json that lists several configurations, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.
+A tsconfig-baseline.json that lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.
 
 Exit codes:
 
@@ -212,7 +212,7 @@ Exit codes:
   - stdin holds no resolved configuration
   - the configuration that `--project` names is missing, cannot be read, or is not the one piped
   - the running TypeScript is unknown
-  - tsconfig-baseline.json lists several configurations. Split it with `holdline tsconfig split`
+  - tsconfig-baseline.json lists configurations other than tsconfig.json alone. Split it with `holdline tsconfig split`
   - the configuration's baseline file cannot be read, or names another configuration
   - the configuration's baseline file already holds it. Lower it with `holdline tsconfig prune`
 
@@ -241,9 +241,9 @@ It then overwrites that file with the result. So an entry added since the base i
 
 It writes no other configuration's file. So prunes of several configurations from the same base keep every drop, in any order.
 
-A base whose tsconfig-baseline.json lists several configurations, as holdline 0.2.0 wrote it, is read per configuration: `prune` takes the configuration's entries from it.
+A base whose tsconfig-baseline.json lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is read per configuration: `prune` takes the configuration's entries from it.
 
-A tsconfig-baseline.json at HEAD that lists several configurations is refused, even after a split that is not committed yet: split it once with `holdline tsconfig split`, commit the split, then prune.
+A tsconfig-baseline.json at HEAD that lists configurations other than tsconfig.json alone is refused, even after a split that is not committed yet: split it once with `holdline tsconfig split`, commit the split, then prune.
 
 Exit codes:
 
@@ -252,7 +252,7 @@ Exit codes:
   - stdin holds no resolved configuration
   - the configuration that `--project` names is missing, cannot be read, or is not the one piped
   - the running TypeScript is unknown
-  - tsconfig-baseline.json at HEAD lists several configurations. Split it with `holdline tsconfig split` and commit the split
+  - tsconfig-baseline.json at HEAD lists configurations other than tsconfig.json alone. Split it with `holdline tsconfig split` and commit the split
   - the base names no commit
   - the base or HEAD holds no baseline file for the configuration
   - the file at the base or HEAD cannot be read, or names another configuration
@@ -284,7 +284,7 @@ It reads and writes no other configuration's file. So raises of several configur
 
 It writes the file when the working copy's file holds HEAD's entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone. It never stages or commits anything itself.
 
-A tsconfig-baseline.json at HEAD that lists several configurations, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.
+A tsconfig-baseline.json at HEAD that lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.
 
 Exit codes:
 
@@ -293,7 +293,7 @@ Exit codes:
   - stdin holds no resolved configuration
   - the configuration that `--project` names is missing, cannot be read, or is not the one piped
   - the running TypeScript is unknown
-  - tsconfig-baseline.json at HEAD lists several configurations. Split it with `holdline tsconfig split`
+  - tsconfig-baseline.json at HEAD lists configurations other than tsconfig.json alone. Split it with `holdline tsconfig split`
   - HEAD holds no baseline file for the configuration. Write it with `holdline tsconfig init`
   - the file at HEAD cannot be read, or names another configuration
   - the working copy's file differs from both HEAD's and the raise
@@ -318,7 +318,7 @@ tsc --showConfig -p tsconfig.json | holdline tsconfig raise
 
 - **Usage:** `holdline tsconfig split`
 
-Reads the working copy's tsconfig-baseline.json, as holdline 0.2.0 wrote it for several configurations. It reads no stdin and no git.
+Reads the working copy's tsconfig-baseline.json, as holdline 0.2.0 wrote it, one file for every configuration. It reads no stdin and no git.
 
 It writes one baseline file per configuration the file lists, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json, and packages/a/tsconfig.json's is packages/a/tsconfig-baseline.json. Each file keeps every entry and reason of its configuration. A configuration with no entry gets a file with none. Two spellings of one configuration, such as ./tsconfig.test.json and tsconfig.test.json, are one configuration, named tsconfig.test.json.
 
@@ -326,7 +326,7 @@ It writes tsconfig-baseline.json last, so a write that fails leaves it whole. Wh
 
 It ends with each configuration's `check` and `prune` pipes, the files that replace tsconfig-baseline.json wherever the wiring names it, and the `git add` and `git commit` commands that land the split. It never stages or commits anything itself.
 
-It refuses, writing and removing nothing, when tsconfig-baseline.json is missing, cannot be read, holds two entries for a configuration and option, or already holds one configuration alone. It also refuses when a file it would write already exists, or would be written in a folder that does not exist, or a configuration's file would leave this folder, or two configurations' files are one where case is ignored.
+It refuses, writing and removing nothing, when tsconfig-baseline.json is missing, cannot be read, holds two entries for a configuration and option, or already holds tsconfig.json alone. It also refuses when a file it would write already exists, or would be written in a folder that does not exist, or a configuration's file would leave this folder, or two configurations' files are one where case is ignored.
 
 It has no `--json`: it answers in text alone.
 
@@ -334,7 +334,7 @@ Exit codes:
 
 - 0: the files are written.
 - 2, and nothing is written or removed, when:
-  - there is no tsconfig-baseline.json, or it holds one configuration alone: there is nothing to split
+  - there is no tsconfig-baseline.json, or it already holds tsconfig.json alone: there is nothing to split
   - tsconfig-baseline.json cannot be read, or holds two entries for a configuration and option
   - tsconfig-baseline.json lists a configuration whose file would leave this folder
   - tsconfig-baseline.json lists a configuration whose folder does not exist
