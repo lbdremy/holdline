@@ -176,7 +176,7 @@ describe("check's refusals, in order", () => {
   const LISTED = baselineOf();
   const UNREADABLE = "{";
   const TWICE = baselineOf([entry("skipLibCheck"), entry("skipLibCheck")]);
-  const UNLISTED = baselineOf([], ["tsconfig.build.json"]);
+  const LEGACY = baselineOf([], ["tsconfig.build.json"]);
   const NONE: InstalledTypescript = { kind: "none" };
   const BEFORE_BASE = ["stdin", "namedConfig", "installedTypescript", "baselineText"];
   const ALL = [...BEFORE_BASE, "baselineAtBase"];
@@ -213,15 +213,15 @@ describe("check's refusals, in order", () => {
       asked: BEFORE_BASE,
     },
     {
-      name: "a repeated entry in an unlisting baseline",
+      name: "a legacy baseline with a repeated entry",
       project: { baseline: TWICE.replace('"tsconfig.json"', '"other.json"') },
-      reason: "duplicate-entries",
+      reason: "legacy-baseline",
       asked: BEFORE_BASE,
     },
     {
-      name: "a legacy baseline not listing the configuration, its slice empty",
-      project: { baseline: UNLISTED },
-      reason: "no-baseline",
+      name: "a legacy baseline, whatever it lists",
+      project: { baseline: LEGACY },
+      reason: "legacy-baseline",
       asked: BEFORE_BASE,
     },
     {
@@ -256,11 +256,8 @@ describe("check's refusals, in order", () => {
     expect(ran.writes).toStrictEqual([]);
   });
 
-  test.each([
-    { name: "no baseline", baseline: null },
-    { name: "an unlisted configuration", baseline: UNLISTED },
-  ])("$name names the configuration and holdline tsconfig init", ({ baseline }) => {
-    const { message } = refusalIn(run({ baseline }));
+  test("no baseline names the configuration and holdline tsconfig init", () => {
+    const { message } = refusalIn(run({ baseline: null }));
     expect(message).toContain("tsconfig.json");
     expect(message).toContain("`holdline tsconfig init`");
   });

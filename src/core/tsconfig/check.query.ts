@@ -1,13 +1,12 @@
 // `holdline tsconfig check`: the resolved configuration against the strictest set of the running
 // TypeScript and its own baseline file (`tsconfig.test.json` against `tsconfig.test-baseline.json`),
 // every failure in one answer. It refuses, in order, what config.reader.ts refuses (stdin, the named
-// configuration, the pipe guard, the version), then a configuration no file holds, an own file it
-// cannot read, that holds two entries for an option or that names another configuration, then a
+// configuration, the pipe guard, the version), then a working copy whose `tsconfig-baseline.json`
+// lists several configurations, then a configuration no file holds, an own file it cannot read, that holds two entries for an option or that names another configuration, then a
 // base that names no commit and a file committed there that it cannot read or that names another
 // configuration. It lists what the configuration's file grew since that base, a configuration the
 // base does not hold being newly listed; another configuration's file never enters the comparison.
-// A legacy `tsconfig-baseline.json`, at the base or (until phase-07) in the working copy, is read as
-// the configuration's slice. Without git and without a base named, it compares with none and says
+// A legacy `tsconfig-baseline.json` at the base is read as the configuration's slice. Without git and without a base named, it compares with none and says
 // why. It writes nothing.
 import { Effect } from "effect";
 import type { TsconfigAnswer } from "../../contracts/tsconfigAnswer.js";
@@ -25,8 +24,14 @@ import {
   unreasonedEntries,
 } from "./baseline.logic.js";
 import type { TsconfigBaseline } from "./baseline.logic.js";
-import { baselineFileFor, LEGACY_FILE, readConfigBaseline } from "./configBaseline.logic.js";
-import type { StateTexts } from "./configBaseline.logic.js";
+import {
+  baselineFileFor,
+  isLegacy,
+  LEGACY_FILE,
+  LEGACY_REFUSAL,
+  readBaseBaseline,
+  readStartingBaseline,
+} from "./configBaseline.logic.js";
 import { pipeInto, readConfig } from "./config.reader.js";
 import type { ConfigInputs, Decision } from "./config.reader.js";
 import { looserOptions } from "./effective.logic.js";
@@ -50,18 +55,20 @@ type BaseRead =
     }
   | { readonly ok: false; readonly refusal: Refusal };
 
-/** The texts of `project`'s own file and of the root `tsconfig-baseline.json` in the working copy,
- *  the root read only when the own file is missing and is not the root itself. */
-const workingTexts = (inputs: CheckInputs): Effect.Effect<StateTexts> =>
-  Effect.gen(function* () {
-    const file = baselineFileFor(inputs.project);
-    const own = yield* inputs.baselineText(file);
-    if (file === LEGACY_FILE) {
-      return { own, root: own };
+/** The configuration as the working copy holds it: the root `tsconfig-baseline.json` is read
+ *  first, a legacy one being refused whatever the configuration's own file holds. */
+function readWorking(inputs: CheckInputs): Effect.Effect<ReturnType<typeof readStartingBaseline>> {
+  return Effect.gen(function* () {
+    const { project } = inputs;
+    const file = baselineFileFor(project);
+    const root = yield* inputs.baselineText(LEGACY_FILE);
+    if (isLegacy(root)) {
+      return { kind: "refused", refusal: LEGACY_REFUSAL };
     }
-    // phase-07 must read the root regardless of the own file, so a legacy root beside one is refused.
-    return { own, root: own === null ? yield* inputs.baselineText(LEGACY_FILE) : null };
+    const own = file === LEGACY_FILE ? root : yield* inputs.baselineText(file);
+    return readStartingBaseline(project, { own, root });
   });
+}
 
 /** The text a commit holds, `null` when it holds none or was not asked. */
 const textOf = (committed: BaselineAtBase | null): string | null =>
@@ -82,7 +89,7 @@ function readBase(inputs: CheckInputs, ref: string): Effect.Effect<BaseRead> {
     const atRoot =
       file === LEGACY_FILE || own !== null ? null : yield* inputs.baselineAtBase(ref, LEGACY_FILE);
     const root = file === LEGACY_FILE ? own : textOf(atRoot);
-    const read = readConfigBaseline(project, { own, root }, ` at \`${ref}\``);
+    const read = readBaseBaseline(project, { own, root }, ref);
     if (read.kind === "refused") {
       return { ok: false, refusal: read.refusal };
     }
@@ -144,7 +151,7 @@ export function check(inputs: CheckInputs): Effect.Effect<Decision> {
     if (!read.ok) {
       return refused("check", project, read.refusal);
     }
-    const held = readConfigBaseline(project, yield* workingTexts(inputs));
+    const held = yield* readWorking(inputs);
     if (held.kind === "refused") {
       return refused("check", project, held.refusal);
     }

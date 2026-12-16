@@ -4,9 +4,10 @@
 // base other than HEAD can only lower the file further, never restore what HEAD no longer accepts,
 // and no other configuration's file is written, so prunes of several configurations from one base
 // keep every drop, in any order. The working copy of the file is never read, so what was added to it
-// since is erased. A legacy `tsconfig-baseline.json`, at the base or (until phase-07) at HEAD, is
-// read as the configuration's slice. It refuses, in order, what config.reader.ts refuses (stdin, the
-// named configuration, the pipe guard, the version), a base that names no commit, a base without the
+// since is erased. A legacy `tsconfig-baseline.json` at the base is read as the configuration's
+// slice. It refuses, in order, what config.reader.ts refuses (stdin, the named configuration, the
+// pipe guard, the version), a tsconfig-baseline.json at HEAD listing several configurations,
+// whatever the working copy holds, a base that names no commit, a base without the
 // configuration's baseline, a file there it cannot read or that names another configuration, then
 // the same for HEAD's.
 import { Effect } from "effect";
@@ -16,7 +17,15 @@ import { answerWith, refused } from "./answer.logic.js";
 import type { Refusal } from "./answer.logic.js";
 import { entriesFor, prunedBaseline, sizeOf, staleEntries } from "./baseline.logic.js";
 import type { TsconfigBaseline, TsconfigEntry } from "./baseline.logic.js";
-import { baselineFileFor, LEGACY_FILE, readConfigBaseline } from "./configBaseline.logic.js";
+import {
+  baselineFileFor,
+  isLegacy,
+  LEGACY_FILE,
+  legacyRefusalAt,
+  readBaseBaseline,
+  readStartingBaseline,
+} from "./configBaseline.logic.js";
+import type { StateTexts } from "./configBaseline.logic.js";
 import { pipeInto, readConfig } from "./config.reader.js";
 import type { ConfigInputs, Decision } from "./config.reader.js";
 import { looserOptions } from "./effective.logic.js";
@@ -63,16 +72,20 @@ type Committed =
 const textOf = (committed: BaselineAtBase): string | null =>
   committed.kind === "text" ? committed.text : null;
 
-/** The configuration's baseline committed at `ref`: its own file, and the root
- *  `tsconfig-baseline.json` at the same commit, which is read whatever the own file holds; `none`
- *  says why there is none. A legacy root is read as the configuration's slice
- *  (configBaseline.logic.ts), at the base and, transitionally, at HEAD: holdline's own gate prunes
- *  its legacy HEAD into the split files, until phase-07 replaces that with the `legacy-baseline`
- *  refusal. */
+/** The configuration's baseline committed at `ref`, taken by `readAs` from the texts of its own
+ *  file and of the root `tsconfig-baseline.json` at the same commit; `none` says why there is
+ *  none. */
 function committedAt(
   inputs: PruneInputs,
-  ref: string,
-  none: (kind: "missing" | "unresolved") => Refusal,
+  {
+    ref,
+    readAs,
+    none,
+  }: Readonly<{
+    ref: string;
+    readAs: (texts: StateTexts) => ReturnType<typeof readBaseBaseline>;
+    none: (kind: "missing" | "unresolved") => Refusal;
+  }>,
 ): Effect.Effect<Committed> {
   return Effect.gen(function* () {
     const { project } = inputs;
@@ -83,13 +96,46 @@ function committedAt(
     }
     const atRoot = file === LEGACY_FILE ? atOwn : yield* inputs.baselineAt(ref, LEGACY_FILE);
     const texts = { own: textOf(atOwn), root: textOf(atRoot) };
-    const read = readConfigBaseline(project, texts, ` at \`${ref}\``);
+    const read = readAs(texts);
     if (read.kind === "refused") {
       return { ok: false, refusal: read.refusal };
     }
     return read.kind === "held"
       ? { ok: true, baseline: read.baseline }
       : { ok: false, refusal: none("missing") };
+  });
+}
+
+/** The committed baselines `prune` starts from, the base's and HEAD's, or why it cannot: a legacy
+ *  `tsconfig-baseline.json` at HEAD is refused before the base is read. */
+function startingPoints(inputs: PruneInputs): Effect.Effect<
+  | {
+      readonly ok: true;
+      readonly atBase: TsconfigBaseline;
+      readonly atHead: TsconfigBaseline;
+    }
+  | { readonly ok: false; readonly refusal: Refusal }
+> {
+  return Effect.gen(function* () {
+    const { project, base } = inputs;
+    const headRoot = yield* inputs.baselineAt(HEAD, LEGACY_FILE);
+    if (isLegacy(textOf(headRoot))) {
+      return { ok: false, refusal: legacyRefusalAt(HEAD, "prune") };
+    }
+    const atBase = yield* committedAt(inputs, {
+      ref: base,
+      readAs: (texts) => readBaseBaseline(project, texts, base),
+      none: (kind) => nothingAt(base, kind, project),
+    });
+    if (!atBase.ok) {
+      return atBase;
+    }
+    const atHead = yield* committedAt(inputs, {
+      ref: HEAD,
+      readAs: (texts) => readStartingBaseline(project, texts, ` at \`${HEAD}\``),
+      none: () => nothingAtHead(base, project),
+    });
+    return atHead.ok ? { ok: true, atBase: atBase.baseline, atHead: atHead.baseline } : atHead;
   });
 }
 
@@ -114,18 +160,14 @@ export function prune(inputs: PruneInputs): Effect.Effect<Decision> {
     if (!read.ok) {
       return refused("prune", project, read.refusal);
     }
-    const atBase = yield* committedAt(inputs, base, (kind) => nothingAt(base, kind, project));
-    if (!atBase.ok) {
-      return refused("prune", project, atBase.refusal);
-    }
-    const atHead = yield* committedAt(inputs, HEAD, () => nothingAtHead(base, project));
-    if (!atHead.ok) {
-      return refused("prune", project, atHead.refusal);
+    const from = yield* startingPoints(inputs);
+    if (!from.ok) {
+      return refused("prune", project, from.refusal);
     }
     const { flags, running, set } = read;
-    const own = entriesFor(atBase.baseline, project);
+    const own = entriesFor(from.atBase, project);
     const stale = staleEntries(own, looserOptions(flags, running.at), set);
-    const { baseline, dropped } = prunedBaseline(atBase.baseline, atHead.baseline, {
+    const { baseline, dropped } = prunedBaseline(from.atBase, from.atHead, {
       config: project,
       stale,
     });

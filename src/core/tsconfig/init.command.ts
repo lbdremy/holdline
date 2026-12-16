@@ -18,7 +18,7 @@ import {
   isLegacy,
   LEGACY_FILE,
   LEGACY_REFUSAL,
-  readConfigBaseline,
+  readStartingBaseline,
 } from "./configBaseline.logic.js";
 import { pipeInto, readConfig } from "./config.reader.js";
 import type { ConfigInputs, Decision } from "./config.reader.js";
@@ -51,7 +51,7 @@ function startingRefusal(inputs: InitInputs): Effect.Effect<Refusal | undefined>
       return LEGACY_REFUSAL;
     }
     const own = file === LEGACY_FILE ? root : yield* inputs.baselineText(file);
-    const read = readConfigBaseline(project, { own, root });
+    const read = readStartingBaseline(project, { own, root });
     if (read.kind === "refused") {
       return read.refusal;
     }
