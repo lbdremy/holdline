@@ -36,14 +36,16 @@ const ownOf = (config: string, entries: readonly Entry[] = []): string =>
     entries: entries.map(({ option, reason }) => ({ option, reason })),
   });
 
-/** `split` over a working copy holding `files`, by path. */
+/** `split` over a working copy holding `files`, by path, and every folder but `missing`. */
 const splitOf = (
   files: Readonly<Record<string, string>>,
+  missing: readonly string[] = [],
 ): Effect.Success<ReturnType<typeof split>> =>
   Effect.runSync(
     split({
       baselineText: (file) => Effect.succeed(files[file] ?? null),
       baselineExists: (file) => Effect.succeed(Object.hasOwn(files, file)),
+      folderExists: (folder) => Effect.succeed(!missing.includes(folder)),
     }),
   );
 
@@ -57,7 +59,7 @@ function splitDone(files: Readonly<Record<string, string>>): Split {
 }
 
 describe("split of a legacy tsconfig-baseline.json", () => {
-  test("writes one 0.3.0 file per configuration, rewriting tsconfig.json's in place", () => {
+  test("writes one 0.3.0 file per configuration, rewriting tsconfig.json's in place, last", () => {
     const done = splitDone({ [ROOT]: writeTsconfigBaselineV010(HOLDLINE) });
     const debts = (config: string): Entry[] => OPTIONS.map((option) => debt(config, option));
     expect(done).toStrictEqual({
@@ -68,9 +70,9 @@ describe("split of a legacy tsconfig-baseline.json", () => {
         { config: TEST, file: "tsconfig.test-baseline.json", entries: 3 },
       ],
       writes: [
-        { file: ROOT, text: ownOf("tsconfig.json", debts("tsconfig.json")) },
         { file: "tsconfig.site-baseline.json", text: ownOf(SITE) },
         { file: "tsconfig.test-baseline.json", text: ownOf(TEST, debts(TEST)) },
+        { file: ROOT, text: ownOf("tsconfig.json", debts("tsconfig.json")) },
       ],
       removes: null,
       files: [ROOT, "tsconfig.site-baseline.json", "tsconfig.test-baseline.json"],
@@ -166,6 +168,18 @@ describe("split refuses, deciding no write and no removal", () => {
     },
   ])("$held", ({ files, message }) => {
     expect(splitOf(files)).toStrictEqual({ ok: false, message });
+  });
+
+  test("a configuration whose folder does not exist", () => {
+    const listed = writeTsconfigBaselineV010({
+      configs: ["tsconfig.json", "web/tsconfig.json"],
+      entries: [debt("tsconfig.json", "skipLibCheck"), debt("web/tsconfig.json", "skipLibCheck")],
+    });
+    expect(splitOf({ [ROOT]: listed }, ["web"])).toStrictEqual({
+      ok: false,
+      message:
+        "tsconfig-baseline.json lists web/tsconfig.json, whose folder web does not exist: restore the folder, or remove web/tsconfig.json and its entries from tsconfig-baseline.json, then split",
+    });
   });
 });
 

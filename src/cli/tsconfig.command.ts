@@ -238,7 +238,7 @@ const raiseCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
 /** Why `split` writes nothing: the sentence that says so. */
 class SplitRefused extends Data.TaggedError("SplitRefused")<{ readonly sentence: string }> {}
 
-/** A split's files written, then the legacy file removed when it is. */
+/** A split applied: its files written, tsconfig-baseline.json last, then any removal. */
 const applied = (
   { writeFile, removeBaseline }: Pick<TsconfigInputs, "writeFile" | "removeBaseline">,
   { writes, removes }: Split,
@@ -261,12 +261,12 @@ const splitCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
     help: [
       "Reads the working copy's tsconfig-baseline.json, as holdline 0.2.0 wrote it for several configurations. It reads no stdin and no git.",
       "It writes one baseline file per configuration the file lists, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json, and packages/a/tsconfig.json's is packages/a/tsconfig-baseline.json. Each file keeps every entry and reason of its configuration. A configuration with no entry gets a file with none.",
-      "When the file does not list tsconfig.json, it then removes tsconfig-baseline.json.",
+      "It writes tsconfig-baseline.json last, so a write that fails leaves it whole. When the file does not list tsconfig.json, it then removes tsconfig-baseline.json.",
       "It ends with each configuration's `check` and `prune` pipes, the files that replace tsconfig-baseline.json wherever the wiring names it, and the `git add` and `git commit` commands that land the split. It never stages or commits anything itself.",
-      "It refuses, writing and removing nothing, when tsconfig-baseline.json is missing, cannot be read, holds two entries for a configuration and option, or already holds one configuration alone. It also refuses when a file it would write already exists, or a configuration's file would leave this folder.",
+      "It refuses, writing and removing nothing, when tsconfig-baseline.json is missing, cannot be read, holds two entries for a configuration and option, or already holds one configuration alone. It also refuses when a file it would write already exists, or would be written in a folder that does not exist, or a configuration's file would leave this folder.",
       "It has no `--json`: it answers in text alone.",
       "Exit codes:",
-      "- 0: the files are written.\n- 2, and nothing is written or removed, when:\n  - there is no tsconfig-baseline.json, or it holds one configuration alone: there is nothing to split\n  - tsconfig-baseline.json cannot be read, or holds two entries for a configuration and option\n  - tsconfig-baseline.json lists a configuration whose file would leave this folder\n  - a file it would write already exists\n- 64: the call gives an option, `--json` included.",
+      "- 0: the files are written.\n- 2, and nothing is written or removed, when:\n  - there is no tsconfig-baseline.json, or it holds one configuration alone: there is nothing to split\n  - tsconfig-baseline.json cannot be read, or holds two entries for a configuration and option\n  - tsconfig-baseline.json lists a configuration whose file would leave this folder\n  - tsconfig-baseline.json lists a configuration whose folder does not exist\n  - a file it would write already exists\n- 64: the call gives an option, `--json` included.",
     ].join("\n\n"),
     examples: ["holdline tsconfig split"],
     input: {},

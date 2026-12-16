@@ -4,8 +4,9 @@
 // `tsconfig-baseline.json` itself, rewritten; when the legacy file does not list tsconfig.json, it is
 // removed. It refuses, writing and removing nothing, a missing file, one it cannot read or that holds
 // two entries for a configuration and option, one that already holds tsconfig.json alone, a
-// configuration whose file would leave the folder holdline runs in, and a file it would write that
-// already exists.
+// configuration whose file would leave the folder holdline runs in, a file it would write in a
+// folder that does not exist, and a file it would write that already exists. It writes
+// `tsconfig-baseline.json` last, so that a write that fails leaves the legacy file whole.
 import { Effect } from "effect";
 import { holdline } from "../../contracts/holdline.js";
 import { tsconfigBaselineV010 } from "../../contracts/tsconfigBaseline.js";
@@ -13,11 +14,12 @@ import { readBaselineFile } from "./baseline.logic.js";
 import type { TsconfigBaseline } from "./baseline.logic.js";
 import { baselineFileFor, LEGACY_FILE, unnamedProject } from "./configBaseline.logic.js";
 
-/** What `split` reads of the working copy: a baseline file's text (`null`: no such file), and
- *  whether a file exists. */
+/** What `split` reads of the working copy: a baseline file's text (`null`: no such file), whether a
+ *  file exists, and whether a folder exists, as a folder. */
 export interface SplitInputs {
   readonly baselineText: (file: string) => Effect.Effect<string | null>;
   readonly baselineExists: (file: string) => Effect.Effect<boolean>;
+  readonly folderExists: (folder: string) => Effect.Effect<boolean>;
 }
 
 /** One configuration of the split: its file and how many entries it holds. */
@@ -28,9 +30,10 @@ interface SplitRow {
 }
 
 /** A split decided: the stamp it read, a row per configuration (ordered by configuration), the
- *  files to write (in the order the legacy file lists their configurations), the file to remove
- *  (`null`: none), and the files the commit that lands the split names, `tsconfig-baseline.json`
- *  first, then the others ordered. */
+ *  files to write (in the order the legacy file lists their configurations, but
+ *  `tsconfig-baseline.json` last, so that a write that fails leaves the legacy file whole), the file
+ *  to remove after them (`null`: none), and the files the commit that lands the split names,
+ *  `tsconfig-baseline.json` first, then the others ordered. */
 export interface Split {
   readonly source: string;
   readonly rows: readonly SplitRow[];
@@ -83,19 +86,49 @@ function ownFile(
   };
 }
 
-/** The first file of `targets` other than `tsconfig-baseline.json` that already exists. */
-function existingOf(
-  targets: readonly string[],
-  exists: SplitInputs["baselineExists"],
+/** A configuration's own file, as `ownFile` writes it. */
+type Own = ReturnType<typeof ownFile>;
+
+/** The sentence that refuses writing `owns` in the working copy, or `null` when each can be
+ *  written: first a file whose folder does not exist (a file at the root is in the folder holdline
+ *  runs in, which exists), then a file other than `tsconfig-baseline.json` that already exists. */
+function unwritableOf(
+  owns: readonly Own[],
+  inputs: Pick<SplitInputs, "baselineExists" | "folderExists">,
 ): Effect.Effect<string | null> {
   return Effect.gen(function* () {
-    for (const file of targets) {
-      if (file !== LEGACY_FILE && (yield* exists(file))) {
-        return file;
+    for (const { config, file } of owns) {
+      const slash = file.lastIndexOf("/");
+      const folder = file.slice(0, slash);
+      if (slash !== -1 && !(yield* inputs.folderExists(folder))) {
+        return `${LEGACY_FILE} lists ${config}, whose folder ${folder} does not exist: restore the folder, or remove ${config} and its entries from ${LEGACY_FILE}, then split`;
+      }
+    }
+    for (const { file } of owns) {
+      if (file !== LEGACY_FILE && (yield* inputs.baselineExists(file))) {
+        return `${file} already exists: split writes it from ${LEGACY_FILE}; remove it, then split`;
       }
     }
     return null;
   });
+}
+
+/** The split that writes `owns`. */
+function splitOf(owns: readonly Own[]): Split {
+  const targets = owns.map(({ file }) => file);
+  const others = targets.filter((file) => file !== LEGACY_FILE);
+  return {
+    source: tsconfigBaselineV010.stamp,
+    rows: owns
+      .map(({ config, file, entries }) => ({ config, file, entries }))
+      .toSorted((a, b) => byText(a.config, b.config)),
+    writes: [
+      ...owns.filter(({ file }) => file !== LEGACY_FILE),
+      ...owns.filter(({ file }) => file === LEGACY_FILE),
+    ].map(({ file, text }) => ({ file, text })),
+    removes: targets.includes(LEGACY_FILE) ? null : LEGACY_FILE,
+    files: [LEGACY_FILE, ...others.toSorted(byText)],
+  };
 }
 
 /** Decides `split` of the working copy's `tsconfig-baseline.json`. */
@@ -121,25 +154,9 @@ export function split(inputs: SplitInputs): Effect.Effect<SplitDecision> {
       return refusedWith(`${LEGACY_FILE} lists a configuration split cannot write: ${outside}`);
     }
     const owns = configs.map((config) => ownFile(baseline, config));
-    const targets = owns.map(({ file }) => file);
-    const existing = yield* existingOf(targets, inputs.baselineExists);
-    if (existing !== null) {
-      return refusedWith(
-        `${existing} already exists: split writes it from ${LEGACY_FILE}; remove it, then split`,
-      );
-    }
-    const others = targets.filter((file) => file !== LEGACY_FILE);
-    return {
-      ok: true,
-      split: {
-        source: tsconfigBaselineV010.stamp,
-        rows: owns
-          .map(({ config, file, entries }) => ({ config, file, entries }))
-          .toSorted((a, b) => byText(a.config, b.config)),
-        writes: owns.map(({ file, text: own }) => ({ file, text: own })),
-        removes: targets.includes(LEGACY_FILE) ? null : LEGACY_FILE,
-        files: [LEGACY_FILE, ...others.toSorted(byText)],
-      },
-    } satisfies SplitDecision;
+    const unwritable = yield* unwritableOf(owns, inputs);
+    return unwritable === null
+      ? ({ ok: true, split: splitOf(owns) } satisfies SplitDecision)
+      : refusedWith(unwritable);
   });
 }

@@ -471,7 +471,10 @@ exits 64 as an unknown option. It exits 2, writing and removing nothing, when:
 - there is no `tsconfig-baseline.json`, or it holds one configuration alone: there is nothing to split
 - the file cannot be read, or holds two entries for one configuration and option
 - it lists a configuration whose file would leave the current folder
+- it lists a configuration whose folder does not exist
 - a file that it would write already exists
+
+It writes `tsconfig-baseline.json` last, so a write that fails leaves the old file whole.
 
 When the old file does not list `tsconfig.json`, `split` removes it, and the printed lines commit the removal.
 

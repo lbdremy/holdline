@@ -5,6 +5,7 @@ import { Effect } from "effect";
 import { addCompilerOptions, compilerOptionsOf } from "../adapters/engines/jsonc.js";
 import {
   baselineExists,
+  folderExists,
   readBaseline,
   removeBaseline,
   writeBaseline,
@@ -85,6 +86,7 @@ export const tsconfig: ReturnType<typeof tsconfigGroup> = tsconfigGroup({
   split: {
     baselineText: (file) => readBaseline(file),
     baselineExists: (file) => baselineExists(file),
+    folderExists: (folder) => folderExists(folder),
   },
   writeFile: ({ file, kind, text }) =>
     kind === "baseline" ? writeBaseline(file, text) : writeConfigFile(file, text),

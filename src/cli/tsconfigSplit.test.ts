@@ -207,6 +207,29 @@ describe("ac-split-refuses: split writes and removes nothing", () => {
     expect(changedFiles(before, filesOf(project))).toStrictEqual([]);
   });
 
+  test.each([
+    { held: "no web folder", files: {} },
+    { held: "a file named web", files: { web: "not a folder\n" } },
+  ])("beside a listed configuration whose folder does not exist: $held", ({ files }) => {
+    const project = kept(splitProject({ [ROOT]: { options: LOOSER } }));
+    project.write({
+      ...files,
+      [ROOT_FILE]: baselineOf(
+        [ROOT, "web/tsconfig.json"],
+        [...debtsOf(ROOT), entry("skipLibCheck", "debt", "web/tsconfig.json")],
+      ),
+    });
+    project.commit();
+    const before = filesOf(project);
+    expect(split(project)).toStrictEqual({
+      code: 2,
+      stdout: "",
+      stderr:
+        "✗ tsconfig-baseline.json lists web/tsconfig.json, whose folder web does not exist: restore the folder, or remove web/tsconfig.json and its entries from tsconfig-baseline.json, then split\n",
+    });
+    expect(filesOf(project)).toStrictEqual(before);
+  });
+
   test("in a split project, saying there is nothing to split", () => {
     const project = holdlineLayout();
     expect(split(project).code).toBe(0);
