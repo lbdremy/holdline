@@ -12,6 +12,7 @@ import type { Decision, InitInputs } from "./index.js";
 import { STRICTEST_SET } from "./strictest.logic.js";
 
 type Entry = Parameters<typeof writeTsconfigBaselineV010>[0]["entries"][number];
+type Held = ReturnType<typeof heldBy>;
 
 /** What the inputs were asked, in order. */
 type Asked = "stdin" | "namedConfig" | "installedTypescript" | "baselineText" | "configText";
@@ -22,6 +23,7 @@ interface Project {
   readonly project?: string;
   readonly stdin?: Stdin;
   readonly typescript?: string;
+  /** tsconfig-baseline.json's text (`null`: none); every other baseline file is missing. */
   readonly baseline?: string | null;
 }
 
@@ -56,6 +58,7 @@ function run(project: Project): Decision & {
     kind: "text",
     text: JSON.stringify({ compilerOptions: project.resolved }),
   };
+  const baselines = new Map([["tsconfig-baseline.json", project.baseline ?? null]]);
   const inputs: InitInputs = {
     project: project.project ?? "tsconfig.json",
     typescript: project.typescript ?? null,
@@ -63,7 +66,7 @@ function run(project: Project): Decision & {
     namedConfig: () => answer("namedConfig", { kind: "read", options: project.resolved }),
     installedTypescript: () =>
       answer("installedTypescript", { kind: "version", version: "7.0.2", file: "package.json" }),
-    baselineText: () => answer("baselineText", project.baseline ?? null),
+    baselineText: (file) => answer("baselineText", baselines.get(file) ?? null),
     configText: () => answer("configText", CONFIG_TEXT),
     addOptions: (text: string, additions: readonly Addition[]) => {
       edits.push([text, additions.map(({ option, value }) => `${option}: ${String(value)}`)]);
@@ -88,14 +91,9 @@ const askedOf = (ran: {
   readonly edits: readonly (readonly [string, readonly string[]])[];
 }): readonly string[] => ran.edits.flatMap(([, additions]) => additions);
 
-/** The baseline a decision writes, read; a decision that writes none fails the test. */
-function writtenBaseline(decision: Decision): {
-  readonly configs: readonly string[];
-  readonly entries: readonly Entry[];
-} {
-  const text = decision.writes.find(({ file }) => file === "tsconfig-baseline.json")?.text ?? "";
-  return heldBy(text);
-}
+/** The baseline file `named` a decision writes, read; a decision that writes none fails the test. */
+const writtenBaseline = (decision: Decision, named = "tsconfig-baseline.json"): Held =>
+  heldBy(decision.writes.find(({ file }) => file === named)?.text ?? "");
 
 /** The strictest value of `option` in the set. */
 const strictestOf = (option: string): boolean | undefined =>
@@ -196,17 +194,19 @@ describe("init records what the configuration sets looser as debt", () => {
 });
 
 describe("init writes the configuration first, then the baseline", () => {
-  test("the edit's result under the configuration's name, then the baseline", () => {
+  test("the edit's result under the configuration's name, then its own baseline file", () => {
     const ran = run({ resolved: { strict: true }, project: "tsconfig.test.json" });
-    expect(ran.writes.map(({ file }) => file)).toStrictEqual([
-      "tsconfig.test.json",
-      "tsconfig-baseline.json",
+    expect(ran.writes.map(({ file, kind }) => [file, kind])).toStrictEqual([
+      ["tsconfig.test.json", "config"],
+      ["tsconfig.test-baseline.json", "baseline"],
     ]);
     expect(ran.writes[0]?.text.startsWith(`${CONFIG_TEXT} + `)).toBe(true);
+    // tsconfig-baseline.json, which may be legacy, then the configuration's own file.
     expect(ran.asked).toStrictEqual([
       "stdin",
       "namedConfig",
       "installedTypescript",
+      "baselineText",
       "baselineText",
       "configText",
     ]);
@@ -240,21 +240,19 @@ describe("init beside other configurations", () => {
     [entry("skipLibCheck", "A dependency's types fail."), entry("noEmit", "Built elsewhere.")],
   );
 
-  test("lists the configuration among the others, leaving their entries as they are", () => {
+  test("writes the configuration's own file only, leaving tsconfig-baseline.json as it is", () => {
     const ran = run({
       resolved: { strict: true, noUnusedParameters: false },
       project: "tsconfig.test.json",
       baseline: listed,
     });
-    expect(writtenBaseline(ran)).toStrictEqual({
-      configs: ["tsconfig.json", "tsconfig.test.json"],
-      entries: [
-        entry("noEmit", "Built elsewhere."),
-        entry("skipLibCheck", "A dependency's types fail."),
-        entry("noUnusedParameters", "debt", "tsconfig.test.json"),
-      ],
+    const file = "tsconfig.test-baseline.json";
+    expect(ran.writes.map((write) => write.file)).toStrictEqual(["tsconfig.test.json", file]);
+    expect(writtenBaseline(ran, file)).toStrictEqual({
+      configs: ["tsconfig.test.json"],
+      entries: [entry("noUnusedParameters", "debt", "tsconfig.test.json")],
     });
-    expect(ran.answer.written).toMatchObject({ entries: 1, debt: 1 });
+    expect(ran.answer.written).toMatchObject({ file, entries: 1, debt: 1 });
   });
 
   test("refuses a configuration the baseline lists, naming prune, and writes nothing", () => {
@@ -274,12 +272,14 @@ describe("init refuses, writing nothing", () => {
   test.each([
     { name: "a baseline it cannot read", baseline: "{oops", reason: "baseline-unreadable" },
     {
-      name: "a baseline with two entries for one configuration and option",
-      baseline: baselineOf(
-        ["tsconfig.test.json"],
-        [entry("skipLibCheck"), entry("skipLibCheck", "x")],
-      ),
+      name: "a baseline with two entries for one option",
+      baseline: baselineOf(["tsconfig.json"], [entry("skipLibCheck"), entry("skipLibCheck", "x")]),
       reason: "duplicate-entries",
+    },
+    {
+      name: "a legacy baseline",
+      baseline: baselineOf(["a.json", "tsconfig.json"]),
+      reason: "legacy-baseline",
     },
   ])("$name: $reason", ({ baseline, reason }) => {
     const ran = run({ resolved: { strict: true }, baseline });

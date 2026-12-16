@@ -1,6 +1,7 @@
 // `holdline tsconfig check --base` on a baseline file that grew since the base, run as a project runs
-// it: in a fixture repository whose `origin/main` is a commit the tests make. The whole file is
-// judged, whichever configuration is piped.
+// it: in a fixture repository whose `origin/main` is a commit the tests make. The baselines here
+// are legacy files listing several configurations, read as the piped configuration's slice: only
+// that configuration's growth is judged.
 import { afterEach, describe, expect, test } from "vitest";
 import { hashOf, pointOriginMainAt } from "../adapters/testing/fixtureRepository.js";
 import {
@@ -67,18 +68,23 @@ const GROWN: Held = {
 const shortOf = (project: TsconfigProject): string =>
   hashOf(project.dir, "origin/main").slice(0, 7);
 
-describe("holdline tsconfig check fails on growth of the whole file", () => {
-  test.each([ROOT, TEST])("lists the same growth when %s is piped", (config) => {
+describe("holdline tsconfig check fails on growth of the piped configuration alone", () => {
+  test.each([
+    { config: ROOT, rows: ["  tsconfig.json  skipLibCheck  debt → exception"] },
+    {
+      config: TEST,
+      rows: [
+        "  tsconfig.test.json                new configuration",
+        "  tsconfig.test.json  skipLibCheck  new",
+      ],
+    },
+  ])("lists only $config's growth when it is piped", ({ config, rows }) => {
     const project = setup(BASE_HELD, GROWN);
     expect(check(project, config)).toStrictEqual({
       code: 1,
-      stdout: [
-        `✗ grown since origin/main (${shortOf(project)}) ${HEADING}`,
-        "  tsconfig.test.json                new configuration",
-        "  tsconfig.json       skipLibCheck  debt → exception",
-        "  tsconfig.test.json  skipLibCheck  new",
-        "",
-      ].join("\n"),
+      stdout: [`✗ grown since origin/main (${shortOf(project)}) ${HEADING}`, ...rows, ""].join(
+        "\n",
+      ),
       stderr: "",
     });
   });
@@ -113,11 +119,8 @@ describe("holdline tsconfig check --json", () => {
       outcome: "growth",
       working: GROWN,
       code: 1,
-      grownConfigs: [TEST],
-      grown: [
-        { config: ROOT, option: "skipLibCheck", growth: "debt-relabelled" },
-        { config: TEST, option: "skipLibCheck", growth: "new-entry" },
-      ],
+      grownConfigs: [],
+      grown: [{ config: ROOT, option: "skipLibCheck", growth: "debt-relabelled" }],
     },
     { outcome: "a pass", working: BASE_HELD, code: 0, grownConfigs: [], grown: [] },
   ])("answers $outcome with the base, grownConfigs, grown and the same exit", (held) => {

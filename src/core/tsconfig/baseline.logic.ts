@@ -1,8 +1,9 @@
-// tsconfig-baseline.json as the commands read it: refused when its text cannot be read or holds two
-// entries for a configuration and option; then, for the checked configuration, whether it is
-// listed, its entries, the ones no longer needed, the ones without a reason, and the size an answer
-// reports. An entry is keyed by configuration and option and has no count, so its comparison is
-// its own, not the shared counted one.
+// A tsconfig baseline file as the commands read it: refused when its text cannot be read or holds
+// two entries for a configuration and option, and told apart as one configuration's or a legacy
+// one listing several (configBaseline.logic.ts reads a configuration through it); then, for the
+// checked configuration, whether it is listed, its entries, the ones no longer needed, the ones
+// without a reason, and the size an answer reports. An entry is keyed by configuration and option
+// and has no count, so its comparison is its own, not the shared counted one.
 import { holdline } from "../../contracts/holdline.js";
 import type {
   TsconfigBaselineFile,
@@ -30,11 +31,6 @@ export interface TsconfigBaseline {
 type BaselineRead =
   | { readonly ok: true; readonly baseline: TsconfigBaseline }
   | { readonly ok: false; readonly refusal: Refusal };
-
-const refuse = (reason: Refusal["reason"], message: string): BaselineRead => ({
-  ok: false,
-  refusal: { reason, message },
-});
 
 /** Which of two entries comes first: by configuration, then option, as plain strings. */
 function byKey(a: TsconfigEntry, b: TsconfigEntry): number {
@@ -65,41 +61,70 @@ function repeated(entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] {
   return orderedEntries([...twice.values()]);
 }
 
-/** A value read, as the model: one configuration's (at 0.3.0, or upgraded to it) lists that
- *  configuration and gives its name to every entry; a 0.1.0 one kept whole is the model already. */
-function modelOf(value: TsconfigBaselineFile | TsconfigBaselineUpgraded): TsconfigBaseline {
+/** A baseline file as read: one configuration's (at 0.3.0, or a 0.1.0 file listing only
+ *  tsconfig.json), or a 0.1.0 file kept whole, a legacy one; each with its model. */
+export type BaselineFile =
+  | { readonly kind: "own"; readonly config: string; readonly baseline: TsconfigBaseline }
+  | { readonly kind: "legacy"; readonly baseline: TsconfigBaseline };
+
+/** A value read, as a file: one configuration's lists that configuration and gives its name to
+ *  every entry; a 0.1.0 one kept whole is the model already. */
+function fileOf(value: TsconfigBaselineFile | TsconfigBaselineUpgraded): BaselineFile {
   if ("configs" in value) {
-    return value;
+    return { kind: "legacy", baseline: value };
   }
   const { config, entries } = value;
   return {
-    configs: [config],
-    entries: entries.map(({ option, reason }) => ({ config, option, reason })),
+    kind: "own",
+    config,
+    baseline: {
+      configs: [config],
+      entries: entries.map(({ option, reason }) => ({ config, option, reason })),
+    },
   };
 }
 
-/** Reads a baseline's text, refusing one that cannot be read or that holds two entries for a
+/** Reads a baseline file's text, refusing one that cannot be read or that holds two entries for a
  *  configuration and option; `named` is how the refusal names it. */
-export function readBaseline(text: string, named: string): BaselineRead {
+export function readBaselineFile(
+  text: string,
+  named: string,
+):
+  | { readonly ok: true; readonly file: BaselineFile }
+  | { readonly ok: false; readonly refusal: Refusal } {
   const read = holdline.parse["tsconfig-baseline"](text);
   if (!read.ok) {
     const { failure } = read;
     const at = failure.kind === "invalid" && failure.path !== "" ? ` at ${failure.path}` : "";
-    return refuse(
-      "baseline-unreadable",
-      `${named} cannot be read (${failure.kind}${at}): ${failure.message}`,
-    );
+    return {
+      ok: false,
+      refusal: {
+        reason: "baseline-unreadable",
+        message: `${named} cannot be read (${failure.kind}${at}): ${failure.message}`,
+      },
+    };
   }
-  const { configs, entries } = modelOf(read.value);
+  const file = fileOf(read.value);
+  const { configs, entries } = file.baseline;
   const twice = repeated(entries);
   if (twice.length > 0) {
     const keys = twice.map(({ config, option }) => `${config} ${option}`).join(", ");
-    return refuse(
-      "duplicate-entries",
-      `${named} holds more than one entry for ${keys}: keep one entry per configuration and option.`,
-    );
+    return {
+      ok: false,
+      refusal: {
+        reason: "duplicate-entries",
+        message: `${named} holds more than one entry for ${keys}: keep one entry per configuration and option.`,
+      },
+    };
   }
-  return { ok: true, baseline: { configs, entries: orderedEntries(entries) } };
+  const baseline = { configs, entries: orderedEntries(entries) };
+  return { ok: true, file: { ...file, baseline } };
+}
+
+/** Reads a baseline's text as the model, refusing what `readBaselineFile` refuses. */
+export function readBaseline(text: string, named: string): BaselineRead {
+  const read = readBaselineFile(text, named);
+  return read.ok ? { ok: true, baseline: read.file.baseline } : read;
 }
 
 /** Whether `config` is listed: `holdline tsconfig init` ran for it. */
@@ -165,19 +190,9 @@ export const newConfigs = (base: TsconfigBaseline, now: TsconfigBaseline): reado
 const orderedConfigs = (configs: readonly string[]): readonly string[] =>
   [...new Set(configs)].toSorted(byConfig);
 
-/** `baseline` with `config` listed and one `debt` entry for each of `options`, the other
- *  configurations and their entries unchanged, both ordered as they are written (spec §5.21). */
-export function withConfig(
-  baseline: TsconfigBaseline,
-  config: string,
-  options: readonly string[],
-): TsconfigBaseline {
-  const added = options.map((option): TsconfigEntry => ({ config, option, reason: DEBT }));
-  return {
-    configs: orderedConfigs([...baseline.configs, config]),
-    entries: orderedEntries([...baseline.entries, ...added]),
-  };
-}
+/** One `debt` entry of `config` for each of `options`, ordered by option (spec §5.21). */
+export const debtEntries = (config: string, options: readonly string[]): readonly TsconfigEntry[] =>
+  orderedEntries(options.map((option): TsconfigEntry => ({ config, option, reason: DEBT })));
 
 /** `baseline` with one entry of `config` and `reason` for each of `options`, every entry and the
  *  `configs` list kept as they are, the entries ordered as they are written. */
