@@ -17,19 +17,31 @@
     },
     {
       "path": "tsconfig.build.json",
-      "note": "Extends tsconfig.json for the build. It is not listed in the baseline."
+      "note": "Extends tsconfig.json for the build. It has no baseline file of its own."
     },
     {
       "path": "tsconfig-baseline.json",
-      "note": "Lists tsconfig.json and tsconfig.test.json, with three debt entries each: erasableSyntaxOnly, isolatedDeclarations, skipLibCheck."
+      "note": "tsconfig.json's baseline file, stamped tsconfig-baseline 0.3.0: `config` is tsconfig.json, with three debt entries: erasableSyntaxOnly, isolatedDeclarations, skipLibCheck."
+    },
+    {
+      "path": "tsconfig.test-baseline.json",
+      "note": "tsconfig.test.json's baseline file, with the same three debt entries."
+    },
+    {
+      "path": "tsconfig.site-baseline.json",
+      "note": "tsconfig.site.json's baseline file, with no entry."
+    },
+    {
+      "path": "tsconfig.site.json",
+      "note": "The docs site's configuration, landed in holdline#55."
     },
     {
       "path": "package.json",
-      "note": "typecheck, tsconfig:check and tsconfig:prune scripts, and site:build. CI runs these scripts."
+      "note": "typecheck, tsconfig:check and tsconfig:prune scripts, and site:build. CI runs these scripts. tsconfig:check and tsconfig:prune pipe each configuration through `--project`."
     },
     {
       "path": "phax.json",
-      "note": "tsconfig.json, tsconfig.test.json, tsconfig.build.json, *-baseline.json and .github/** are protected paths. The standard profile pipes the two configurations into tsconfig prune and check."
+      "note": "tsconfig.json, tsconfig.test.json, tsconfig.build.json, *-baseline.json and .github/** are protected paths. The prune-tsconfig before-gate step prunes the three configurations one after another and formats their three baseline files, which are its protectedWrites."
     },
     {
       "path": "guardrails.test.ts",
@@ -37,7 +49,7 @@
     },
     {
       "path": "wirings.test.ts",
-      "note": "Protected. Pins the four holdline gate commands and the four before-gate prunes of phax.json."
+      "note": "Protected. Pins the holdline gate commands and the before-gate prunes of phax.json."
     },
     {
       "path": "site/rspress.config.ts",
@@ -69,23 +81,23 @@
     },
     {
       "path": "docs/tsconfig.md",
-      "note": "The strictest set, which includes erasableSyntaxOnly true and skipLibCheck false, plus the output of check and prune and how a new configuration counts as growth."
+      "note": "The strictest set, which includes erasableSyntaxOnly true and skipLibCheck false, plus the output of check and prune."
     },
     {
       "path": "docs/briefs/holds-itself.md",
       "note": "Where the debt came from, and the earlier question of how protected changes land."
     }
   ],
-  "context": "holdline holds its own compiler options to the strictest set it ships. `pnpm tsconfig:check` pipes `tsc --showConfig` for `tsconfig.json` and for `tsconfig.test.json` into `holdline tsconfig check --base origin/main`, against `tsconfig-baseline.json`. That baseline lists both configurations, each with three entries carrying the reason `debt`: `erasableSyntaxOnly`, `isolatedDeclarations` and `skipLibCheck`. `pnpm typecheck` runs `tsc --noEmit -p tsconfig.test.json`, which extends `tsconfig.json` and covers src/, the root tests, vitest.config.ts and the docs site's two files, site/rspress.config.ts and site/terminal.ts. Both configurations resolve `lib` to ES2023 and `types` to node.\n\nOn 2026-12-14 each option was measured alone. Turning on `erasableSyntaxOnly` raises no error in `tsconfig.json`'s program and one error in `tsconfig.test.json`'s: TS1294 on `export enum Level` in the type-escapes sample noAmbientValue/passes/declareEnum.ts. That sample is the passing namesake of fails/declareEnum.ts (`export declare enum Level`). It shows that `no-ambient-value` leaves alone an enum the module defines, and the generated page docs/type-escapes/no-ambient-value.md prints it as the form \"written without the escape\". A test asserts that every sample is in the program `pnpm typecheck` checks. The .d.mts, .d.cts and .d.css.ts cases are tested from temporary files instead.\n\nSetting `skipLibCheck: false` raises no error in `tsconfig.json`'s program and eleven errors in `tsconfig.test.json`'s, all in dependencies' declarations reached from the site's files. `@shikijs/types` and `@shikijs/engine-oniguruma` name WebAssembly members, and `react-router` names DOM globals (BodyInit, HeadersInit, BeforeUnloadEvent). The ES2023 lib holds none of these.\n\n`tsconfig.json`, `tsconfig.test.json`, the baselines, guardrails.test.ts and wirings.test.ts are protected paths of phax.json. wirings.test.ts pins phax's gate to exactly two tsconfig checks and two tsconfig prunes. `holdline tsconfig check --base` reports a configuration newly listed in the baseline as growth until that listing is on the base.",
+  "context": "holdline holds its own compiler options to the strictest set it ships. Since holdline 0.3.0 (holdline#59), each held configuration has its own baseline file. `tsconfig-baseline.json` is `tsconfig.json`'s, `tsconfig.test-baseline.json` is `tsconfig.test.json`'s, and `tsconfig.site-baseline.json` is `tsconfig.site.json`'s, the docs site's configuration, which landed in holdline#55. Each file names its `config` and lists its `entries`, and there is no `configs` list any more. `pnpm tsconfig:check` pipes `tsc --showConfig` for each configuration into `holdline tsconfig check --project <config> --base origin/main`, and `pnpm tsconfig:prune` prunes each one from HEAD in the same way. `tsconfig-baseline.json` and `tsconfig.test-baseline.json` each hold three entries with the reason `debt`: `erasableSyntaxOnly`, `isolatedDeclarations` and `skipLibCheck`. `tsconfig.site-baseline.json` holds no entry. `pnpm typecheck` runs `tsc --noEmit` over `tsconfig.test.json`, which extends `tsconfig.json` and covers src/, the root tests and vitest.config.ts. It then runs it over `tsconfig.site.json`, for the docs site's files with the DOM lib. `tsconfig.json` and `tsconfig.test.json` resolve `lib` to ES2023 and `types` to node.\n\nOn 2026-12-14, each option was measured alone, while the site's files were still in `tsconfig.test.json`'s program. Turning on `erasableSyntaxOnly` raised no error in `tsconfig.json`'s program and one error in `tsconfig.test.json`'s: TS1294 on `export enum Level` in the type-escapes sample noAmbientValue/passes/declareEnum.ts. That sample is the passing namesake of fails/declareEnum.ts (`export declare enum Level`). It shows that `no-ambient-value` leaves alone an enum the module defines, and the generated page docs/type-escapes/no-ambient-value.md prints it as the form \"written without the escape\". A test asserts that every sample is in the program `pnpm typecheck` checks. The .d.mts, .d.cts and .d.css.ts cases are tested from temporary files instead.\n\nSetting `skipLibCheck: false` raised no error in `tsconfig.json`'s program and eleven errors in `tsconfig.test.json`'s. All eleven were in dependencies' declarations reached from the site's files. `@shikijs/types` and `@shikijs/engine-oniguruma` name WebAssembly members, and `react-router` names DOM globals (BodyInit, HeadersInit, BeforeUnloadEvent). The ES2023 lib holds none of these.\n\n`tsconfig.json`, `tsconfig.test.json`, every `*-baseline.json`, guardrails.test.ts and wirings.test.ts are protected paths of phax.json. phax's `prune-tsconfig` before-gate step prunes the three configurations one after another and formats the three baseline files, which are its `protectedWrites`. Chained prunes keep every drop.",
   "problem": "holdline asks every project it holds for `erasableSyntaxOnly: true` and `skipLibCheck: false`, and its own two configurations still carry both as debt. Two things follow. A broken declaration in a dependency of the docs site goes unseen today. Both problems are already there: eleven errors are hidden by `skipLibCheck`. Second, the no-ambient-value rule page tells users to replace a declared enum with `export enum`, and the strictest set refuses that syntax. Both debts are cheap: one sample and one leak of DOM and WebAssembly types through the site's files. As long as the entries stay, the baseline counts them as accepted and nothing reduces them.",
   "productGoal": {
-    "statement": "Turn on `erasableSyntaxOnly` and set `skipLibCheck: false` in `tsconfig.json` and `tsconfig.test.json`. Fix in the code what the two options reveal: the enum sample, and the DOM and WebAssembly types the site's dependencies need. Then prune their four entries, so that `tsconfig-baseline.json` holds only `isolatedDeclarations`, for both configurations. Keep the type-escapes plugin's behaviour on enums, keep the CLI's code checked against Node's globals alone, and leave every file that is type-checked type-checked.",
+    "statement": "Turn on `erasableSyntaxOnly` and set `skipLibCheck: false` in `tsconfig.json` and `tsconfig.test.json`. Fix in the code what the two options reveal: the enum sample, and the DOM and WebAssembly types the site's dependencies need. Then prune their four entries, so that `tsconfig-baseline.json` and `tsconfig.test-baseline.json` each hold only `isolatedDeclarations`. Keep the type-escapes plugin's behaviour on enums, keep the CLI's code checked against Node's globals alone, and leave every file that is type-checked type-checked.",
     "guidingRule": "An option holdline asks of others, holdline keeps itself: what the option reveals is fixed where it lies, never held in the baseline, never silenced, never hidden by checking less."
   },
   "terminology": [
     {
       "term": "held configuration",
-      "definition": "A TypeScript configuration listed in `configs` of `tsconfig-baseline.json`, whose resolved options `pnpm tsconfig:check` pipes into `holdline tsconfig check`. Today these are `tsconfig.json` and `tsconfig.test.json`."
+      "definition": "A TypeScript configuration with its own baseline file beside it: `tsconfig-baseline.json` for `tsconfig.json`, `tsconfig.test-baseline.json` for `tsconfig.test.json`, `tsconfig.site-baseline.json` for `tsconfig.site.json`. `pnpm tsconfig:check` checks it and `pnpm tsconfig:prune` prunes it, each through `--project`. Today these are the three configurations named here."
     },
     {
       "term": "library check",
@@ -113,7 +125,7 @@
     },
     {
       "term": "debt entry",
-      "definition": "An entry of `tsconfig-baseline.json` whose reason is `debt`, an exception to be paid by turning the option on."
+      "definition": "An entry of a configuration's baseline file whose reason is `debt`, an exception to be paid by turning the option on."
     }
   ],
   "requirements": [
@@ -143,15 +155,15 @@
     },
     {
       "id": "r-baseline-pruned",
-      "title": "The baseline holds only isolatedDeclarations",
+      "title": "The baselines hold only isolatedDeclarations",
       "pattern": "ubiquitous",
-      "statement": "`tsconfig-baseline.json` SHALL hold exactly two entries, `isolatedDeclarations` with the reason `debt` for `tsconfig.json` and the same for `tsconfig.test.json`, and no entry for `erasableSyntaxOnly` or `skipLibCheck`."
+      "statement": "`tsconfig-baseline.json` SHALL hold exactly one entry, `isolatedDeclarations` with the reason `debt`. `tsconfig.test-baseline.json` SHALL hold exactly the same one entry. Neither SHALL hold an entry for `erasableSyntaxOnly` or `skipLibCheck`, and `tsconfig.site-baseline.json` SHALL stay with no entry."
     },
     {
       "id": "r-tsconfig-check-passes",
       "title": "The configuration check passes",
       "pattern": "ubiquitous",
-      "statement": "`pnpm tsconfig:check` SHALL exit 0, with no option looser than the strictest and no entry that is no longer needed, for every held configuration."
+      "statement": "`pnpm tsconfig:check` SHALL exit 0 for every held configuration, with no option looser than the strictest and no entry that is no longer needed."
     },
     {
       "id": "r-enum-not-reported",
@@ -193,7 +205,7 @@
       "id": "r-site-config-held",
       "title": "A configuration of the site's own is held",
       "pattern": "optional",
-      "statement": "WHERE the site's files are checked under a configuration of their own, THE configuration SHALL be a held configuration with no entry in `tsconfig-baseline.json`, checked by `pnpm tsconfig:check` and pruned by `pnpm tsconfig:prune`."
+      "statement": "WHERE the site's files are checked under a configuration of their own, THE configuration SHALL be a held configuration through its own baseline file, `tsconfig.site-baseline.json`, which holds no entry. `pnpm tsconfig:check` SHALL check it and `pnpm tsconfig:prune` SHALL prune it, each through `--project`."
     },
     {
       "id": "r-site-builds",
@@ -232,18 +244,18 @@
       "after": "\"typecheck\": \"tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.site.json\",\n\"tsconfig:check\": \"tsc --showConfig -p tsconfig.json | pnpm holdline tsconfig check --base origin/main && tsc --showConfig -p tsconfig.test.json | pnpm holdline tsconfig check --project tsconfig.test.json --base origin/main && tsc --showConfig -p tsconfig.site.json | pnpm holdline tsconfig check --project tsconfig.site.json --base origin/main\","
     },
     {
-      "surface": "file: tsconfig-baseline.json",
-      "summary": "holdline's baseline keeps only the isolatedDeclarations debt, for both configurations.",
+      "surface": "file: tsconfig-baseline.json and tsconfig.test-baseline.json",
+      "summary": "holdline's baselines for tsconfig.json and tsconfig.test.json keep only the isolatedDeclarations debt, and the docs site's baseline stays empty.",
       "binding": "indicative",
-      "before": "\"configs\": [\"tsconfig.json\", \"tsconfig.test.json\"],\n\"entries\": [\n  { \"config\": \"tsconfig.json\", \"option\": \"erasableSyntaxOnly\", \"reason\": \"debt\" },\n  { \"config\": \"tsconfig.json\", \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" },\n  { \"config\": \"tsconfig.json\", \"option\": \"skipLibCheck\", \"reason\": \"debt\" },\n  { \"config\": \"tsconfig.test.json\", \"option\": \"erasableSyntaxOnly\", \"reason\": \"debt\" },\n  { \"config\": \"tsconfig.test.json\", \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" },\n  { \"config\": \"tsconfig.test.json\", \"option\": \"skipLibCheck\", \"reason\": \"debt\" }\n]",
-      "after": "\"configs\": [\"tsconfig.json\", \"tsconfig.test.json\", \"tsconfig.site.json\"],\n\"entries\": [\n  { \"config\": \"tsconfig.json\", \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" },\n  { \"config\": \"tsconfig.test.json\", \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" }\n]"
+      "before": "// tsconfig-baseline.json\n{\n  \"config\": \"tsconfig.json\",\n  \"entries\": [\n    { \"option\": \"erasableSyntaxOnly\", \"reason\": \"debt\" },\n    { \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" },\n    { \"option\": \"skipLibCheck\", \"reason\": \"debt\" }\n  ]\n}\n// tsconfig.test-baseline.json\n{\n  \"config\": \"tsconfig.test.json\",\n  \"entries\": [\n    { \"option\": \"erasableSyntaxOnly\", \"reason\": \"debt\" },\n    { \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" },\n    { \"option\": \"skipLibCheck\", \"reason\": \"debt\" }\n  ]\n}",
+      "after": "// tsconfig-baseline.json\n{\n  \"config\": \"tsconfig.json\",\n  \"entries\": [{ \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" }]\n}\n// tsconfig.test-baseline.json\n{\n  \"config\": \"tsconfig.test.json\",\n  \"entries\": [{ \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" }]\n}\n// tsconfig.site-baseline.json, unchanged\n{ \"config\": \"tsconfig.site.json\", \"entries\": [] }"
     },
     {
       "surface": "cli: pnpm tsconfig:check",
       "summary": "The configuration check now reports one debt per configuration instead of three.",
       "binding": "normative",
-      "before": "$ pnpm tsconfig:check\n✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (3 exceptions, 3 debt), nothing grown since origin/main (7fea382)\n✓ tsconfig.test.json: at the strictest for TypeScript 7.0.2 (3 exceptions, 3 debt), nothing grown since origin/main (7fea382)",
-      "after": "$ pnpm tsconfig:check\n✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (1 exception, 1 debt), nothing grown since origin/main (3f2a1c9)\n✓ tsconfig.test.json: at the strictest for TypeScript 7.0.2 (1 exception, 1 debt), nothing grown since origin/main (3f2a1c9)"
+      "before": "$ pnpm tsconfig:check\n✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (3 exceptions, 3 debt), nothing grown since origin/main (7fea382)\n✓ tsconfig.test.json: at the strictest for TypeScript 7.0.2 (3 exceptions, 3 debt), nothing grown since origin/main (7fea382)\n✓ tsconfig.site.json: at the strictest for TypeScript 7.0.2 (0 exceptions, 0 debt), nothing grown since origin/main (7fea382)",
+      "after": "$ pnpm tsconfig:check\n✓ tsconfig.json: at the strictest for TypeScript 7.0.2 (1 exception, 1 debt), nothing grown since origin/main (3f2a1c9)\n✓ tsconfig.test.json: at the strictest for TypeScript 7.0.2 (1 exception, 1 debt), nothing grown since origin/main (3f2a1c9)\n✓ tsconfig.site.json: at the strictest for TypeScript 7.0.2 (0 exceptions, 0 debt), nothing grown since origin/main (3f2a1c9)"
     },
     {
       "surface": "file: docs/type-escapes/no-ambient-value.md",
@@ -259,7 +271,7 @@
     "The type-escapes plugin's rules and messages: no rule reports anything more or less than it does today.",
     "Changing, patching or pinning a dependency to clear its declarations, and writing ambient declarations that stand in for DOM or WebAssembly types.",
     "The docs site's content, theme and build configuration beyond the TypeScript configuration its files are checked under.",
-    "`tsconfig.build.json`, which inherits both options from `tsconfig.json` and stays unlisted in the baseline.",
+    "`tsconfig.build.json`, which inherits both options from `tsconfig.json` and has no baseline file of its own.",
     "The examples of docs/tsconfig.md, which describe a user's project, not holdline's own configurations."
   ],
   "acceptanceCriteria": [
@@ -296,10 +308,10 @@
     },
     {
       "id": "ac-baseline-two-entries",
-      "name": "The baseline holds only isolatedDeclarations",
+      "name": "The two baselines hold only isolatedDeclarations",
       "given": "the change applied",
-      "when": "`tsconfig-baseline.json` is read",
-      "then": "its entries are exactly `{ \"config\": \"tsconfig.json\", \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" }` and `{ \"config\": \"tsconfig.test.json\", \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" }`",
+      "when": "`tsconfig-baseline.json`, `tsconfig.test-baseline.json` and `tsconfig.site-baseline.json` are read",
+      "then": "the entries of `tsconfig-baseline.json` are exactly `{ \"option\": \"isolatedDeclarations\", \"reason\": \"debt\" }`. The entries of `tsconfig.test-baseline.json` are exactly the same one entry. Neither file holds `erasableSyntaxOnly` or `skipLibCheck`, and `tsconfig.site-baseline.json` holds no entry.",
       "refs": [
         "r-baseline-pruned"
       ]
@@ -380,7 +392,7 @@
       "name": "The site's configuration is held",
       "given": "the site's files are checked under a configuration of their own",
       "when": "`pnpm tsconfig:check` runs with the change on origin/main",
-      "then": "that configuration is listed in `configs` of `tsconfig-baseline.json` with no entry, and the command prints `✓ <its path>: at the strictest for TypeScript 7.0.2 (0 exceptions, 0 debt)` for it",
+      "then": "`tsconfig.site-baseline.json` holds no entry, and the command prints `✓ tsconfig.site.json: at the strictest for TypeScript 7.0.2 (0 exceptions, 0 debt)`",
       "refs": [
         "r-site-config-held"
       ]
@@ -538,7 +550,7 @@
   ],
   "planningNote": {
     "settled": [
-      "Both options are turned on in tsconfig.json and tsconfig.test.json, and `pnpm tsconfig:prune` removes their four entries. The baseline keeps only isolatedDeclarations, for both configurations.",
+      "Both options are turned on in tsconfig.json and tsconfig.test.json. `pnpm tsconfig:prune` removes their four entries, two from `tsconfig-baseline.json` and two from `tsconfig.test-baseline.json`, and each of those files keeps only isolatedDeclarations. `tsconfig.site-baseline.json` stays with no entry.",
       "What the options reveal is fixed in the code, never by a baseline entry or a comment that silences the compiler.",
       "The type-escapes plugin's behaviour on enums is unchanged: a declared enum is reported and a module-defined enum is not.",
       "isolatedDeclarations and the frozen shapes are out of scope."
@@ -549,11 +561,12 @@
       "q-protected: how the protected changes land, which depends on the answer to q-site-lib."
     ],
     "constraints": [
-      "Prune with `pnpm tsconfig:prune`, or phax's prune-tsconfig before-gate step, from a commit where the options are on. Never edit tsconfig-baseline.json by hand.",
+      "Prune from a commit where the options are on, with `pnpm tsconfig:prune` or phax's `prune-tsconfig` before-gate step. That step prunes the three configurations one after another and formats the three baseline files. Never edit any `*-baseline.json` by hand.",
       "A new configuration must resolve with no option of the strictest set looser and need no entry. It must not emit declarations, so that isolatedDeclarations is not asked of it.",
       "Regenerate docs/type-escapes/ with `pnpm gen:type-escapes-docs`. Never edit the pages by hand.",
       "The test that every sample is in a program `pnpm typecheck` checks keeps holding. If the site's files move to their own configuration, the test checks against every program `pnpm typecheck` runs.",
       "CI runs `pnpm typecheck` and `pnpm tsconfig:check` by script name, so a new configuration reaches CI through package.json and .github/ stays unchanged.",
+      "AGENTS.md's guardrails sentence ends up naming `isolatedDeclarations` as the only debt, held in `tsconfig-baseline.json` and `tsconfig.test-baseline.json`.",
       "`pnpm check:full` and `pnpm site:build` pass at the end."
     ]
   },
