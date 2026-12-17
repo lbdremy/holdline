@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { Result, Schema } from "effect";
 import { beforeAll, describe, expect, test } from "vitest";
 import typeEscapes from "./typeEscapes.composition.js";
 import {
@@ -18,6 +19,27 @@ import {
   sampleProblems,
 } from "./testing/typeEscapes/samples.js";
 import type { PluginDiagnostic, RuleListing } from "./testing/typeEscapes/samples.js";
+
+/** What `tsc --showConfig -p <project>` resolves of the compiler options the samples depend on. */
+const decodeShownConfig = Schema.decodeUnknownResult(
+  Schema.fromJsonString(
+    Schema.Struct({ compilerOptions: Schema.Struct({ erasableSyntaxOnly: Schema.Boolean }) }),
+  ),
+);
+
+/** The compiler options `project` (from the root) resolves, as `tsc --showConfig` prints them. */
+function resolvedOptions(project: string): { readonly erasableSyntaxOnly: boolean } {
+  const tsc = path.join(ROOT, "node_modules/.bin/tsc");
+  const { stdout } = spawnSync(tsc, ["--showConfig", "-p", project], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+  const decoded = decodeShownConfig(stdout);
+  if (Result.isFailure(decoded)) {
+    throw new Error(`tsc --showConfig -p ${project} wrote no readable configuration:\n${stdout}`);
+  }
+  return decoded.success.compilerOptions;
+}
 
 let listings: readonly RuleListing[] = [];
 let plain: readonly PluginDiagnostic[] = [];
@@ -86,6 +108,7 @@ describe("the samples", () => {
     ["no-ambient-value", "a `declare` class field", "fails/declareField.ts"],
     ["no-ambient-value", "a value in a `declare global` block", "fails/declareGlobal.ts"],
     ["no-ambient-value", "a value in a `.d.ts` file", "fails/declarationFile.d.ts"],
+    ["no-ambient-value", "a declared enum", "fails/declareEnum.ts"],
     ["no-ambient-value", "a type-only module augmentation", "passes/moduleAugmentation.ts"],
     ["no-ambient-value", "a `.d.ts` file of types only", "passes/typesOnly.d.ts"],
     ["no-definite-assignment", "`let x!: T`", "fails/variable.ts"],
@@ -119,6 +142,7 @@ describe("the samples", () => {
     );
     const missing = [...sampleFiles(listings), PROBE].filter((file) => !program.has(file));
     expect(missing).toStrictEqual([]);
+    expect(resolvedOptions("tsconfig.test.json")).toStrictEqual({ erasableSyntaxOnly: true });
   });
 });
 
@@ -186,6 +210,38 @@ describe("a declaration file of any extension TypeScript reads as one", () => {
         expect(
           runPlugin([file], { typeAware: false }).map(({ rule, line }) => [rule, line]),
         ).toStrictEqual([["no-ambient-value", 1]]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+});
+
+describe("an enum the module defines", () => {
+  test.each([false, true])(
+    "is not reported, beside a declared enum that is (typeAware: %s)",
+    (typeAware) => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "holdline-enum-"));
+      try {
+        writeFileSync(
+          path.join(dir, "tsconfig.json"),
+          JSON.stringify({ compilerOptions: { strict: true }, include: ["*.ts"] }),
+        );
+        const body = '  Low = "low",\n  High = "high",\n}\n';
+        const enumFile = path.join(dir, "enum.ts");
+        const declaredFile = path.join(dir, "declared.ts");
+        writeFileSync(enumFile, `export enum Level {\n${body}`);
+        writeFileSync(declaredFile, `export declare enum Level {\n${body}`);
+        const diagnostics = runPlugin([enumFile, declaredFile], { typeAware });
+        const on = (file: string): readonly PluginDiagnostic[] =>
+          diagnostics.filter(
+            (diagnostic) =>
+              realpathSync(path.resolve(ROOT, diagnostic.file)) === realpathSync(file),
+          );
+        expect(on(enumFile)).toStrictEqual([]);
+        expect(on(declaredFile).map(({ rule, line }) => [rule, line])).toStrictEqual([
+          ["no-ambient-value", 1],
+        ]);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

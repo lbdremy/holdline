@@ -76,10 +76,8 @@ export declare enum Level {
 Written without the escape:
 
 ```ts
-export enum Level {
-  Low = "low",
-  High = "high",
-}
+export const Level = Object.freeze({ Low: "low", High: "high" });
+export type LevelValue = (typeof Level)[keyof typeof Level];
 ```
 
 ## A declared class field

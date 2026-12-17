@@ -22,7 +22,7 @@
     "allowUnusedLabels": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "erasableSyntaxOnly": false,
+    "erasableSyntaxOnly": true,
     "isolatedDeclarations": false,
     "forceConsistentCasingInFileNames": true,
     "outDir": "./dist",
