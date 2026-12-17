@@ -21,7 +21,7 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     "esModuleInterop": true,
-    "skipLibCheck": true,
+    "skipLibCheck": false,
     "erasableSyntaxOnly": true,
     "isolatedDeclarations": false,
     "forceConsistentCasingInFileNames": true,
