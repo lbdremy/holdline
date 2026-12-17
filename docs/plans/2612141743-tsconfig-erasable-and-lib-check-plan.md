@@ -1,10 +1,7 @@
 ---
-status: Approved
+status: Draft
 source-spec: docs/specs/2612141305-tsconfig-erasable-and-lib-check.md
 completes-spec: true
-approved:
-  date: 2026-12-14
-  baseline: deb6c57
 ---
 # tsconfig erasable and lib check
 
