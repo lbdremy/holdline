@@ -6,7 +6,9 @@
     ".oxfmtrc.json",
     "knip.json",
     "*-baseline.json",
+    "tsconfig.json",
     "tsconfig.build.json",
+    "tsconfig.test.json",
     "tsconfig.site.json",
     "vitest.config.ts",
     "guardrails.test.ts",
@@ -95,7 +97,7 @@
             "tsconfig.site-baseline.json",
             "tsconfig.test-baseline.json"
           ],
-          "runsFrom": ["tsconfig.site.json"]
+          "runsFrom": ["tsconfig.json", "tsconfig.test.json", "tsconfig.site.json"]
         },
         {
           "id": "prune-lint",
