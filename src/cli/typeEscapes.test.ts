@@ -23,12 +23,20 @@ import type { PluginDiagnostic, RuleListing } from "./testing/typeEscapes/sample
 /** What `tsc --showConfig -p <project>` resolves of the compiler options the samples depend on. */
 const decodeShownConfig = Schema.decodeUnknownResult(
   Schema.fromJsonString(
-    Schema.Struct({ compilerOptions: Schema.Struct({ erasableSyntaxOnly: Schema.Boolean }) }),
+    Schema.Struct({
+      compilerOptions: Schema.Struct({
+        erasableSyntaxOnly: Schema.Boolean,
+        skipLibCheck: Schema.Boolean,
+      }),
+    }),
   ),
 );
 
 /** The compiler options `project` (from the root) resolves, as `tsc --showConfig` prints them. */
-function resolvedOptions(project: string): { readonly erasableSyntaxOnly: boolean } {
+function resolvedOptions(project: string): {
+  readonly erasableSyntaxOnly: boolean;
+  readonly skipLibCheck: boolean;
+} {
   const tsc = path.join(ROOT, "node_modules/.bin/tsc");
   const { stdout } = spawnSync(tsc, ["--showConfig", "-p", project], {
     cwd: ROOT,
@@ -142,7 +150,10 @@ describe("the samples", () => {
     );
     const missing = [...sampleFiles(listings), PROBE].filter((file) => !program.has(file));
     expect(missing).toStrictEqual([]);
-    expect(resolvedOptions("tsconfig.test.json")).toStrictEqual({ erasableSyntaxOnly: true });
+    expect(resolvedOptions("tsconfig.test.json")).toStrictEqual({
+      erasableSyntaxOnly: true,
+      skipLibCheck: false,
+    });
   });
 });
 
