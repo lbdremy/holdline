@@ -8,14 +8,5 @@
       }
     }
   ],
-  "ignorePatterns": [
-    ".steme",
-    "node_modules",
-    "dist",
-    "docs",
-    ".claude",
-    "ROADMAP.md",
-    "phax.schema.json",
-    "phax.user.schema.json"
-  ]
+  "ignorePatterns": [".steme", "node_modules", "dist", "docs", ".claude", "ROADMAP.md"]
 }
