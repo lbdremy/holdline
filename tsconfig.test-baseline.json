@@ -6,10 +6,6 @@
     {
       "option": "isolatedDeclarations",
       "reason": "debt"
-    },
-    {
-      "option": "skipLibCheck",
-      "reason": "debt"
     }
   ]
 }
