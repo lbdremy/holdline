@@ -34,6 +34,8 @@ const guardrails = [
   "steme.package.json",
   "steme.workspace.json",
   "tsconfig.build.json",
+  "tsconfig.json",
+  "tsconfig.test.json",
   "tsconfig.site.json",
   "vitest.config.ts",
   "wirings.test.ts",
