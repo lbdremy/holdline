@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-approval-record/0.25.0.json",
+  "artifact": "docs/specs/2612141305-tsconfig-erasable-and-lib-check.md",
+  "specFingerprint": "50910ad357a77973f40138b6a243ae1c79324642d4a813aff74b99f2cc70cc53",
+  "approvedAt": "2026-12-17T12:41:38.957Z",
+  "baseline": "5173784733b2ad53016fb8a7c049651b70956cd3",
+  "approvedBy": {
+    "kind": "operator",
+    "name": "Rémy Loubradou"
+  }
+}
