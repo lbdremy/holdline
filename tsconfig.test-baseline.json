@@ -4,10 +4,6 @@
   "config": "tsconfig.test.json",
   "entries": [
     {
-      "option": "erasableSyntaxOnly",
-      "reason": "debt"
-    },
-    {
       "option": "isolatedDeclarations",
       "reason": "debt"
     },
