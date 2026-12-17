@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612141305-tsconfig-erasable-and-lib-check.md
 completes-spec: true
 approved:
