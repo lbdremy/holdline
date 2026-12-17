@@ -157,12 +157,13 @@ maintainer, 2026-12-03). The rules of the queue:
       file holding configurations other than `tsconfig.json` alone is refused until `holdline tsconfig split` splits
       it once, printing the wiring to change. holdline's own baseline is split into three files. Protections
       restored in holdline#60.
-- [ ] **tsconfig debt** — the item above, next. `erasableSyntaxOnly` and `skipLibCheck` first, in
-      `tsconfig-erasable-and-lib-check` (`docs/briefs/tsconfig-erasable-and-lib-check.md`, 2026-12-14), spec;
-      `isolatedDeclarations` after. Measured on 2026-12-14, each option turned on alone:
-      `erasableSyntaxOnly` raises 1 error (the `export enum` sample of `no-ambient-value`, in `tsconfig.test.json`),
-      `skipLibCheck: false` 11 (dependencies' types that name DOM and WebAssembly globals, in `tsconfig.test.json`),
-      `isolatedDeclarations` 387 in `tsconfig.json`, 299 of them in the frozen shapes under `src/contracts/frozen/`.
+- [x] **`tsconfig-erasable-and-lib-check`** — `docs/briefs/archive/tsconfig-erasable-and-lib-check.md` (2026-12-14),
+      spec, through phax (holdline#62, merged 2026-12-17). `erasableSyntaxOnly` on, the `export enum` sample of
+      `no-ambient-value` rewritten as a frozen object and its union type; `skipLibCheck: false`, the site's files under
+      `tsconfig.site.json` with the DOM lib (holdline#55). Protections restored in holdline#63.
+- [ ] **tsconfig debt: `isolatedDeclarations`** — the last entry of `tsconfig-baseline.json` and
+      `tsconfig.test-baseline.json`. Measured on 2026-12-14: 387 errors in `tsconfig.json`, 299 of them in the frozen
+      shapes under `src/contracts/frozen/`, which 0.3.0 has since grown.
 
 Dropped (the maintainer, 2026-12-14): a docs page on adopting holdline with an existing baseline. Someone who adopts
 holdline deletes their old baseline and writes one with `init`; moving an older format was phax's case alone.
