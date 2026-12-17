@@ -1,11 +1,8 @@
 ---
-status: Approved
+status: Draft
 date: 2026-12-14
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
-approved:
-  date: 2026-12-14
-  baseline: 7d727e1
 ---
 # Turn on erasableSyntaxOnly and the library check in holdline's own TypeScript configurations
 
