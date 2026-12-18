@@ -92,9 +92,10 @@ maintainer, 2026-12-03). The rules of the queue:
       `knip-baseline.json` empty, `tsconfig-baseline.json` holding `erasableSyntaxOnly`, `isolatedDeclarations` and
       `skipLibCheck` as debt for `tsconfig.json` and `tsconfig.test.json`; phax prunes before the gate and checks in it.
 
-- [ ] **tsconfig debt** — raised by `holds-itself` (2026-12-08). `tsconfig-baseline.json` holds
+- [ ] **tsconfig debt** — raised by `holds-itself` (2026-12-08). `tsconfig-baseline.json` held
       `erasableSyntaxOnly`, `isolatedDeclarations` and `skipLibCheck` as `debt`: one change each turns the option on
-      in `tsconfig.json`, fixes what it reveals, and runs `pnpm tsconfig:prune`.
+      in `tsconfig.json`, fixes what it reveals, and runs `pnpm tsconfig:prune`. The first two are paid (holdline#62);
+      `isolatedDeclarations` is the last, under "after 0.2.0" below.
 
 ### Then — what phax does not have
 
