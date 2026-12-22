@@ -190,7 +190,10 @@ holdline deletes their old baseline and writes one with `init`; moving an older 
 - [ ] **`overload-predicates`** — `docs/briefs/overload-predicates.md` (the maintainer, 2026-12-22), spec. The gap of
       `type-escapes-plugin` (code review F1, kept and documented 2026-12-11): a predicate or an `asserts` written on an
       overload signature is not reported.
+- [ ] **`command-contract-package`** — `docs/briefs/command-contract-package.md` (the maintainer, 2026-12-22), spec,
+      once `@lbdremy/command-contract` 0.1.0 is published and past pnpm's minimum release age. holdline runs on the
+      package and the copy under `src/commands/` goes.
 - [ ] **The commands' manual** — each command's `help_md` in the usage spec, which steme-corpus's readability matrix
-      marks to write (2026-12-11).
+      marks to write (2026-12-11). Needs `command-contract-package`: the `manual` field is the package's.
 - [ ] **Other adapters** — ESLint, Clippy, each when someone needs it; for a tool outside npm, its distribution
       decided then.
