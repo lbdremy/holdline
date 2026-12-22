@@ -187,8 +187,9 @@ holdline deletes their old baseline and writes one with `init`; moving an older 
       follows the tool's releases; whether `init` merges into an existing configuration; whether `check` also fails
       when a configuration is looser than the base branch's.
 - [ ] **The schemas in a package of their own** — when a reader wants `@lbdremy/holdline/schemas` without `oxc-parser`.
-- [ ] **Type predicates on overload signatures** — the gap of `type-escapes-plugin` (code review F1, kept and
-      documented 2026-12-11): a predicate or an `asserts` written on an overload signature is not reported.
+- [ ] **`overload-predicates`** — `docs/briefs/overload-predicates.md` (the maintainer, 2026-12-22), spec. The gap of
+      `type-escapes-plugin` (code review F1, kept and documented 2026-12-11): a predicate or an `asserts` written on an
+      overload signature is not reported.
 - [ ] **The commands' manual** — each command's `help_md` in the usage spec, which steme-corpus's readability matrix
       marks to write (2026-12-11).
 - [ ] **Other adapters** — ESLint, Clippy, each when someone needs it; for a tool outside npm, its distribution
