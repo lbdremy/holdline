@@ -2,9 +2,12 @@
   // What `pnpm typecheck` checks: the code, its tests and the tools' configuration, with the
   // options of tsconfig.json. tsconfig.json alone covers src/ (and the build, through
   // tsconfig.build.json); it has no input until holdline's first code lands.
+  // It emits nothing, declarations included, so isolatedDeclarations is not asked of it.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
     "rootDir": "."
   },
   "include": ["src/**/*", "*.test.ts", "vitest.config.ts"],

@@ -35,8 +35,7 @@ This repo uses **pnpm** (the `packageManager` field of `package.json`) and the t
 
 Every check starts at its strictest, and holdline holds itself: its gates go through its own commands, against the
 baselines at the root. No lint or dead-code finding is accepted; the only debt is the compiler option
-`isolatedDeclarations`, which `tsconfig-baseline.json` and `tsconfig.test-baseline.json` hold, to be paid off by a later
-change.
+`isolatedDeclarations`, which `tsconfig-baseline.json` holds, to be paid off by a later change.
 
 - A failing check is fixed in the code. The files that hold the checks are protected paths of `phax.json` (the
   tools' configurations, the tsconfigs, `vitest.config.ts`, `guardrails.test.ts`, `wirings.test.ts`,
