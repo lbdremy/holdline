@@ -2,10 +2,5 @@
   "$schema": "https://unpkg.com/@lbdremy/holdline@0.3.0/json/tsconfig-baseline.schema.json",
   "$comment": "Written by holdline: the compiler options this configuration keeps looser than the strictest, each with its reason. Turn an option on and run `holdline tsconfig prune` to remove its entry; only the maintainer adds one, by hand, with its reason.",
   "config": "tsconfig.test.json",
-  "entries": [
-    {
-      "option": "isolatedDeclarations",
-      "reason": "debt"
-    }
-  ]
+  "entries": []
 }
