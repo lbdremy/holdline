@@ -190,7 +190,7 @@ holdline deletes their old baseline and writes one with `init`; moving an older 
 - [ ] **`overload-predicates`** — `docs/briefs/overload-predicates.md` (the maintainer, 2026-12-22), spec. The gap of
       `type-escapes-plugin` (code review F1, kept and documented 2026-12-11): a predicate or an `asserts` written on an
       overload signature is not reported.
-- [ ] **`drop-tsconfig-split`** — `docs/briefs/drop-tsconfig-split.md` (the maintainer, 2026-12-28), spec, through phax,
+- [x] **`drop-tsconfig-split`** — `docs/briefs/drop-tsconfig-split.md` (the maintainer, 2026-12-28), spec, through phax,
       before `command-contract-package`. The migration command goes; the refusals of an old `tsconfig-baseline.json` name
       `npx @lbdremy/holdline@0.3.0 tsconfig split` instead.
 - [ ] **`command-contract-package`** — `docs/briefs/command-contract-package.md` (the maintainer, 2026-12-22), spec,
