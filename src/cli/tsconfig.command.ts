@@ -1,15 +1,15 @@
 // `holdline tsconfig`: the commands that hold a TypeScript configuration's compiler options against
 // the strictest set and the configuration's baseline file, each calling its use case of the core
 // with the inputs the composition (tsconfig.composition.ts) gives it for the call's flags. A command
-// reads
-// `tsc --showConfig` on stdin through its input, not the runner's stdin source, so that a missing
-// or broken configuration is refused with 2, its own code, and never with the program's 64. Each
-// answers one `tsconfig-answer` for every outcome: the stamped document under `--json`, the
+// reads `tsc --showConfig` on stdin through its input, not the runner's stdin source, so that a
+// missing or broken configuration is refused with 2, its own code, and never with the program's 64.
+// Each answers one `tsconfig-answer` for every outcome: the stamped document under `--json`, the
 // verdict's lines and a refusal's sentence without; the exit is derived from it in
 // verdicts.contract.ts, the same for every command.
 import { Data, Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group, Inputs, RunContext } from "../commands/contract/index.js";
+import { SPLIT_COMMAND } from "../contracts/tsconfigBaseline.js";
 import type { CheckBase, GitPresence } from "../core/baseline/index.js";
 import {
   check,
@@ -109,10 +109,10 @@ const checkCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
       "It holds that configuration against the strictest set of compiler options of the running TypeScript, which is the version `--typescript` gives or the installed package. It also holds it against the entries of its own baseline file. Each configuration has its own file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json, and packages/a/tsconfig.json's is packages/a/tsconfig-baseline.json.",
       "The check fails on every option looser than the strictest that has no entry, and on every entry without a reason. It also fails on every entry that is no longer needed. `holdline tsconfig prune` removes such an entry.",
       "It also reads the configuration's baseline file committed at `--base`, and names that base in its answer. It fails when that file has grown since that base; growth is judged on that file alone, and another configuration's file never enters it. The file grows through an entry added, or `debt` relabelled as an exception. A configuration whose file the base lacks is newly listed, and each of its entries is new.",
-      "A tsconfig-baseline.json in the working copy that lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split. The one committed at `--base` is still read per configuration.",
+      `A tsconfig-baseline.json in the working copy that lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is refused: split it once with \`${SPLIT_COMMAND}\`, then commit the split. The one committed at \`--base\` is still read per configuration.`,
       "Git may not answer in the folder, because the folder is in no work tree or git does not run. There, `--base` may be left out, and `check` then compares with no base and says why in its answer. Given there, `--base` is refused with exit code 2.",
       "Exit codes:",
-      "- 0: nothing fails.\n- 1: something fails.\n- 2, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json lists configurations other than tsconfig.json alone. Split it with `holdline tsconfig split`\n  - the configuration's baseline file is missing, cannot be read, or names another configuration\n  - `--base` names no commit, or the file committed there cannot be read or names another configuration\n  - `--base` is given where git does not answer",
+      `- 0: nothing fails.\n- 1: something fails.\n- 2, when:\n  - stdin holds no resolved configuration\n  - the configuration that \`--project\` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json lists configurations other than tsconfig.json alone. Split it with \`${SPLIT_COMMAND}\`\n  - the configuration's baseline file is missing, cannot be read, or names another configuration\n  - \`--base\` names no commit, or the file committed there cannot be read or names another configuration\n  - \`--base\` is given where git does not answer`,
     ].join("\n\n"),
     examples: [`${PIPE} check --base origin/main`],
     input: { flags: reject(CheckFlags) },
@@ -139,9 +139,9 @@ const initCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
       "Reads on stdin the configuration that `tsc --showConfig -p <config>` prints.",
       "It adds to the configuration file that `--project` names every option of the strictest set that the file does not set and that is looser. Each option is added at its strictest. When the file sets no `strict`, it writes `strict: true` instead of the members of the `strict` family. The strictest set is the one of the running TypeScript, which is the version `--typescript` gives or the installed package. Every other byte of the file stays as it was, comments and trailing commas included.",
       "It then writes the configuration's own baseline file, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json. Each option that the configuration sets looser gets one entry, with the reason `debt`. It writes no other baseline file.",
-      "A tsconfig-baseline.json that lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.",
+      `A tsconfig-baseline.json that lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is refused: split it once with \`${SPLIT_COMMAND}\`, then commit the split.`,
       "Exit codes:",
-      "- 0: the files are written.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json lists configurations other than tsconfig.json alone. Split it with `holdline tsconfig split`\n  - the configuration's baseline file cannot be read, or names another configuration\n  - the configuration's baseline file already holds it. Lower it with `holdline tsconfig prune`",
+      `- 0: the files are written.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that \`--project\` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json lists configurations other than tsconfig.json alone. Split it with \`${SPLIT_COMMAND}\`\n  - the configuration's baseline file cannot be read, or names another configuration\n  - the configuration's baseline file already holds it. Lower it with \`holdline tsconfig prune\``,
     ].join("\n\n"),
     examples: [`${PIPE} init`],
     input: { flags: reject(ConfigFlags) },
@@ -175,9 +175,9 @@ const pruneCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
       "It then overwrites that file with the result. So an entry added since the base is erased, and an entry that HEAD no longer accepts stays dropped.",
       "It writes no other configuration's file. So prunes of several configurations from the same base keep every drop, in any order.",
       "A base whose tsconfig-baseline.json lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is read per configuration: `prune` takes the configuration's entries from it.",
-      "A tsconfig-baseline.json at HEAD that lists configurations other than tsconfig.json alone is refused, even after a split that is not committed yet: split it once with `holdline tsconfig split`, commit the split, then prune.",
+      `A tsconfig-baseline.json at HEAD that lists configurations other than tsconfig.json alone is refused, even after a split that is not committed yet: split it once with \`${SPLIT_COMMAND}\`, commit the split, then prune.`,
       "Exit codes:",
-      "- 0: the file is written, even when options are still looser. Reporting those is `holdline tsconfig check`'s job.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json at HEAD lists configurations other than tsconfig.json alone. Split it with `holdline tsconfig split` and commit the split\n  - the base names no commit\n  - the base or HEAD holds no baseline file for the configuration\n  - the file at the base or HEAD cannot be read, or names another configuration\n  - git does not answer in the folder",
+      `- 0: the file is written, even when options are still looser. Reporting those is \`holdline tsconfig check\`'s job.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that \`--project\` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json at HEAD lists configurations other than tsconfig.json alone. Split it with \`${SPLIT_COMMAND}\` and commit the split\n  - the base names no commit\n  - the base or HEAD holds no baseline file for the configuration\n  - the file at the base or HEAD cannot be read, or names another configuration\n  - git does not answer in the folder`,
     ].join("\n\n"),
     examples: [`${PIPE} prune --base HEAD`],
     input: { flags: reject(PruneFlags) },
@@ -212,9 +212,9 @@ const raiseCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
       "It adds an entry to that file for each option that the configuration sets looser than its entries accept. Each new entry has the reason `debt` or the one that `--reason` gives. It keeps every entry and its reason. It names the entries that are no longer needed, which `prune` drops once the raise is on the base.",
       "It reads and writes no other configuration's file. So raises of several configurations need no commit between them.",
       "It writes the file when the working copy's file holds HEAD's entries. When that file already holds the raise, it leaves it as it is. When the file holds anything else, it refuses. When it changed the file, it ends with the command that commits that file alone. It never stages or commits anything itself.",
-      "A tsconfig-baseline.json at HEAD that lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is refused: split it once with `holdline tsconfig split`, then commit the split.",
+      `A tsconfig-baseline.json at HEAD that lists configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it, is refused: split it once with \`${SPLIT_COMMAND}\`, then commit the split.`,
       "Exit codes:",
-      "- 0: the file is written, or left as it is.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that `--project` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json at HEAD lists configurations other than tsconfig.json alone. Split it with `holdline tsconfig split`\n  - HEAD holds no baseline file for the configuration. Write it with `holdline tsconfig init`\n  - the file at HEAD cannot be read, or names another configuration\n  - the working copy's file differs from both HEAD's and the raise\n  - git does not answer in the folder\n- 64: `--reason` is empty.",
+      `- 0: the file is written, or left as it is.\n- 2, and nothing is written, when:\n  - stdin holds no resolved configuration\n  - the configuration that \`--project\` names is missing, cannot be read, or is not the one piped\n  - the running TypeScript is unknown\n  - tsconfig-baseline.json at HEAD lists configurations other than tsconfig.json alone. Split it with \`${SPLIT_COMMAND}\`\n  - HEAD holds no baseline file for the configuration. Write it with \`holdline tsconfig init\`\n  - the file at HEAD cannot be read, or names another configuration\n  - the working copy's file differs from both HEAD's and the raise\n  - git does not answer in the folder\n- 64: \`--reason\` is empty.`,
     ].join("\n\n"),
     examples: [`${PIPE} raise`],
     input: { flags: reject(TsconfigRaiseFlags) },

@@ -258,11 +258,11 @@ describe("an unreadable tsconfig-baseline.json beside a missing own file", () =>
   });
 });
 
-test("the legacy refusal names holdline tsconfig split", () => {
+test("the legacy refusal gives the split command", () => {
   expect(LEGACY_REFUSAL).toStrictEqual({
     reason: "legacy-baseline",
     message:
-      "tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.",
+      "tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `npx @lbdremy/holdline@0.3.0 tsconfig split`, then commit the split.",
   });
 });
 

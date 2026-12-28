@@ -49,9 +49,9 @@ function preSplit(): TsconfigProject {
 }
 
 const WORKING =
-  "tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.";
+  "tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `npx @lbdremy/holdline@0.3.0 tsconfig split`, then commit the split.";
 const atHead = (command: "prune" | "raise"): string =>
-  `tsconfig-baseline.json at \`HEAD\` holds configurations other than tsconfig.json alone: split it once with \`holdline tsconfig split\` and commit the split, then ${command}.`;
+  `tsconfig-baseline.json at \`HEAD\` holds configurations other than tsconfig.json alone: split it once with \`npx @lbdremy/holdline@0.3.0 tsconfig split\` and commit the split, then ${command}.`;
 
 /** Each command over the pre-split layout, and the sentence it refuses with. */
 const REFUSALS: readonly {
@@ -65,12 +65,20 @@ const REFUSALS: readonly {
   { command: "init", call: { config: E2E }, message: WORKING },
 ];
 
+/** Each command, and the arguments it needs beside `--project`. */
+const ARGS = [
+  { command: "check", args: ["--base", "HEAD"] },
+  { command: "prune", args: ["--base", "HEAD"] },
+  { command: "raise", args: [] },
+  { command: "init", args: [] },
+];
+
 /** `call` with `--json` added. */
 const asJson = ({ args = [], ...call }: Call): Call => ({ ...call, args: [...args, "--json"] });
 
 describe("ac-legacy-refused: holdline's layout before the split", () => {
   test.each(REFUSALS)(
-    "$command exits 2 naming holdline tsconfig split, writing nothing",
+    "$command exits 2 giving the split command, writing nothing",
     ({ command, call, message }) => {
       const project = preSplit();
       const before = filesOf(project);
@@ -91,6 +99,17 @@ describe("ac-legacy-refused: holdline's layout before the split", () => {
   );
 });
 
+describe("ac-help: the help of each command that refuses a legacy baseline", () => {
+  test.each(ARGS)("$command --help gives the split command", ({ command }) => {
+    const project = kept(splitProject({ [ROOT]: {} }));
+    const { code, stdout } = project.holdline([command, "--help"], "");
+    const help = stdout.replaceAll(/\s+/gu, " ");
+    expect(code).toBe(0);
+    expect(help.split("npx @lbdremy/holdline@0.3.0 tsconfig split")).toHaveLength(3);
+    expect(help).not.toContain("holdline tsconfig split");
+  });
+});
+
 describe("ac-legacy-head: a split that is not committed yet", () => {
   test("prune is refused at HEAD, leaving the split's file byte for byte", () => {
     const project = preSplit();
@@ -109,14 +128,6 @@ describe("ac-legacy-head: a split that is not committed yet", () => {
 /** `command` of tsconfig.test.json over the pre-split layout, `input` piped. */
 const piped = (command: string, input: string, args: readonly string[] = []): Ran =>
   preSplit().holdline([command, "--project", TEST, ...args, "--json"], input);
-
-/** Each command, and the arguments it needs beside `--project`. */
-const ARGS = [
-  { command: "check", args: ["--base", "HEAD"] },
-  { command: "prune", args: ["--base", "HEAD"] },
-  { command: "raise", args: [] },
-  { command: "init", args: [] },
-];
 
 describe("the order of the legacy refusal", () => {
   test.each(ARGS)(
