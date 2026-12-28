@@ -1,0 +1,531 @@
+{
+  "$schema": "https://docs.phax.run/schemas/spec-document/0.32.0.json",
+  "kind": "spec",
+  "title": "holdline on the published command library",
+  "ground": [
+    {
+      "path": "docs/briefs/command-contract-package.md",
+      "note": "The brief, with its settled points and its state on 2026-12-28. It is this spec's only source on the package: the lbdremy/command-contract repository could not be read in the authoring session, and no copy of the package is installed here."
+    },
+    {
+      "path": "src/commands/contract/",
+      "note": "The copy's contract side: command.ts and define.ts (the named `any`s, requiredOf), usage.ts (writes no exit code node per command), catalogue.ts (writes each command's `verdicts` codes in --json-schema), and the conformance suite, which takes a runner and judges it on commands of its own."
+    },
+    {
+      "path": "src/commands/commander/",
+      "note": "The copy's runner. undeclared.ts reads a lone `-` as an option, except after a repeatable flag; run.ts holds the refusal texts."
+    },
+    {
+      "path": "src/commands/testing/",
+      "note": "Test helpers: boundedSpawn, renameTodo and the property harness. Only the harness is used outside the copy, by src/contracts/formats.property.test.ts."
+    },
+    {
+      "path": "src/cli/main.ts",
+      "note": "Imports processIo, runner, defineProgram and usageSpec from the copy; sends the root help to stderr by replacing `out` and `argv` of the process handed to the runner."
+    },
+    {
+      "path": "src/cli/oxlint.command.ts, src/cli/tsconfig.command.ts, src/cli/knip.command.ts",
+      "note": "The 13 commands. None declares a positional argument, a stdin source or an environment variable. Twelve share the verdict codes 1 and 2; `tsconfig split` declares 2 for its one error."
+    },
+    {
+      "path": "src/cli/verdicts.contract.ts",
+      "note": "The shared verdicts: 2 when refused, 1 when the answer is not ok, else 0."
+    },
+    {
+      "path": "src/core/*/{init,prune,raise}.command.ts",
+      "note": "What these commands answer. Only `oxlint init` and `oxlint raise` can answer not ok without a refusal, through a directive that names no rule."
+    },
+    {
+      "path": "src/cli/base.command.ts",
+      "note": "The preflight; it imports PreflightRefused and PreflightCall from the copy and repeats the library's text for a required option."
+    },
+    {
+      "path": "src/cli/main.test.ts",
+      "note": "Holds holdline.usage.kdl and docs/cli/reference.md fresh. Help and --json-schema are checked in part, not byte for byte."
+    },
+    {
+      "path": "src/cli/onlyHoldlineNamed.test.ts",
+      "note": "Checks that the copy names no other project; its subject goes with the copy."
+    },
+    {
+      "path": ".oxlintrc.json, knip.json, steme.package.json, standard/steme.standard.json, oxlint-baseline.json",
+      "note": "What names the copy: two Oxlint overrides, two Knip entries and two Knip exclusions, the `commands` scope and its imports, nine of the ten baseline entries. No tsconfig file names it, and phax.json only runs `steme audit`."
+    },
+    {
+      "path": "phax.json",
+      "note": "All five of those paths are protected; a run prunes oxlint-baseline.json and writes none of the others."
+    },
+    {
+      "path": "scripts/package/verify.sh",
+      "note": "Installs the packed tarball in an empty project and pins the dependency list to commander, effect, jsonc-parser and oxc-parser."
+    },
+    {
+      "path": "ROADMAP.md",
+      "note": "The items \"The copy's remaining hidden assertions\", \"command-contract-package\" and \"The commands' manual\"."
+    }
+  ],
+  "context": "holdline's command line runs on a copy of phax's command library, taken on 2026-12-02 and kept in `src/commands/`. The library has since become its own package, `@lbdremy/command-contract`. Version 0.1.0 was published on npm on 2026-12-28 from the tag `v0.1.0` of the `lbdremy/command-contract` repository. It has three entries (`.`, `./conformance`, `./commander`), takes `effect` as a peer dependency and `commander` as a dependency.\n\nholdline has 13 commands in three groups. Its program declares 64 for a refused call and 70 for a defect. Twelve commands share the codes 1 and 2, and `tsconfig split` declares 2. Each command's long help lists its codes in prose. The usage spec has no other trace of them.\n\nThe copy also shapes the tooling. `.oxlintrc.json` has two overrides for it, one of which allows `any` in two files. `knip.json` has two entries and two exclusions, and steme has a `commands` scope. Nine of the ten entries of `oxlint-baseline.json` are the copy's.\n\nWhat the brief says of the package's differences, set against holdline's commands:\n\n- `exitLabels` is required, with a label for 0 and for every code a command declares, and the codes are written in the usage spec as `exit_code` nodes. This reaches all 13 commands.\n- A variable a command reads must have a description, and is written as an `env` node. No holdline command and no program setting reads a variable, so nothing changes.\n- A lone `-` is read as an argument. No holdline command takes one, so the effect is limited to how a stray `-` is refused, and possibly to `-` given as an option's value.\n- Help topics and `manual` are additions that holdline does not use here.\n- `processIo` is typed by what it reads of the process. holdline hands it the whole Node process.\n\nThe package itself was not readable while this spec was written. These five points come from the brief, and the list is not known to be complete (see q-unread).",
+  "problem": "holdline maintains a copy of code that now has an owner. The copy and the package diverge, so each fix made in the package has to be ported by hand or is missed. holdline also needs what only the package has: a command's `manual`, which the ROADMAP's next item waits on.\n\nThe copy costs holdline its own strictness. It carries the only named exception to the ban on `any`, forty Oxlint rules turned off over its folder, nine accepted lint findings, and hidden assertions that neither the compiler nor Oxlint can see.",
+  "productGoal": {
+    "statement": "holdline runs on the published `@lbdremy/command-contract`, its copy of the library is gone, and with it every exception the copy needed. Someone who calls holdline sees the same command line, except for the differences this spec names.",
+    "guidingRule": "The library changes owner; the command line does not change, except where this spec says so."
+  },
+  "terminology": [
+    {
+      "term": "The package",
+      "definition": "`@lbdremy/command-contract` 0.1.0, as published on npm."
+    },
+    {
+      "term": "The copy",
+      "definition": "The command library under `src/commands/`, with its conformance suite, its tests and its test helpers."
+    },
+    {
+      "term": "Declared code",
+      "definition": "An exit code a command itself declares, through a verdict or an error. The program's 64 and 70 are not declared codes of a command."
+    },
+    {
+      "term": "Exit label",
+      "definition": "The short text that says what one exit code of a command means. The package requires one for 0 and for each declared code."
+    },
+    {
+      "term": "Named difference",
+      "definition": "A change of holdline's output or exit codes that this spec's Surface section shows."
+    },
+    {
+      "term": "Conformance suite",
+      "definition": "The library's own cases, which prove that a runner applies what commands declare. The copy's suite takes a runner and judges it on sample commands, not on holdline's 13."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "r-dependency",
+      "title": "The package as a dependency",
+      "pattern": "ubiquitous",
+      "statement": "The holdline package SHALL declare `@lbdremy/command-contract` at exactly `0.1.0` among its runtime dependencies."
+    },
+    {
+      "id": "r-no-copy",
+      "title": "No copy of the library",
+      "pattern": "ubiquitous",
+      "statement": "The holdline repository SHALL hold no copy of the command library, its tests or its test helpers."
+    },
+    {
+      "id": "r-same-surface",
+      "title": "The same command line",
+      "pattern": "event",
+      "statement": "WHEN holdline is given a call for which this spec names no difference THE system SHALL answer with the exit code, stdout and stderr that the copy gave for that call."
+    },
+    {
+      "id": "r-exit-labels",
+      "title": "Exit codes in the usage spec",
+      "pattern": "event",
+      "statement": "WHEN `holdline --usage` runs THE system SHALL write, for each command, one labelled `exit_code` node for 0 and one for each declared code of that command."
+    },
+    {
+      "id": "r-true-codes",
+      "title": "Only the codes a command can answer",
+      "pattern": "ubiquitous",
+      "statement": "Each holdline command SHALL declare exactly the codes other than 0 and 64 that its help lists."
+    },
+    {
+      "id": "r-reference",
+      "title": "The reference follows the usage spec",
+      "pattern": "ubiquitous",
+      "statement": "The committed command reference SHALL be what the pinned `usage` CLI writes from the committed usage spec."
+    },
+    {
+      "id": "r-dash-argument",
+      "title": "A stray lone dash",
+      "pattern": "unwanted",
+      "statement": "IF a call gives a lone `-` where the command takes no argument THEN the system SHALL refuse the call with exit code 64 before the command runs."
+    },
+    {
+      "id": "r-dash-value",
+      "title": "A lone dash as an option's value",
+      "pattern": "event",
+      "statement": "WHEN a lone `-` follows `--base` or `--reason` THE system SHALL read it as it reads the attached form, `--base=-` or `--reason=-`."
+    },
+    {
+      "id": "r-conformance",
+      "title": "The package's conformance suite",
+      "pattern": "ubiquitous",
+      "statement": "holdline's test suite SHALL run the package's conformance suite against the runner that runs holdline's program, and fail on any case that does not hold."
+    },
+    {
+      "id": "r-installs",
+      "title": "holdline installs with the package",
+      "pattern": "event",
+      "statement": "WHEN the packed holdline is installed in an empty project with npm THE system SHALL install and answer its commands on the lowest Node version it declares."
+    },
+    {
+      "id": "r-config-clean",
+      "title": "No exception left for the copy",
+      "pattern": "ubiquitous",
+      "statement": "The configurations of Oxlint, Knip and the boundaries SHALL hold no entry, exclusion, override or scope for the copy."
+    },
+    {
+      "id": "r-lint-debt",
+      "title": "The copy's accepted findings go",
+      "pattern": "ubiquitous",
+      "statement": "holdline's Oxlint baseline SHALL hold no entry for a file of the copy, and no entry that it did not hold before this change."
+    },
+    {
+      "id": "r-boundary",
+      "title": "Where the package may be imported",
+      "pattern": "unwanted",
+      "statement": "IF code other than the command definitions, the program's composition or the tests imports the package THEN the boundaries gate SHALL fail."
+    },
+    {
+      "id": "r-properties",
+      "title": "The formats' properties keep their report",
+      "pattern": "unwanted",
+      "statement": "IF a property of holdline's formats does not hold THEN the test suite SHALL fail and print the seed, the path and the counter-example."
+    }
+  ],
+  "surface": [
+    {
+      "surface": "package: @lbdremy/holdline dependencies",
+      "summary": "Installing holdline now brings the published command library, and `commander` arrives through it instead of being a dependency of holdline's own.",
+      "binding": "normative",
+      "before": "\"dependencies\": {\n  \"commander\": \"^15.1.0\",\n  \"effect\": \"^4.1.6\",\n  \"jsonc-parser\": \"^3.3.1\",\n  \"oxc-parser\": \"^0.161.0\"\n}",
+      "after": "\"dependencies\": {\n  \"@lbdremy/command-contract\": \"0.1.0\",\n  \"effect\": \"^4.1.6\",\n  \"jsonc-parser\": \"^3.3.1\",\n  \"oxc-parser\": \"^0.161.0\"\n}"
+    },
+    {
+      "surface": "file: holdline.usage.kdl",
+      "summary": "The usage spec that `holdline --usage` prints now lists each command's exit codes, each with what it means.",
+      "binding": "indicative",
+      "before": "cmd check help=\"Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing\" long_help=\"…\" {\n    example \"… | holdline oxlint check --base origin/main\"\n    flag \"--base <ref>\" help=\"…\"\n    flag --json help=\"…\"\n}",
+      "after": "cmd check help=\"Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing\" long_help=\"…\" {\n    exit_code 0 \"Nothing fails\"\n    exit_code 1 \"Something fails, growth included\"\n    exit_code 2 \"Refused: the report, the baseline or the base cannot be used\"\n    example \"… | holdline oxlint check --base origin/main\"\n    flag \"--base <ref>\" help=\"…\"\n    flag --json help=\"…\"\n}\n\ncmd prune help=\"Rewrite oxlint-baseline.json from the base's, lowered to what the code has\" long_help=\"…\" {\n    exit_code 0 \"The file is written\"\n    exit_code 2 \"Refused: nothing is written\"\n    …\n}"
+    },
+    {
+      "surface": "file: docs/cli/reference.md",
+      "summary": "The command reference shows each command's exit codes as a section of their own, beside the list its text already gives.",
+      "binding": "indicative",
+      "before": "## `holdline oxlint check`\n…\n### Flags\n- **`--base <ref>`** — …\n\n### Examples\n…",
+      "after": "## `holdline oxlint check`\n…\n### Flags\n- **`--base <ref>`** — …\n\n### Exit codes\n- `0` — Nothing fails\n- `1` — Something fails, growth included\n- `2` — Refused: the report, the baseline or the base cannot be used\n\n### Examples\n…"
+    },
+    {
+      "surface": "cli: holdline --json-schema",
+      "summary": "The contracts of `oxlint prune`, `tsconfig init`, `tsconfig prune`, `tsconfig raise`, `knip init`, `knip prune` and `knip raise` no longer announce exit code 1, which these commands never answer.",
+      "binding": "indicative",
+      "before": "$ holdline --json-schema | jq -c '.commands[] | select(.name == [\"knip\",\"prune\"]) | .verdicts'\n[1,2]",
+      "after": "$ holdline --json-schema | jq -c '.commands[] | select(.name == [\"knip\",\"prune\"]) | .verdicts'\n[2]"
+    },
+    {
+      "surface": "cli: a lone - in a call",
+      "summary": "A stray `-` is still refused with 64 but is now called an argument, and `-` after `--base` or `--reason` is taken as the value.",
+      "binding": "indicative",
+      "before": "$ holdline knip check -\nerror: unknown option '-'\nRun `holdline --help` for usage.\n$? = 64\n\n$ holdline oxlint check --base -\nerror: option '--base <ref>' argument missing\nRun `holdline --help` for usage.\n$? = 64",
+      "after": "$ holdline knip check -\nerror: too many arguments: -\nRun `holdline --help` for usage.\n$? = 64\n\n$ … | holdline oxlint check --base -\n✗ --base `-` names no commit\n$? = 2"
+    }
+  ],
+  "nonGoals": [
+    "Writing the commands' manuals, or using the package's help topics: the manuals are the next ROADMAP item.",
+    "Any change to the package. A gap found in it is written down for its repository, never patched or worked around by a private copy in holdline.",
+    "Removing the exit code lists from the commands' long help, although the reference will then say the codes twice.",
+    "New commands, options or formats, and any change to the stamped answers or the JSON Schemas under `json/`.",
+    "Following later versions of the package: this change pins 0.1.0.",
+    "Paying off `isolatedDeclarations`."
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "ac-dependency",
+      "name": "The manifest",
+      "given": "holdline's `package.json`",
+      "when": "its runtime dependencies are read",
+      "then": "`@lbdremy/command-contract` is `0.1.0` with no range, and `commander` is not listed",
+      "refs": [
+        "r-dependency"
+      ]
+    },
+    {
+      "id": "ac-no-copy",
+      "name": "The copy is gone",
+      "given": "the repository after the change",
+      "when": "its files and imports are listed",
+      "then": "there is no file under `src/commands/`, and no file of `src/` imports from it",
+      "refs": [
+        "r-no-copy"
+      ]
+    },
+    {
+      "id": "ac-same-surface",
+      "name": "Answers kept",
+      "given": "the exit code, stdout and stderr recorded from the copy before the change for `--help` at the root, for every group and for every command, `--version`, no argument, `--json-schema`, an unknown command and an unknown option with and without `--json`, `--usage --colour`, and a `check` without `--base` in a git repository",
+      "when": "the same calls run on the package",
+      "then": "every one is byte for byte the same, except the seven `verdicts` lists shown for `holdline --json-schema`",
+      "refs": [
+        "r-same-surface"
+      ]
+    },
+    {
+      "id": "ac-verdicts-kept",
+      "name": "Commands behave as before",
+      "given": "holdline's existing tests of the `oxlint`, `tsconfig` and `knip` commands",
+      "when": "they run on the package",
+      "then": "they all pass with no expectation changed",
+      "refs": [
+        "r-same-surface"
+      ]
+    },
+    {
+      "id": "ac-exit-labels",
+      "name": "Exit codes written",
+      "given": "holdline's 13 commands",
+      "when": "`holdline --usage` runs",
+      "then": "each command has one `exit_code` node with a non-empty label for 0 and for each of its declared codes and no other, and the output equals the committed `holdline.usage.kdl` below its header",
+      "refs": [
+        "r-exit-labels"
+      ]
+    },
+    {
+      "id": "ac-true-codes",
+      "name": "Declared codes match the help",
+      "given": "each command's declared codes and the list under \"Exit codes:\" in its help",
+      "when": "the two are compared, leaving out 0 and 64",
+      "then": "they are the same: 1 and 2 for the three `check` commands, `oxlint init` and `oxlint raise`, and 2 alone for the other eight",
+      "refs": [
+        "r-true-codes"
+      ]
+    },
+    {
+      "id": "ac-reference",
+      "name": "Reference fresh",
+      "given": "the committed `holdline.usage.kdl`",
+      "when": "the pinned `usage` CLI generates the reference from it",
+      "then": "the result equals the committed `docs/cli/reference.md`",
+      "refs": [
+        "r-reference"
+      ]
+    },
+    {
+      "id": "ac-dash-argument",
+      "name": "Stray dash refused",
+      "given": "a git repository with a baseline",
+      "when": "`holdline knip check - --base HEAD` runs",
+      "then": "it exits 64, stdout is empty, stderr names `-`, and no file is changed",
+      "refs": [
+        "r-dash-argument"
+      ]
+    },
+    {
+      "id": "ac-dash-value",
+      "name": "Dash read as a value",
+      "given": "a git repository with a committed baseline and a report on stdin",
+      "when": "`holdline oxlint check --base -` and `holdline oxlint check --base=-` run, then `holdline oxlint raise --reason -` and `holdline oxlint raise --reason=-` run from the same starting state",
+      "then": "the two calls of each pair give the same exit code, stdout, stderr and written file",
+      "refs": [
+        "r-dash-value"
+      ]
+    },
+    {
+      "id": "ac-conformance",
+      "name": "Conformance held",
+      "given": "the conformance suite from `@lbdremy/command-contract/conformance` and the runner holdline's program is run with",
+      "when": "holdline's tests run",
+      "then": "every case holds, and a case that does not hold fails the tests with its id and its reason",
+      "refs": [
+        "r-conformance"
+      ]
+    },
+    {
+      "id": "ac-installs",
+      "name": "Packed and installed",
+      "given": "the packed tarball and an empty project on Node 22.12.0",
+      "when": "`scripts/package/verify.sh` runs",
+      "then": "it passes with `@lbdremy/command-contract` in place of `commander` in the expected dependencies, and `holdline --version` prints the package's version",
+      "refs": [
+        "r-installs",
+        "r-dependency"
+      ]
+    },
+    {
+      "id": "ac-config-clean",
+      "name": "Configurations clean",
+      "given": "`.oxlintrc.json`, `knip.json`, `steme.package.json` and `standard/steme.standard.json`",
+      "when": "they are searched for `src/commands` and for the library's `commands` scope",
+      "then": "nothing is found, `typescript/no-explicit-any` is turned off for no file, and `pnpm lint`, `pnpm knip` and `steme audit` pass",
+      "refs": [
+        "r-config-clean"
+      ]
+    },
+    {
+      "id": "ac-lint-debt",
+      "name": "Lint baseline lowered",
+      "given": "`oxlint-baseline.json`, which held ten entries",
+      "when": "it is pruned after the copy is deleted",
+      "then": "it holds one entry, the one for `src/contracts/history.test.ts`, with its reason unchanged",
+      "refs": [
+        "r-lint-debt"
+      ]
+    },
+    {
+      "id": "ac-boundary",
+      "name": "Import refused elsewhere",
+      "given": "an import of `@lbdremy/command-contract` added to a file of `src/core/`, and another added to a renderer of `src/cli/`",
+      "when": "`steme audit` runs",
+      "then": "it fails naming each import, and it passes once both are removed",
+      "refs": [
+        "r-boundary"
+      ]
+    },
+    {
+      "id": "ac-properties",
+      "name": "Property failure reported",
+      "given": "a property of `src/contracts/formats.property.test.ts` made false",
+      "when": "the tests run",
+      "then": "they fail, and the message holds the seed, the path and the shrunk counter-example",
+      "refs": [
+        "r-properties"
+      ]
+    }
+  ],
+  "openQuestions": [
+    {
+      "id": "q-unread",
+      "question": "The package could not be read while this spec was written, so its list of differences rests on the brief. When is the list checked against the package's 0.1.0?",
+      "options": [
+        {
+          "id": "before-approval",
+          "label": "Before approval: the package's tag `v0.1.0` is compared with the copy, and this spec is revised with what is found",
+          "abandons": "Approving and planning this spec as it stands today."
+        },
+        {
+          "id": "in-the-run",
+          "label": "During the run: the first phase records the copy's answers, and any difference the spec does not name stops the run",
+          "abandons": "An approval that covers the whole change of surface: the maintainer would meet new differences in the middle of the run."
+        }
+      ],
+      "recommendation": "before-approval",
+      "rationale": "The brief asks the spec to name each difference, and this one cannot claim it does. Reading the package costs little and comes before the only gate where the maintainer judges the surface. The points to check are listed in the planning note."
+    },
+    {
+      "id": "q-code-one",
+      "question": "Seven commands declare exit code 1 through the shared verdicts but never answer it, and their help does not list it. The package asks for a label for every declared code. What happens to that code?",
+      "options": [
+        {
+          "id": "declare-true",
+          "label": "Each command declares only the codes it can answer; the seven drop 1",
+          "abandons": "The safety net of the shared verdicts: if a bug made one of these seven answer not ok, it would exit 0. Their `verdicts` in `--json-schema` also change."
+        },
+        {
+          "id": "label-shared",
+          "label": "All twelve keep 1 and 2, and the seven get a label for 1",
+          "abandons": "A truthful reference: it would list a code the command never answers, next to a help text that leaves it out."
+        }
+      ],
+      "recommendation": "declare-true",
+      "rationale": "The label would be read by every person and agent who opens the reference, and it would contradict the text above it. The lost safety net covers a case the core cannot produce today, since these commands build their answers with every failure list empty. If this is not acceptable, label-shared leaves `--json-schema` unchanged."
+    },
+    {
+      "id": "q-dash-value",
+      "question": "Today `--base -` and `--reason -` are refused with 64 as a missing value, while `--base=-` and `--reason=-` are accepted. If the package takes a lone `-` as a value, does holdline follow it?",
+      "options": [
+        {
+          "id": "follow",
+          "label": "Follow the package: the spaced form is read as the attached one",
+          "abandons": "The refusal of `raise --reason -`: it would write entries whose reason is `-`. `check --base -` would exit 2 instead of 64."
+        },
+        {
+          "id": "keep-refusal",
+          "label": "holdline refuses the spaced form itself, as today",
+          "abandons": "One reading of the call: holdline would parse the arguments a second time ahead of the library, to tell the spaced form from the attached one."
+        }
+      ],
+      "recommendation": "follow",
+      "rationale": "The attached form already accepts `-`, so the refusal protects nothing today. Keeping it would put argument parsing back in holdline just as the library leaves it."
+    },
+    {
+      "id": "q-protected",
+      "question": "The files that name the copy (`.oxlintrc.json`, `knip.json`, `steme.package.json`, `standard/`) are protected paths, and the gates fail if the copy goes without them. Who edits them?",
+      "options": [
+        {
+          "id": "maintainer-closes",
+          "label": "The maintainer first allows the package in the boundaries; the run moves holdline to the package and leaves the copy unused; the maintainer then deletes the copy and its exceptions in a closing commit of the same pull request",
+          "abandons": "A run that finishes the change: the deletion is done by hand and is judged by `pnpm check:full` and CI, not by a phase's gate."
+        },
+        {
+          "id": "lift-for-run",
+          "label": "The plan lifts protection on these files for the run, and the maintainer restores it after",
+          "abandons": "The protection of the checks while an agent writes code. A phase could loosen the lint, dead-code or boundary rules that judge it, and `.oxlintrc.json` also names the plugin code Oxlint loads and runs."
+        }
+      ],
+      "recommendation": "maintainer-closes",
+      "rationale": "Lifting is a security loss: an agent could edit files that decide what another command runs. The closing commit only deletes, so it is short to write and to review."
+    },
+    {
+      "id": "q-harness",
+      "question": "The copy's property harness is used by one test of holdline's own, `src/contracts/formats.property.test.ts`. What replaces it?",
+      "options": [
+        {
+          "id": "fast-check",
+          "label": "The test calls fast-check directly, as holdline's other property tests do",
+          "abandons": "The fixed seed, the `PROPERTY_RUNS` deep pass and the ready-made replay command for the formats' properties."
+        },
+        {
+          "id": "move-harness",
+          "label": "The harness and its tests move beside the formats' tests",
+          "abandons": "A clean end to the copy: about 260 lines of it stay for one test file and must be rewritten to pass every Oxlint rule the copy was excused from."
+        }
+      ],
+      "recommendation": "fast-check",
+      "rationale": "Thirteen other test files already use fast-check directly, and its own failure report gives the seed, the path and the counter-example. The harness was the library's tool, not holdline's."
+    },
+    {
+      "id": "q-boundary",
+      "question": "Which code may import the package once the `commands` scope is gone?",
+      "options": [
+        {
+          "id": "narrow",
+          "label": "The command definitions, the program's composition and the tests, which are the only ones that import the copy today",
+          "abandons": "The command line's contract files' present right to import the library; one that needs it later needs a change by the maintainer."
+        },
+        {
+          "id": "as-today",
+          "label": "The same places as the `commands` scope today, the contract files included",
+          "abandons": "A boundary that says what is true: it keeps a permission that no file uses."
+        }
+      ],
+      "recommendation": "narrow",
+      "rationale": "The guardrails start at their strictest, and nothing has to change in the code to hold the narrower rule."
+    }
+  ],
+  "arbitratedQuestions": [],
+  "planningNote": {
+    "settled": [
+      "The dependency is `@lbdremy/command-contract` at exactly 0.1.0, from npm, and `src/commands/` is deleted.",
+      "The surface stays as it is, except for the named differences.",
+      "The conformance suite judges a runner on its own sample commands, as the copy's does today. \"Against holdline's program\" in the brief is read as: against the runner that program is run with.",
+      "The rule that a variable needs a description, and the `env` nodes, change nothing for holdline: no command and no program setting reads a variable.",
+      "The two Oxlint overrides, the named `any`s included, leave with the copy, as do the Knip entries and exclusions, the `commands` scope, nine baseline entries and `src/cli/onlyHoldlineNamed.test.ts`.",
+      "`boundedSpawn`, `renameTodo`, the argument generators and the runner's own tests leave with the copy; holdline uses none of them. holdline then relies on the package's own tests and on the conformance suite for the runner.",
+      "For holdline, the ROADMAP item \"The copy's remaining hidden assertions\" closes with the deletion: every place it names is in the copy. What the package still has of them is noted for the package's repository.",
+      "`src/cli/testing/typeEscapes/unwiredOxlintrc.jsonc.fixture` also names the copy. It is a snapshot of the configuration before the plugin was wired, and it stays as it is."
+    ],
+    "open": [
+      "To check in the package's 0.1.0 before approval (q-unread): the shape of `exitLabels` and where it is declared; whether labels also appear in `--help` or `--json-schema`; the exact form of the `exit_code` node and its place in a command.",
+      "Also to check there: whether the program's 64 and 70 need labels or are written differently at the root; the refusal text and the `refused` line for a lone `-`; whether `--base -` is taken as a value. If it is not, r-dash-value and its criterion are removed.",
+      "Also to check there: that its entries export everything holdline imports (`defineCommand` with `expecting`, `defineGroup`, `defineProgram`, `reject`, `usageSpec`, `PreflightRefused`, `PreflightCall`, `Command`, `Group`, `Inputs`, `RunContext`, `runner`, `processIo`), and which hidden assertions it fixed.",
+      "Also to check there: its Node floor against holdline's 22.12.0, and its `effect` peer range against holdline's `^4.1.6`.",
+      "Whether usage CLI 7.4.1, pinned by mise, reads `exit_code` nodes and shows them in the reference, and whether `min_usage_version`, now 1.0.0, has to rise. A rise is one more named difference.",
+      "The wording of the exit labels, which follow each command's help."
+    ],
+    "constraints": [
+      "0.1.0 was published on 2026-12-28. It is installed only once it is past pnpm's minimum release age, with no bypass or exclusion unless the maintainer decides one.",
+      "The copy's answers are recorded before any import changes, since help and `--json-schema` are not pinned byte for byte today.",
+      "Every guardrail holds, with no baseline raised, no new override, and no `as`, `!` or `any`. A type of the package that does not fit is written down for the package.",
+      "`skipLibCheck` is off, so the package's declarations are type-checked under holdline's options.",
+      "`effect` must resolve to one instance shared with the package, since it is a peer dependency.",
+      "`holdline.usage.kdl` and `docs/cli/reference.md` are regenerated with `pnpm gen:usage-spec` and `pnpm gen:reference`, never edited by hand.",
+      "`scripts/package/verify.sh` pins the dependency list and changes with the manifest.",
+      "holdline's base preflight repeats the library's text for a missing required option, so a wording change in the package must be caught there too.",
+      "`pnpm check:full`, `pnpm build` with `pnpm package:verify`, and `steme audit` pass at the end."
+    ]
+  },
+  "docsPage": {
+    "kind": "page",
+    "page": "docs/cli/reference.md",
+    "reader": "A person or an agent who wires holdline into a script or CI and branches on its exit code.",
+    "example": "## `holdline knip prune`\n\n### Exit codes\n- `0` — The file is written\n- `2` — Refused: nothing is written"
+  }
+}
