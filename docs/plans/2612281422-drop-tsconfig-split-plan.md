@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612281417-drop-tsconfig-split.md
 completes-spec: true
+approved:
+  date: 2026-12-28
+  baseline: 1f7ea88
 ---
 # Drop tsconfig split
 
