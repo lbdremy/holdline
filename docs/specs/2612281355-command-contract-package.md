@@ -343,12 +343,19 @@ Given a property of `src/contracts/formats.property.test.ts` made false, when th
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-unread — The package could not be read while this spec was written, so its list of differences rests on the brief. When is the list checked against the package's 0.1.0?
 
 - before-approval — Before approval: the package's tag `v0.1.0` is compared with the copy, and this spec is revised with what is found — abandons: Approving and planning this spec as it stands today.
 - in-the-run — During the run: the first phase records the copy's answers, and any difference the spec does not name stops the run — abandons: An approval that covers the whole change of surface: the maintainer would meet new differences in the middle of the run.
 
 Recommendation: before-approval — The brief asks the spec to name each difference, and this one cannot claim it does. Reading the package costs little and comes before the only gate where the maintainer judges the surface. The points to check are listed in the planning note.
+
+Decision: before-approval — by operator (Rémy Loubradou), 2026-12-28
+Why: The published 0.1.0 was read and tried before approval: 80 calls compared, and the spec revised with every difference. Advocate: The strongest case for in-the-run: the first phase would compare the package with the very code the run changes, so the check could not go stale between approval and the run. Principles: S1, E0. Reversibility: cheap. Revised: none.
 
 ### q-code-one — Seven commands declare exit code 1 through the shared verdicts but never answer it, and their help does not list it. The package asks for a label for every declared code. What happens to that code?
 
@@ -357,12 +364,18 @@ Recommendation: before-approval — The brief asks the spec to name each differe
 
 Recommendation: declare-true — The label would be read by every person and agent who opens the reference, and it would contradict the text above it. The lost safety net covers a case the core cannot produce today, since these commands build their answers with every failure list empty. If this is not acceptable, label-shared leaves `--json-schema` unchanged.
 
+Decision: declare-true — by operator (Rémy Loubradou), 2026-12-28
+Why: A script or an agent reads the list of codes to decide how to react, so it must be true. The seven commands declare 0 and 2 only. Advocate: The strongest case for label-shared: every command keeps the same verdicts, so a bug that made one of the seven answer not ok would still exit 1 instead of passing as success. Principles: S1, C5, E0. Reversibility: cheap. Revised: none.
+
 ### q-dash-value — Today `--base -` and `--reason -` are refused with 64 as a missing value, while `--base=-` and `--reason=-` are accepted. If the package takes a lone `-` as a value, does holdline follow it?
 
 - follow — Follow the package: the spaced form is read as the attached one — abandons: The refusal of `raise --reason -`: it would write entries whose reason is `-`. `check --base -` would exit 2 instead of 64.
 - keep-refusal — holdline refuses the spaced form itself, as today — abandons: One reading of the call: holdline would parse the arguments a second time ahead of the library, to tell the spaced form from the attached one.
 
 Recommendation: follow — The attached form already accepts `-`, so the refusal protects nothing today. Keeping it would put argument parsing back in holdline just as the library leaves it.
+
+Decision: follow — by operator (Rémy Loubradou), 2026-12-28
+Why: 0.1.0 refuses `--base -` and `--reason -` as the copy did, so there is nothing to build. Advocate: The strongest case for keep-refusal: holdline would hold the refusal of `raise --reason -` whatever a later version of the package reads, so no entry could get `-` as its reason by the spaced form. Principles: S1, S4. Reversibility: cheap. Revised: none.
 
 ### q-protected — The files that name the copy (`.oxlintrc.json`, `knip.json`, `steme.package.json`, `standard/`) are protected paths, and the gates fail if the copy goes without them. Who edits them?
 
@@ -371,12 +384,18 @@ Recommendation: follow — The attached form already accepts `-`, so the refusal
 
 Recommendation: maintainer-closes — Lifting is a security loss: an agent could edit files that decide what another command runs. The closing commit only deletes, so it is short to write and to review.
 
+Decision: maintainer-closes — by operator (Rémy Loubradou), 2026-12-28
+Why: The protected files stay protected during the run. The copy and its exceptions are deleted in a closing commit of the same pull request, outside the run. Advocate: The strongest case for lift-for-run: the run would finish the whole change, and a phase's gate would judge the deletion together with the code that replaces the copy. Principles: S1, C2, C4. Reversibility: cheap. Revised: none.
+
 ### q-harness — The copy's property harness is used by one test of holdline's own, `src/contracts/formats.property.test.ts`. What replaces it?
 
 - fast-check — The test calls fast-check directly, as holdline's other property tests do — abandons: The fixed seed, the `PROPERTY_RUNS` deep pass and the ready-made replay command for the formats' properties.
 - move-harness — The harness and its tests move beside the formats' tests — abandons: A clean end to the copy: about 260 lines of it stay for one test file and must be rewritten to pass every Oxlint rule the copy was excused from.
 
 Recommendation: fast-check — Thirteen other test files already use fast-check directly, and its own failure report gives the seed, the path and the counter-example. The harness was the library's tool, not holdline's.
+
+Decision: fast-check — by operator (Rémy Loubradou), 2026-12-28
+Why: The other property tests already call fast-check directly, and its report is enough to replay a failure. Advocate: The strongest case for move-harness: the formats are what holdline promises to read forever, and a fixed seed, a deep pass and a ready-made replay command make their failures reproducible. Principles: S1, C1, S4. Reversibility: cheap. Revised: none.
 
 ### q-boundary — Which code may import the package once the `commands` scope is gone?
 
@@ -385,9 +404,8 @@ Recommendation: fast-check — Thirteen other test files already use fast-check 
 
 Recommendation: narrow — The guardrails start at their strictest, and nothing has to change in the code to hold the narrower rule.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: narrow — by operator (Rémy Loubradou), 2026-12-28
+Why: The boundary says what is true: only the command definitions, the program's composition and the tests import the package. Advocate: The strongest case for as-today: the contract files hold output shapes and verdicts, so one may soon need the library, and keeping the present permission avoids a change to a protected file. Principles: S1, C2. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -442,3 +460,12 @@ Example: ## `holdline knip prune`
 | `70` | defect: what no command declared, a bug |
 | `0` | done: nothing fails, or the file is written |
 | `2` | refused: an input cannot be used |
+
+## 12. Decision log
+
+- 2026-12-28 q-unread decided before-approval — operator (Rémy Loubradou)
+- 2026-12-28 q-code-one decided declare-true — operator (Rémy Loubradou)
+- 2026-12-28 q-dash-value decided follow — operator (Rémy Loubradou)
+- 2026-12-28 q-protected decided maintainer-closes — operator (Rémy Loubradou)
+- 2026-12-28 q-harness decided fast-check — operator (Rémy Loubradou)
+- 2026-12-28 q-boundary decided narrow — operator (Rémy Loubradou)

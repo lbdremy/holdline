@@ -408,7 +408,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-unread",
       "question": "The package could not be read while this spec was written, so its list of differences rests on the brief. When is the list checked against the package's 0.1.0?",
@@ -425,7 +426,28 @@
         }
       ],
       "recommendation": "before-approval",
-      "rationale": "The brief asks the spec to name each difference, and this one cannot claim it does. Reading the package costs little and comes before the only gate where the maintainer judges the surface. The points to check are listed in the planning note."
+      "rationale": "The brief asks the spec to name each difference, and this one cannot claim it does. Reading the package costs little and comes before the only gate where the maintainer judges the surface. The points to check are listed in the planning note.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "before-approval",
+        "abandoned": [
+          "in-the-run"
+        ],
+        "why": "The published 0.1.0 was read and tried before approval: 80 calls compared, and the spec revised with every difference.",
+        "advocate": "The strongest case for in-the-run: the first phase would compare the package with the very code the run changes, so the check could not go stale between approval and the run.",
+        "principles": [
+          "S1",
+          "E0"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-28T17:31:45.647Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-code-one",
@@ -443,7 +465,29 @@
         }
       ],
       "recommendation": "declare-true",
-      "rationale": "The label would be read by every person and agent who opens the reference, and it would contradict the text above it. The lost safety net covers a case the core cannot produce today, since these commands build their answers with every failure list empty. If this is not acceptable, label-shared leaves `--json-schema` unchanged."
+      "rationale": "The label would be read by every person and agent who opens the reference, and it would contradict the text above it. The lost safety net covers a case the core cannot produce today, since these commands build their answers with every failure list empty. If this is not acceptable, label-shared leaves `--json-schema` unchanged.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "declare-true",
+        "abandoned": [
+          "label-shared"
+        ],
+        "why": "A script or an agent reads the list of codes to decide how to react, so it must be true. The seven commands declare 0 and 2 only.",
+        "advocate": "The strongest case for label-shared: every command keeps the same verdicts, so a bug that made one of the seven answer not ok would still exit 1 instead of passing as success.",
+        "principles": [
+          "S1",
+          "C5",
+          "E0"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-28T17:31:45.647Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-dash-value",
@@ -461,7 +505,28 @@
         }
       ],
       "recommendation": "follow",
-      "rationale": "The attached form already accepts `-`, so the refusal protects nothing today. Keeping it would put argument parsing back in holdline just as the library leaves it."
+      "rationale": "The attached form already accepts `-`, so the refusal protects nothing today. Keeping it would put argument parsing back in holdline just as the library leaves it.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "follow",
+        "abandoned": [
+          "keep-refusal"
+        ],
+        "why": "0.1.0 refuses `--base -` and `--reason -` as the copy did, so there is nothing to build.",
+        "advocate": "The strongest case for keep-refusal: holdline would hold the refusal of `raise --reason -` whatever a later version of the package reads, so no entry could get `-` as its reason by the spaced form.",
+        "principles": [
+          "S1",
+          "S4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-28T17:31:45.647Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-protected",
@@ -479,7 +544,29 @@
         }
       ],
       "recommendation": "maintainer-closes",
-      "rationale": "Lifting is a security loss: an agent could edit files that decide what another command runs. The closing commit only deletes, so it is short to write and to review."
+      "rationale": "Lifting is a security loss: an agent could edit files that decide what another command runs. The closing commit only deletes, so it is short to write and to review.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "maintainer-closes",
+        "abandoned": [
+          "lift-for-run"
+        ],
+        "why": "The protected files stay protected during the run. The copy and its exceptions are deleted in a closing commit of the same pull request, outside the run.",
+        "advocate": "The strongest case for lift-for-run: the run would finish the whole change, and a phase's gate would judge the deletion together with the code that replaces the copy.",
+        "principles": [
+          "S1",
+          "C2",
+          "C4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-28T17:31:45.647Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-harness",
@@ -497,7 +584,29 @@
         }
       ],
       "recommendation": "fast-check",
-      "rationale": "Thirteen other test files already use fast-check directly, and its own failure report gives the seed, the path and the counter-example. The harness was the library's tool, not holdline's."
+      "rationale": "Thirteen other test files already use fast-check directly, and its own failure report gives the seed, the path and the counter-example. The harness was the library's tool, not holdline's.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "fast-check",
+        "abandoned": [
+          "move-harness"
+        ],
+        "why": "The other property tests already call fast-check directly, and its report is enough to replay a failure.",
+        "advocate": "The strongest case for move-harness: the formats are what holdline promises to read forever, and a fixed seed, a deep pass and a ready-made replay command make their failures reproducible.",
+        "principles": [
+          "S1",
+          "C1",
+          "S4"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-28T17:31:45.647Z",
+        "revised": []
+      },
+      "history": []
     },
     {
       "id": "q-boundary",
@@ -515,10 +624,30 @@
         }
       ],
       "recommendation": "narrow",
-      "rationale": "The guardrails start at their strictest, and nothing has to change in the code to hold the narrower rule."
+      "rationale": "The guardrails start at their strictest, and nothing has to change in the code to hold the narrower rule.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "narrow",
+        "abandoned": [
+          "as-today"
+        ],
+        "why": "The boundary says what is true: only the command definitions, the program's composition and the tests import the package.",
+        "advocate": "The strongest case for as-today: the contract files hold output shapes and verdicts, so one may soon need the library, and keeping the present permission avoids a change to a protected file.",
+        "principles": [
+          "S1",
+          "C2"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-28T17:31:45.647Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "The dependency is `@lbdremy/command-contract` at exactly 0.1.0, from npm, and `src/commands/` is deleted.",
