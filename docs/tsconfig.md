@@ -420,16 +420,16 @@ holdline 0.2.0 wrote every configuration into one `tsconfig-baseline.json`. When
 `tsconfig.json` alone, `check` refuses it:
 
 ```
-✗ tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `holdline tsconfig split`, then commit the split.
+✗ tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `npx @lbdremy/holdline@0.3.0 tsconfig split`, then commit the split.
 ```
 
 `init` refuses it the same way. A file that lists only `tsconfig.json` is already that configuration's file, and needs
 no split.
 
-Split it once, before any `prune` or `raise`:
+Split it once, before any `prune` or `raise`, with 0.3.0, the last release that has the command:
 
 ```sh
-holdline tsconfig split
+npx @lbdremy/holdline@0.3.0 tsconfig split
 ```
 
 ```
@@ -459,35 +459,20 @@ Then, in this order:
 3. Commit the split with the printed lines. Until then, `prune` and `raise` refuse the file committed at `HEAD`:
 
 ```
-✗ tsconfig-baseline.json at `HEAD` holds configurations other than tsconfig.json alone: split it once with `holdline tsconfig split` and commit the split, then prune.
+✗ tsconfig-baseline.json at `HEAD` holds configurations other than tsconfig.json alone: split it once with `npx @lbdremy/holdline@0.3.0 tsconfig split` and commit the split, then prune.
 ```
 
 A base that still holds the old file is read per configuration, so `check --base origin/main` shows that the split added
 nothing.
 
-`split` reads the working copy only, with no stdin and no git, and it never stages or commits. It has no `--json`, which
-exits 64 as an unknown option. It exits 2, writing and removing nothing, when:
-
-- there is no `tsconfig-baseline.json`, or it already holds `tsconfig.json` alone: there is nothing to split
-- the file cannot be read, or holds two entries for one configuration and option
-- it lists a configuration whose file would leave the current folder
-- it lists a configuration whose folder does not exist
-- it lists two configurations whose files are one where case is ignored, such as `tsconfig.test.json` and
-  `Tsconfig.test.json`
-- a file that it would write already exists
-
-`split` names each configuration as the baseline files do: `./tsconfig.test.json` and `tsconfig.test.json` are one
-configuration, named `tsconfig.test.json`, and its file holds the entries of both.
-
-It writes `tsconfig-baseline.json` last, so a write that fails leaves the old file whole.
-
-When the old file does not list `tsconfig.json`, `split` removes it, and the printed lines commit the removal.
+`npx @lbdremy/holdline@0.3.0 tsconfig split --help` says what the command reads, what it refuses and when it removes the
+old file.
 
 ## Exit codes
 
 | Code | Meaning                                                                          |
 | ---- | -------------------------------------------------------------------------------- |
-| 0    | `check`: nothing fails. `init`, `prune`, `raise` and `split`: the files are written. |
+| 0    | `check`: nothing fails. `init`, `prune` and `raise`: the files are written.          |
 | 1    | `check`: something fails.                                                        |
 | 2    | No verdict, and nothing written.                                                 |
 | 64   | The call itself is wrong, such as an unknown option, a `--typescript` not `X.Y.Z` or an empty `--reason`. |
@@ -540,7 +525,7 @@ A file that names another configuration is refused with both names:
 
 ## `--json`
 
-`check`, `init`, `prune` and `raise` take `--json`; `split` does not. With it, stdout holds one `tsconfig-answer`
+`check`, `init`, `prune` and `raise` take `--json`. With it, stdout holds one `tsconfig-answer`
 document, even when the run is refused, and the exit code stays the same:
 
 ```json
@@ -593,7 +578,7 @@ lists empty. See [formats.md](formats.md) for the format and its JSON Schema.
   predicates, assertion functions, `declare` and thrown errors, because the linter's rules are for those.
 - It writes an option only into the file that `--project` names, and never into the configuration that this file
   extends.
-- It never commits a raise or a split. `raise` writes the file, and `check --base` fails on the raise as growth until
+- It never commits a raise. `raise` writes the file, and `check --base` fails on the raise as growth until
   the maintainer lands it on the base branch, as for a configuration newly listed.
 
 ## See also
