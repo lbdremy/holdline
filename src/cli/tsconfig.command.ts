@@ -6,9 +6,9 @@
 // Each answers one `tsconfig-answer` for every outcome: the stamped document under `--json`, the
 // verdict's lines and a refusal's sentence without; the exit is derived from it in
 // verdicts.contract.ts, the same for every command.
-import { Data, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
-import type { Command, Group, Inputs, RunContext } from "../commands/contract/index.js";
+import type { Command, Group } from "../commands/contract/index.js";
 import { SPLIT_COMMAND } from "../contracts/tsconfigBaseline.js";
 import type { CheckBase, GitPresence } from "../core/baseline/index.js";
 import {
@@ -20,7 +20,6 @@ import {
   prune,
   raise,
   refuse,
-  split,
 } from "../core/tsconfig/index.js";
 import type {
   CheckInputs,
@@ -28,12 +27,10 @@ import type {
   InitInputs,
   PruneInputs,
   RaiseInputs,
-  Split,
-  SplitInputs,
 } from "../core/tsconfig/index.js";
 import { checkBase, headBase, pruneBase } from "./base.command.js";
 import { RaiseFlags } from "./reason.contract.js";
-import { renderSplit, renderTsconfigAnswer, tsconfigRefusalNote } from "./tsconfig.render.js";
+import { renderTsconfigAnswer, tsconfigRefusalNote } from "./tsconfig.render.js";
 import { stampedTsconfig, TsconfigAnswerOutput, verdicts } from "./verdicts.contract.js";
 
 /** The configuration a call names, normalised, and the version `--typescript` gives (`null`:
@@ -50,9 +47,7 @@ export interface TsconfigInputs {
   readonly init: (call: TsconfigCall) => InitInputs;
   readonly prune: (call: TsconfigCall, base: string) => PruneInputs;
   readonly raise: (call: TsconfigCall, reason: string | null) => RaiseInputs;
-  readonly split: SplitInputs;
   readonly writeFile: (write: Decision["writes"][number]) => Effect.Effect<void>;
-  readonly removeBaseline: (file: string) => Effect.Effect<void>;
 }
 
 /** How the commands are called, the configuration piped from tsc. */
@@ -235,55 +230,6 @@ const raiseCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
     notes: tsconfigRefusalNote,
   });
 
-/** Why `split` writes nothing: the sentence that says so. */
-class SplitRefused extends Data.TaggedError("SplitRefused")<{ readonly sentence: string }> {}
-
-/** A split applied: its files written, tsconfig-baseline.json last, then any removal. */
-const applied = (
-  { writeFile, removeBaseline }: Pick<TsconfigInputs, "writeFile" | "removeBaseline">,
-  { writes, removes }: Split,
-): Effect.Effect<void> =>
-  Effect.andThen(
-    Effect.forEach(writes, ({ file, text }) => writeFile({ file, kind: "baseline", text }), {
-      discard: true,
-    }),
-    removes === null ? Effect.void : removeBaseline(removes),
-  );
-
-/** `split` exits 2 when it refuses, as every tsconfig command does. */
-const SPLIT_REFUSED = 2;
-
-const splitCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
-  defineCommand({
-    name: "split",
-    summary:
-      "Split a tsconfig-baseline.json as holdline 0.2.0 wrote it into one file per configuration, once",
-    help: [
-      "Reads the working copy's tsconfig-baseline.json, as holdline 0.2.0 wrote it, one file for every configuration. It reads no stdin and no git.",
-      "It writes one baseline file per configuration the file lists, named after it: tsconfig.json's is tsconfig-baseline.json, tsconfig.test.json's is tsconfig.test-baseline.json, and packages/a/tsconfig.json's is packages/a/tsconfig-baseline.json. Each file keeps every entry and reason of its configuration. A configuration with no entry gets a file with none. Two spellings of one configuration, such as ./tsconfig.test.json and tsconfig.test.json, are one configuration, named tsconfig.test.json.",
-      "It writes tsconfig-baseline.json last, so a write that fails leaves it whole. When the file does not list tsconfig.json, it then removes tsconfig-baseline.json.",
-      "It ends with each configuration's `check` and `prune` pipes, the files that replace tsconfig-baseline.json wherever the wiring names it, and the `git add` and `git commit` commands that land the split. It never stages or commits anything itself.",
-      "It refuses, writing and removing nothing, when tsconfig-baseline.json is missing, cannot be read, holds two entries for a configuration and option, or already holds tsconfig.json alone. It also refuses when a file it would write already exists, or would be written in a folder that does not exist, or a configuration's file would leave this folder, or two configurations' files are one where case is ignored.",
-      "It has no `--json`: it answers in text alone.",
-      "Exit codes:",
-      "- 0: the files are written.\n- 2, and nothing is written or removed, when:\n  - there is no tsconfig-baseline.json, or it already holds tsconfig.json alone: there is nothing to split\n  - tsconfig-baseline.json cannot be read, or holds two entries for a configuration and option\n  - tsconfig-baseline.json lists a configuration whose file would leave this folder\n  - tsconfig-baseline.json lists a configuration whose folder does not exist\n  - tsconfig-baseline.json lists two configurations whose files are one where case is ignored\n  - a file it would write already exists\n- 64: the call gives an option, `--json` included.",
-    ].join("\n\n"),
-    examples: ["holdline tsconfig split"],
-    input: {},
-    exits: { SplitRefused: SPLIT_REFUSED },
-    errors: { SplitRefused: Schema.Struct({ sentence: Schema.String }) },
-    jsonless: true,
-    // The context is typed, so that the run's value (nothing) is inferred, as it is for a run that
-    // reads no context: a command without an output contract answers nothing.
-    run: ({ say }: RunContext<Inputs>): Effect.Effect<void, SplitRefused> =>
-      Effect.flatMap(split(inputs.split), (decided) =>
-        decided.ok
-          ? Effect.andThen(applied(inputs, decided.split), say(renderSplit(decided.split)))
-          : Effect.fail(new SplitRefused({ sentence: decided.message })),
-      ),
-    texts: { SplitRefused: ({ sentence }) => `✗ ${sentence}` },
-  });
-
 /** The `tsconfig` group, its commands run with the inputs the composition gives. */
 export const tsconfigGroup = (inputs: TsconfigInputs): Group<never, GitPresence> =>
   defineGroup({
@@ -295,6 +241,5 @@ export const tsconfigGroup = (inputs: TsconfigInputs): Group<never, GitPresence>
       initCommand(inputs),
       pruneCommand(inputs),
       raiseCommand(inputs),
-      splitCommand(inputs),
     ],
   });

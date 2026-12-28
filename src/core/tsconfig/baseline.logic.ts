@@ -43,7 +43,7 @@ export const orderedEntries = (entries: readonly TsconfigEntry[]): readonly Tsco
   entries.toSorted(byKey);
 
 /** The configurations and options more than one entry names, each once, ordered. */
-export function repeated(entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] {
+function repeated(entries: readonly TsconfigEntry[]): readonly TsconfigEntry[] {
   const met = new Set<string>();
   const twice = new Map<string, TsconfigEntry>();
   for (const item of entries) {
@@ -57,7 +57,7 @@ export function repeated(entries: readonly TsconfigEntry[]): readonly TsconfigEn
 }
 
 /** The sentence that refuses the file `named` for the entries `twice` (`repeated`) names. */
-export function repeatedMessage(named: string, twice: readonly TsconfigEntry[]): string {
+function repeatedMessage(named: string, twice: readonly TsconfigEntry[]): string {
   const keys = twice.map(({ config, option }) => `${config} ${option}`).join(", ");
   return `${named} holds more than one entry for ${keys}: keep one entry per configuration and option.`;
 }
