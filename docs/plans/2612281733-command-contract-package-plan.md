@@ -1,7 +1,10 @@
 ---
-status: Draft
+status: Approved
 source-spec: docs/specs/2612281355-command-contract-package.md
 completes-spec: true
+approved:
+  date: 2026-12-28
+  baseline: f5c4007
 ---
 # Command contract package
 
