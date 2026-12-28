@@ -23,7 +23,7 @@ stops diverging.
 - The package: the `lbdremy/command-contract` repository and its published tarball (its README, `src/index.ts`, its entries `.`, `./conformance`,
   `./commander`, its `CHANGELOG` or release notes); `effect` is its peer dependency, `commander` its dependency.
 - What names the copy in holdline's tooling: `knip.json` (entries and ignores), `.oxlintrc.json` (overrides for
-  `src/commands/**`, the named `any`s of `command.ts` and `define.ts`), `steme.package.json` (the `commands` scope),
+  `src/commands/**`, the named `any`s of `command.ts` and `define.ts`), `steme.unit.json` (the `commands` scope),
   `tsconfig.json`, the architecture gate in `phax.json`.
 - holdline's surface that the copy produces: `holdline.usage.kdl`, `docs/cli/reference.md`, the commands' help, exit
   codes and JSON answers, `--json-schema`, `--usage`.
