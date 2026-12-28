@@ -70,7 +70,7 @@ still read:
 - A 0.1.0 file that lists only `tsconfig.json`, with every entry naming it, is upgraded to that configuration's value.
 - Any other 0.1.0 file is returned whole. So the value of an upgraded `tsconfig-baseline` is one of the two shapes, and
   a reader of `@lbdremy/holdline/schemas` narrows on `config` or `configs`. The commands refuse such a file, and
-  [`holdline tsconfig split`](tsconfig.md#upgrading-from-020) rewrites it.
+  [`npx @lbdremy/holdline@0.3.0 tsconfig split`](tsconfig.md#upgrading-from-020) rewrites it.
 
 ## The stamp
 
