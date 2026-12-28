@@ -5,7 +5,11 @@
   "ground": [
     {
       "path": "docs/briefs/command-contract-package.md",
-      "note": "The brief, with its settled points and its state on 2026-12-28. It is this spec's only source on the package: the lbdremy/command-contract repository could not be read in the authoring session, and no copy of the package is installed here."
+      "note": "The brief, with its settled points and its state on 2026-12-28."
+    },
+    {
+      "path": "https://github.com/lbdremy/command-contract (tag v0.1.0)",
+      "note": "The package, read and tried before approval: holdline at main f7e105334 was run on the published 0.1.0 beside the copy, and 80 calls were compared on exit code, stdout and stderr. The differences in this spec are the ones measured there."
     },
     {
       "path": "src/commands/contract/",
@@ -25,7 +29,7 @@
     },
     {
       "path": "src/cli/oxlint.command.ts, src/cli/tsconfig.command.ts, src/cli/knip.command.ts",
-      "note": "The 13 commands. None declares a positional argument, a stdin source or an environment variable. Twelve share the verdict codes 1 and 2; `tsconfig split` declares 2 for its one error."
+      "note": "The 12 commands: `check`, `init`, `prune` and `raise` for each tool. None declares a positional argument, a stdin source or an environment variable. All twelve share the verdict codes 1 and 2."
     },
     {
       "path": "src/cli/verdicts.contract.ts",
@@ -48,7 +52,7 @@
       "note": "Checks that the copy names no other project; its subject goes with the copy."
     },
     {
-      "path": ".oxlintrc.json, knip.json, steme.package.json, standard/steme.standard.json, oxlint-baseline.json",
+      "path": ".oxlintrc.json, knip.json, steme.unit.json, standard/steme.standard.json, oxlint-baseline.json",
       "note": "What names the copy: two Oxlint overrides, two Knip entries and two Knip exclusions, the `commands` scope and its imports, nine of the ten baseline entries. No tsconfig file names it, and phax.json only runs `steme audit`."
     },
     {
@@ -64,7 +68,7 @@
       "note": "The items \"The copy's remaining hidden assertions\", \"command-contract-package\" and \"The commands' manual\"."
     }
   ],
-  "context": "holdline's command line runs on a copy of phax's command library, taken on 2026-12-02 and kept in `src/commands/`. The library has since become its own package, `@lbdremy/command-contract`. Version 0.1.0 was published on npm on 2026-12-28 from the tag `v0.1.0` of the `lbdremy/command-contract` repository. It has three entries (`.`, `./conformance`, `./commander`), takes `effect` as a peer dependency and `commander` as a dependency.\n\nholdline has 13 commands in three groups. Its program declares 64 for a refused call and 70 for a defect. Twelve commands share the codes 1 and 2, and `tsconfig split` declares 2. Each command's long help lists its codes in prose. The usage spec has no other trace of them.\n\nThe copy also shapes the tooling. `.oxlintrc.json` has two overrides for it, one of which allows `any` in two files. `knip.json` has two entries and two exclusions, and steme has a `commands` scope. Nine of the ten entries of `oxlint-baseline.json` are the copy's.\n\nWhat the brief says of the package's differences, set against holdline's commands:\n\n- `exitLabels` is required, with a label for 0 and for every code a command declares, and the codes are written in the usage spec as `exit_code` nodes. This reaches all 13 commands.\n- A variable a command reads must have a description, and is written as an `env` node. No holdline command and no program setting reads a variable, so nothing changes.\n- A lone `-` is read as an argument. No holdline command takes one, so the effect is limited to how a stray `-` is refused, and possibly to `-` given as an option's value.\n- Help topics and `manual` are additions that holdline does not use here.\n- `processIo` is typed by what it reads of the process. holdline hands it the whole Node process.\n\nThe package itself was not readable while this spec was written. These five points come from the brief, and the list is not known to be complete (see q-unread).",
+  "context": "holdline's command line runs on a copy of phax's command library, taken on 2026-12-02 and kept in `src/commands/`. The library has since become its own package, `@lbdremy/command-contract`. Version 0.1.0 was published on npm on 2026-12-28 from the tag `v0.1.0` of the `lbdremy/command-contract` repository. It has three entries (`.`, `./conformance`, `./commander`). Its Node floor is 22.12.0 and its `effect` peer range is `^4.1.6`, both the same as holdline's. Its one dependency is `commander` `^15.1.0`.\n\nholdline has 12 commands: `check`, `init`, `prune` and `raise` for each of `oxlint`, `tsconfig` and `knip`. Its program declares 64 for a refused call and 70 for a defect, and all twelve commands share the codes 1 and 2. Each command's long help lists its codes in prose. The usage spec has no other trace of a command's codes.\n\nThe copy also shapes the tooling. `.oxlintrc.json` has two overrides for it, one of which allows `any` in two files. `knip.json` has two entries and two exclusions, and the boundaries have a `commands` scope. Nine of the ten entries of `oxlint-baseline.json` are the copy's.\n\nholdline was run on the package beside the copy, and 80 calls were compared on exit code, stdout and stderr. These are all the differences:\n\n- The package requires `exitLabels`, declared once on the program: one label per code, for every command that declares it. A command's `--help` shows its codes in a block of their own.\n- The usage spec holds the codes as `exit_code` nodes, for the program and for each command. The reference generated from it gains an \"Exit Status\" table for the program, each group and each command.\n- A stray lone `-` is still refused with 64, but the message calls it an argument too many instead of an unknown option.\n\nThe rest is the same. `--json-schema` is byte for byte the same when the declared codes are. `--base -` and `--reason -` are refused with 64 as before, and the attached forms `--base=-` and `--reason=-` do not change. The package also asks for a description of each variable a command reads, but holdline reads none.\n\nholdline compiles against the package with no type error, and the package exports everything holdline imports. All 117 cases of its conformance suite hold with the versions of `effect` and `commander` that holdline installs. With the import paths changed and the labels added, 637 of the 638 tests under `src/cli` pass. The one that fails checks that the usage spec is fresh, and passes once the spec is regenerated.",
   "problem": "holdline maintains a copy of code that now has an owner. The copy and the package diverge, so each fix made in the package has to be ported by hand or is missed. holdline also needs what only the package has: a command's `manual`, which the ROADMAP's next item waits on.\n\nThe copy costs holdline its own strictness. It carries the only named exception to the ban on `any`, forty Oxlint rules turned off over its folder, nine accepted lint findings, and hidden assertions that neither the compiler nor Oxlint can see.",
   "productGoal": {
     "statement": "holdline runs on the published `@lbdremy/command-contract`, its copy of the library is gone, and with it every exception the copy needed. Someone who calls holdline sees the same command line, except for the differences this spec names.",
@@ -85,7 +89,7 @@
     },
     {
       "term": "Exit label",
-      "definition": "The short text that says what one exit code of a command means. The package requires one for 0 and for each declared code."
+      "definition": "The short, general text that says what an exit code means. holdline declares one per code, once for the whole program, and it is the same for every command that declares the code: 0 is `done: nothing fails, or the file is written`, 1 is `something fails`, 2 is `refused: an input cannot be used`."
     },
     {
       "term": "Named difference",
@@ -93,7 +97,7 @@
     },
     {
       "term": "Conformance suite",
-      "definition": "The library's own cases, which prove that a runner applies what commands declare. The copy's suite takes a runner and judges it on sample commands, not on holdline's 13."
+      "definition": "The library's own cases, which prove that a runner applies what commands declare. It takes a runner and judges it on sample commands, not on holdline's 12."
     }
   ],
   "requirements": [
@@ -117,15 +121,27 @@
     },
     {
       "id": "r-exit-labels",
-      "title": "Exit codes in the usage spec",
+      "title": "A command's exit codes in the usage spec",
       "pattern": "event",
-      "statement": "WHEN `holdline --usage` runs THE system SHALL write, for each command, one labelled `exit_code` node for 0 and one for each declared code of that command."
+      "statement": "WHEN `holdline --usage` runs THE system SHALL write, for each command, one `exit_code` node with its exit label for 0 and one for each declared code of that command, before the command's examples."
+    },
+    {
+      "id": "r-program-codes",
+      "title": "The program's exit codes in the usage spec",
+      "pattern": "event",
+      "statement": "WHEN `holdline --usage` runs THE system SHALL write the program's 64 and 70 as two `exit_code` nodes at the root, in place of the \"Exit codes:\" text."
+    },
+    {
+      "id": "r-exit-help",
+      "title": "Exit codes in a command's help",
+      "pattern": "event",
+      "statement": "WHEN `--help` is asked of a command THE system SHALL print, after its options and before its examples, an \"Exit codes:\" block with the exit label of 0 and of each declared code of that command."
     },
     {
       "id": "r-true-codes",
       "title": "Only the codes a command can answer",
       "pattern": "ubiquitous",
-      "statement": "Each holdline command SHALL declare exactly the codes other than 0 and 64 that its help lists."
+      "statement": "Each holdline command SHALL declare exactly the codes other than 0 and 64 that its help's detailed list holds."
     },
     {
       "id": "r-reference",
@@ -138,12 +154,6 @@
       "title": "A stray lone dash",
       "pattern": "unwanted",
       "statement": "IF a call gives a lone `-` where the command takes no argument THEN the system SHALL refuse the call with exit code 64 before the command runs."
-    },
-    {
-      "id": "r-dash-value",
-      "title": "A lone dash as an option's value",
-      "pattern": "event",
-      "statement": "WHEN a lone `-` follows `--base` or `--reason` THE system SHALL read it as it reads the attached form, `--base=-` or `--reason=-`."
     },
     {
       "id": "r-conformance",
@@ -191,18 +201,25 @@
       "after": "\"dependencies\": {\n  \"@lbdremy/command-contract\": \"0.1.0\",\n  \"effect\": \"^4.1.6\",\n  \"jsonc-parser\": \"^3.3.1\",\n  \"oxc-parser\": \"^0.161.0\"\n}"
     },
     {
+      "surface": "cli: holdline <tool> <command> --help",
+      "summary": "The help of each command now sums up its exit codes in a short block after its options, beside the detailed list its text already gives.",
+      "binding": "normative",
+      "before": "$ holdline oxlint check --help\n…\nOptions:\n  --base <ref>  …\n  --json        …\n\nExamples:\n  …",
+      "after": "$ holdline oxlint check --help\n…\nOptions:\n  --base <ref>  …\n  --json        …\n\nExit codes:\n  0  done: nothing fails, or the file is written\n  1  something fails\n  2  refused: an input cannot be used\n\nExamples:\n  …"
+    },
+    {
       "surface": "file: holdline.usage.kdl",
-      "summary": "The usage spec that `holdline --usage` prints now lists each command's exit codes, each with what it means.",
-      "binding": "indicative",
-      "before": "cmd check help=\"Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing\" long_help=\"…\" {\n    example \"… | holdline oxlint check --base origin/main\"\n    flag \"--base <ref>\" help=\"…\"\n    flag --json help=\"…\"\n}",
-      "after": "cmd check help=\"Compare Oxlint's report on stdin with oxlint-baseline.json; write nothing\" long_help=\"…\" {\n    exit_code 0 \"Nothing fails\"\n    exit_code 1 \"Something fails, growth included\"\n    exit_code 2 \"Refused: the report, the baseline or the base cannot be used\"\n    example \"… | holdline oxlint check --base origin/main\"\n    flag \"--base <ref>\" help=\"…\"\n    flag --json help=\"…\"\n}\n\ncmd prune help=\"Rewrite oxlint-baseline.json from the base's, lowered to what the code has\" long_help=\"…\" {\n    exit_code 0 \"The file is written\"\n    exit_code 2 \"Refused: nothing is written\"\n    …\n}"
+      "summary": "The usage spec that `holdline --usage` prints now holds the exit codes of the program and of each command as nodes a tool can read, each with what it means.",
+      "binding": "normative",
+      "before": "min_usage_version \"1.0.0\"\nafter_long_help \"Exit codes:\\n  64  refused: …\\n  70  defect: …\"\n…\n    cmd check help=\"…\" long_help=\"…\" {\n        example \"… | holdline oxlint check --base origin/main\"\n        …\n    }",
+      "after": "min_usage_version \"1.0.0\"\nexit_code 64 \"refused: an unknown command, an undeclared argument or option, an input that does not decode\"\nexit_code 70 \"defect: what no command declared, a bug\"\n…\n    cmd check help=\"…\" long_help=\"…\" {\n        exit_code 0 \"done: nothing fails, or the file is written\"\n        exit_code 1 \"something fails\"\n        exit_code 2 \"refused: an input cannot be used\"\n        example \"… | holdline oxlint check --base origin/main\"\n        …\n    }"
     },
     {
       "surface": "file: docs/cli/reference.md",
-      "summary": "The command reference shows each command's exit codes as a section of their own, beside the list its text already gives.",
-      "binding": "indicative",
-      "before": "## `holdline oxlint check`\n…\n### Flags\n- **`--base <ref>`** — …\n\n### Examples\n…",
-      "after": "## `holdline oxlint check`\n…\n### Flags\n- **`--base <ref>`** — …\n\n### Exit codes\n- `0` — Nothing fails\n- `1` — Something fails, growth included\n- `2` — Refused: the report, the baseline or the base cannot be used\n\n### Examples\n…"
+      "summary": "The command reference shows an exit status table for the program, each group and each command, with the program's codes first and then the command's own.",
+      "binding": "normative",
+      "before": "## `holdline oxlint check`\n…",
+      "after": "## `holdline oxlint check`\n…\n### Exit Status\n\n| Code | Meaning |\n| ---- | ------- |\n| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |\n| `70` | defect: what no command declared, a bug |\n| `0` | done: nothing fails, or the file is written |\n| `1` | something fails |\n| `2` | refused: an input cannot be used |\n…"
     },
     {
       "surface": "cli: holdline --json-schema",
@@ -213,16 +230,17 @@
     },
     {
       "surface": "cli: a lone - in a call",
-      "summary": "A stray `-` is still refused with 64 but is now called an argument, and `-` after `--base` or `--reason` is taken as the value.",
-      "binding": "indicative",
-      "before": "$ holdline knip check -\nerror: unknown option '-'\nRun `holdline --help` for usage.\n$? = 64\n\n$ holdline oxlint check --base -\nerror: option '--base <ref>' argument missing\nRun `holdline --help` for usage.\n$? = 64",
-      "after": "$ holdline knip check -\nerror: too many arguments: -\nRun `holdline --help` for usage.\n$? = 64\n\n$ … | holdline oxlint check --base -\n✗ --base `-` names no commit\n$? = 2"
+      "summary": "A stray `-` is still refused with 64, and the message now calls it an argument too many instead of an unknown option.",
+      "binding": "normative",
+      "before": "$ holdline knip check -\nerror: unknown option '-'\nRun `holdline --help` for usage.\n$? = 64",
+      "after": "$ holdline knip check -\nerror: too many arguments: -\nRun `holdline --help` for usage.\n$? = 64"
     }
   ],
   "nonGoals": [
     "Writing the commands' manuals, or using the package's help topics: the manuals are the next ROADMAP item.",
     "Any change to the package. A gap found in it is written down for its repository, never patched or worked around by a private copy in holdline.",
-    "Removing the exit code lists from the commands' long help, although the reference will then say the codes twice.",
+    "Exit labels of a command's own: 0.1.0 takes one label per code for the whole program, and this change does not wait for a version that takes more.",
+    "Removing the detailed exit code lists from the commands' long help, although the help and the reference will then say the codes twice.",
     "New commands, options or formats, and any change to the stamped answers or the JSON Schemas under `json/`.",
     "Following later versions of the package: this change pins 0.1.0.",
     "Paying off `isolatedDeclarations`."
@@ -251,9 +269,9 @@
     {
       "id": "ac-same-surface",
       "name": "Answers kept",
-      "given": "the exit code, stdout and stderr recorded from the copy before the change for `--help` at the root, for every group and for every command, `--version`, no argument, `--json-schema`, an unknown command and an unknown option with and without `--json`, `--usage --colour`, and a `check` without `--base` in a git repository",
+      "given": "the exit code, stdout and stderr recorded from the copy before the change for `--help` at the root, for every group and for every command, `--version`, no argument, `--json-schema`, an unknown command and an unknown option with and without `--json`, `--usage --colour`, a `check` without `--base` in a git repository, `oxlint check` with `--base -` and `--base=-`, and `oxlint raise` with `--reason -` and `--reason=-`",
       "when": "the same calls run on the package",
-      "then": "every one is byte for byte the same, except the seven `verdicts` lists shown for `holdline --json-schema`",
+      "then": "every one is byte for byte the same, except the \"Exit codes:\" block added to each command's `--help` and the seven `verdicts` lists shown for `holdline --json-schema`",
       "refs": [
         "r-same-surface"
       ]
@@ -271,19 +289,39 @@
     {
       "id": "ac-exit-labels",
       "name": "Exit codes written",
-      "given": "holdline's 13 commands",
+      "given": "holdline's 12 commands",
       "when": "`holdline --usage` runs",
-      "then": "each command has one `exit_code` node with a non-empty label for 0 and for each of its declared codes and no other, and the output equals the committed `holdline.usage.kdl` below its header",
+      "then": "each command has, before its examples, one `exit_code` node for 0 and for each of its declared codes and no other, labelled `done: nothing fails, or the file is written` for 0, `something fails` for 1 and `refused: an input cannot be used` for 2, and the output equals the committed `holdline.usage.kdl` below its header",
       "refs": [
         "r-exit-labels"
       ]
     },
     {
+      "id": "ac-program-codes",
+      "name": "Program codes written",
+      "given": "holdline's program",
+      "when": "`holdline --usage` runs",
+      "then": "the root has `exit_code 64 \"refused: an unknown command, an undeclared argument or option, an input that does not decode\"` and `exit_code 70 \"defect: what no command declared, a bug\"`, has no `after_long_help`, and `min_usage_version` is still `\"1.0.0\"`",
+      "refs": [
+        "r-program-codes"
+      ]
+    },
+    {
+      "id": "ac-exit-help",
+      "name": "Exit codes in help",
+      "given": "`holdline oxlint check`, which declares 1 and 2, and `holdline knip prune`, which declares 2",
+      "when": "each runs with `--help`",
+      "then": "the \"Exit codes:\" block stands after the options and before the examples, with the labels of 0, 1 and 2 for the first and of 0 and 2 for the second",
+      "refs": [
+        "r-exit-help"
+      ]
+    },
+    {
       "id": "ac-true-codes",
       "name": "Declared codes match the help",
-      "given": "each command's declared codes and the list under \"Exit codes:\" in its help",
+      "given": "each command's declared codes and the detailed list of exit codes in its long help",
       "when": "the two are compared, leaving out 0 and 64",
-      "then": "they are the same: 1 and 2 for the three `check` commands, `oxlint init` and `oxlint raise`, and 2 alone for the other eight",
+      "then": "they are the same: 1 and 2 for the three `check` commands, `oxlint init` and `oxlint raise`, and 2 alone for the other seven",
       "refs": [
         "r-true-codes"
       ]
@@ -293,7 +331,7 @@
       "name": "Reference fresh",
       "given": "the committed `holdline.usage.kdl`",
       "when": "the pinned `usage` CLI generates the reference from it",
-      "then": "the result equals the committed `docs/cli/reference.md`",
+      "then": "the result equals the committed `docs/cli/reference.md`, which holds an \"Exit Status\" table for the program, each group and each command",
       "refs": [
         "r-reference"
       ]
@@ -303,19 +341,9 @@
       "name": "Stray dash refused",
       "given": "a git repository with a baseline",
       "when": "`holdline knip check - --base HEAD` runs",
-      "then": "it exits 64, stdout is empty, stderr names `-`, and no file is changed",
+      "then": "it exits 64, stdout is empty, stderr's first line is `error: too many arguments: -`, and no file is changed",
       "refs": [
         "r-dash-argument"
-      ]
-    },
-    {
-      "id": "ac-dash-value",
-      "name": "Dash read as a value",
-      "given": "a git repository with a committed baseline and a report on stdin",
-      "when": "`holdline oxlint check --base -` and `holdline oxlint check --base=-` run, then `holdline oxlint raise --reason -` and `holdline oxlint raise --reason=-` run from the same starting state",
-      "then": "the two calls of each pair give the same exit code, stdout, stderr and written file",
-      "refs": [
-        "r-dash-value"
       ]
     },
     {
@@ -342,7 +370,7 @@
     {
       "id": "ac-config-clean",
       "name": "Configurations clean",
-      "given": "`.oxlintrc.json`, `knip.json`, `steme.package.json` and `standard/steme.standard.json`",
+      "given": "`.oxlintrc.json`, `knip.json`, `steme.unit.json` and `standard/steme.standard.json`",
       "when": "they are searched for `src/commands` and for the library's `commands` scope",
       "then": "nothing is found, `typescript/no-explicit-any` is turned off for no file, and `pnpm lint`, `pnpm knip` and `steme audit` pass",
       "refs": [
@@ -494,21 +522,24 @@
   "planningNote": {
     "settled": [
       "The dependency is `@lbdremy/command-contract` at exactly 0.1.0, from npm, and `src/commands/` is deleted.",
-      "The surface stays as it is, except for the named differences.",
+      "The surface stays as it is, except for the named differences. They are complete: nothing else differed in the 80 calls compared.",
+      "General exit labels, on 0.1.0 (the maintainer, 2026-12-28), rather than waiting for a version with labels per command. They are declared once, on the program: 0 is `done: nothing fails, or the file is written`, 1 is `something fails`, 2 is `refused: an input cannot be used`. The detailed list in each command's help stays beside them.",
+      "`min_usage_version` stays 1.0.0, and usage CLI 7.4.1, the pinned version, reads the `exit_code` nodes and renders the \"Exit Status\" tables.",
+      "`--base -` and `--reason -` stay refused with 64, because the package refuses them as the copy did. holdline adds nothing for it.",
       "The conformance suite judges a runner on its own sample commands, as the copy's does today. \"Against holdline's program\" in the brief is read as: against the runner that program is run with.",
       "The rule that a variable needs a description, and the `env` nodes, change nothing for holdline: no command and no program setting reads a variable.",
       "The two Oxlint overrides, the named `any`s included, leave with the copy, as do the Knip entries and exclusions, the `commands` scope, nine baseline entries and `src/cli/onlyHoldlineNamed.test.ts`.",
       "`boundedSpawn`, `renameTodo`, the argument generators and the runner's own tests leave with the copy; holdline uses none of them. holdline then relies on the package's own tests and on the conformance suite for the runner.",
-      "For holdline, the ROADMAP item \"The copy's remaining hidden assertions\" closes with the deletion: every place it names is in the copy. What the package still has of them is noted for the package's repository.",
+      "For holdline, the ROADMAP item \"The copy's remaining hidden assertions\" closes with the deletion: every place it names is in the copy. `requiredOf` is still in the package with an overload looser than its signature. That is written down for the package's repository and does not hold this change.",
       "`src/cli/testing/typeEscapes/unwiredOxlintrc.jsonc.fixture` also names the copy. It is a snapshot of the configuration before the plugin was wired, and it stays as it is."
     ],
     "open": [
-      "To check in the package's 0.1.0 before approval (q-unread): the shape of `exitLabels` and where it is declared; whether labels also appear in `--help` or `--json-schema`; the exact form of the `exit_code` node and its place in a command.",
-      "Also to check there: whether the program's 64 and 70 need labels or are written differently at the root; the refusal text and the `refused` line for a lone `-`; whether `--base -` is taken as a value. If it is not, r-dash-value and its criterion are removed.",
-      "Also to check there: that its entries export everything holdline imports (`defineCommand` with `expecting`, `defineGroup`, `defineProgram`, `reject`, `usageSpec`, `PreflightRefused`, `PreflightCall`, `Command`, `Group`, `Inputs`, `RunContext`, `runner`, `processIo`), and which hidden assertions it fixed.",
-      "Also to check there: its Node floor against holdline's 22.12.0, and its `effect` peer range against holdline's `^4.1.6`.",
-      "Whether usage CLI 7.4.1, pinned by mise, reads `exit_code` nodes and shows them in the reference, and whether `min_usage_version`, now 1.0.0, has to rise. A rise is one more named difference.",
-      "The wording of the exit labels, which follow each command's help."
+      "q-unread is answered by the facts: the package was read and tried before approval, and this revision carries what was found. It stays listed only because a revision may not remove a question; the verdict to record is before-approval.",
+      "q-dash-value no longer has an object: 0.1.0 does not take a lone `-` as a value. It stays listed for the same reason; the verdict follow records that holdline keeps the package's reading, with nothing to build.",
+      "q-code-one: under general labels, label-shared would make the `--help` and the reference of the seven commands list `1  something fails`, though they never answer it. The requirement on declared codes and the `--json-schema` difference assume declare-true, and go if label-shared is chosen.",
+      "q-protected: who edits the protected files. The file its text calls `steme.package.json` is now `steme.unit.json`.",
+      "q-harness: what replaces the property harness. Twelve other test files now use fast-check directly, not thirteen.",
+      "q-boundary: which code may import the package."
     ],
     "constraints": [
       "0.1.0 was published on 2026-12-28. It is installed only once it is past pnpm's minimum release age, with no bypass or exclusion unless the maintainer decides one.",
@@ -518,7 +549,7 @@
       "`effect` must resolve to one instance shared with the package, since it is a peer dependency.",
       "`holdline.usage.kdl` and `docs/cli/reference.md` are regenerated with `pnpm gen:usage-spec` and `pnpm gen:reference`, never edited by hand.",
       "`scripts/package/verify.sh` pins the dependency list and changes with the manifest.",
-      "holdline's base preflight repeats the library's text for a missing required option, so a wording change in the package must be caught there too.",
+      "holdline's base preflight repeats the library's text for a missing required option. The package writes the same text today, and a later wording change must be caught there too.",
       "`pnpm check:full`, `pnpm build` with `pnpm package:verify`, and `steme audit` pass at the end."
     ]
   },
@@ -526,6 +557,6 @@
     "kind": "page",
     "page": "docs/cli/reference.md",
     "reader": "A person or an agent who wires holdline into a script or CI and branches on its exit code.",
-    "example": "## `holdline knip prune`\n\n### Exit codes\n- `0` — The file is written\n- `2` — Refused: nothing is written"
+    "example": "## `holdline knip prune`\n…\n### Exit Status\n\n| Code | Meaning |\n| ---- | ------- |\n| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |\n| `70` | defect: what no command declared, a bug |\n| `0` | done: nothing fails, or the file is written |\n| `2` | refused: an input cannot be used |"
   }
 }
