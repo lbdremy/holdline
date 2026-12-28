@@ -23,7 +23,8 @@
       "`commander` stays in `package.json` during the run, beside the package, and `scripts/package/verify.sh` expects five dependencies until the closing commit. Loss accepted: the run ends on a manifest that is not the spec's.",
       "The formats' properties call `fc.assert` with a fixed seed written in the test, as holdline's other property tests do, and assert inside the property so that fast-check's own report is the failure message. Loss accepted: the `PROPERTY_RUNS` deep pass and the ready-made replay command, as decided in the spec's q-harness."
     ],
-    "openQuestions": [
+    "openQuestions": [],
+    "arbitratedQuestions": [
       {
         "id": "q-install",
         "question": "How does `@lbdremy/command-contract` 0.1.0 reach `package.json`, `pnpm-lock.yaml` and `node_modules`, when no session of a run may install a package today?",
@@ -40,10 +41,32 @@
           }
         ],
         "recommendation": "maintainer-adds",
-        "rationale": "The package and its exact version are already settled, so installing it is one command that the maintainer can review. The hand edit in phase-03 moves lines without changing them, and CI refuses a lockfile that does not match the manifest. A grant would give every session of the run a path to the registry for one package known in advance."
+        "rationale": "The package and its exact version are already settled, so installing it is one command that the maintainer can review. The hand edit in phase-03 moves lines without changing them, and CI refuses a lockfile that does not match the manifest. A grant would give every session of the run a path to the registry for one package known in advance.",
+        "verdict": {
+          "kind": "decided",
+          "chosen": "maintainer-adds",
+          "abandoned": [
+            "grant-pnpm-add"
+          ],
+          "why": "The package and its version are settled, so installing it is one command to review. The run's sessions keep no access to the registry.",
+          "advocate": "The strongest case for grant-pnpm-add: the run would stand alone. The package would arrive in the phase that first uses it, no commit would leave Knip failing in between, and pnpm would write the lockfile instead of a phase moving its lines by hand.",
+          "principles": [
+            "C2",
+            "C4",
+            "E0"
+          ],
+          "reversibility": "cheap",
+          "by": {
+            "kind": "operator",
+            "name": "Rémy Loubradou"
+          },
+          "at": "2026-12-28T17:55:49.900Z",
+          "revised": [],
+          "phase": "phase-01"
+        },
+        "history": []
       }
-    ],
-    "arbitratedQuestions": []
+    ]
   },
   "phases": [
     {

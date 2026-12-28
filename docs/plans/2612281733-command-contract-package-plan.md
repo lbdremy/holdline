@@ -62,7 +62,7 @@ Both commands are already in `security.agentCommands` of `phax.json`, and `pnpm 
 - `commander` stays in `package.json` during the run, beside the package, and `scripts/package/verify.sh` expects five dependencies until the closing commit. Loss accepted: the run ends on a manifest that is not the spec's.
 - The formats' properties call `fc.assert` with a fixed seed written in the test, as holdline's other property tests do, and assert inside the property so that fast-check's own report is the failure message. Loss accepted: the `PROPERTY_RUNS` deep pass and the ready-made replay command, as decided in the spec's q-harness.
 
-## Open questions
+## Arbitrated questions
 
 ### q-install — How does `@lbdremy/command-contract` 0.1.0 reach `package.json`, `pnpm-lock.yaml` and `node_modules`, when no session of a run may install a package today?
 
@@ -70,6 +70,13 @@ Both commands are already in `security.agentCommands` of `phax.json`, and `pnpm 
 - grant-pnpm-add — Grant `pnpm add` to the run's sessions: phase-01 installs the package and phase-03 makes it a runtime dependency with the same command. — abandons: The registry boundary: a session can download any package from npm into the worktree, run its code through a test it writes, and rewrite the lockfile that CI and the release install from.
 
 Recommendation: maintainer-adds — The package and its exact version are already settled, so installing it is one command that the maintainer can review. The hand edit in phase-03 moves lines without changing them, and CI refuses a lockfile that does not match the manifest. A grant would give every session of the run a path to the registry for one package known in advance.
+
+Decision: maintainer-adds — by operator (Rémy Loubradou), 2026-12-28
+Why: The package and its version are settled, so installing it is one command to review. The run's sessions keep no access to the registry. Advocate: The strongest case for grant-pnpm-add: the run would stand alone. The package would arrive in the phase that first uses it, no commit would leave Knip failing in between, and pnpm would write the lockfile instead of a phase moving its lines by hand. Principles: C2, C4, E0. Reversibility: cheap. Revised: none. Phase: phase-01.
+
+## Decision log
+
+- 2026-12-28 q-install decided maintainer-adds — operator (Rémy Loubradou)
 
 ---
 
