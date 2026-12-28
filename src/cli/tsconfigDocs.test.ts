@@ -13,9 +13,13 @@ const readRootFile = (file: string): string => readFileSync(path.join(ROOT, file
 
 const collapsed = (text: string): string => text.replaceAll(/\s+/gu, " ");
 
-/** The `## <heading>` section of docs/tsconfig.md, up to the next `## `. */
+/** The `## <heading>` section of docs/tsconfig.md, up to the next `## `; a page without it fails the
+ *  test, so that a renamed heading never passes for a section that says nothing. */
 const section = (heading: string): string => {
-  const [, after = ""] = readRootFile("docs/tsconfig.md").split(`\n## ${heading}\n`);
+  const [, after] = readRootFile("docs/tsconfig.md").split(`\n## ${heading}\n`);
+  if (after === undefined) {
+    throw new Error(`docs/tsconfig.md has no section "${heading}"`);
+  }
   return after.split("\n## ")[0] ?? "";
 };
 
