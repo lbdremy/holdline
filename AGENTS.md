@@ -61,6 +61,12 @@ that fails is fixed in the code; the boundaries themselves are the maintainer's.
   `src/adapters/system/` or `src/adapters/engines/`.
 - Each test sits beside the code it tests, as `<name>.test.ts`.
 
+## Documentation
+
+Follow the `write-docs` skill (`.claude/skills/write-docs/`) when you write or change a docs page, the README, release
+notes, a command's help or an error message. It has rules for every page and one file per type of page. When a change
+touches a paragraph, rewrite the whole paragraph instead of inserting the new detail into a sentence.
+
 ## Specs and plans
 
 A brief under `docs/briefs/` becomes a spec, then a plan, through phax. Author them headless, never by filling a
