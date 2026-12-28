@@ -2,8 +2,9 @@
 // several configurations, end to end in scratch repositories: each refuses it in the state it
 // starts from, writing nothing, after the stdin and configuration refusals and before every other
 // baseline refusal; `prune` refuses it at HEAD even after an uncommitted split; a 0.1.0 file
-// listing only tsconfig.json is refused by none; and one listing only another configuration is
-// refused in words that fit it, and split.
+// listing only tsconfig.json is refused by none; one listing only another configuration is refused
+// in words that fit it; and each configuration's own file passes `check` against a base that holds
+// the legacy file.
 import { describe, expect, test } from "vitest";
 import type { Ran } from "./testing/runHoldline.js";
 import { based, LOOSE, removedAfterEach, run } from "./testing/tsconfigCalls.js";
@@ -14,6 +15,7 @@ import {
   changedFiles,
   entry,
   filesOf,
+  ownBaselineOf,
   splitProject,
   STRICTEST,
 } from "./testing/tsconfigProject.js";
@@ -47,6 +49,15 @@ function preSplit(): TsconfigProject {
   based(project);
   return project;
 }
+
+/** Writes one 0.3.0 file per configuration the legacy file lists, with its entries and reasons. */
+const writeOwnFiles = (project: TsconfigProject): void => {
+  project.write({
+    [ROOT_FILE]: ownBaselineOf(ROOT, debtsOf(ROOT)),
+    "tsconfig.site-baseline.json": ownBaselineOf(SITE),
+    [TEST_FILE]: ownBaselineOf(TEST, debtsOf(TEST)),
+  });
+};
 
 const WORKING =
   "tsconfig-baseline.json holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with `npx @lbdremy/holdline@0.3.0 tsconfig split`, then commit the split.";
@@ -111,17 +122,31 @@ describe("ac-help: the help of each command that refuses a legacy baseline", () 
 });
 
 describe("ac-legacy-head: a split that is not committed yet", () => {
-  test("prune is refused at HEAD, leaving the split's file byte for byte", () => {
+  test("prune is refused at HEAD, leaving the split's files byte for byte", () => {
     const project = preSplit();
-    expect(project.holdline(["split"], "").code).toBe(0);
+    writeOwnFiles(project);
     const before = filesOf(project);
-    expect(before.has(TEST_FILE)).toBe(true);
     expect(run(project, "prune", { config: TEST, args: ["--base", "HEAD"] })).toStrictEqual({
       code: 2,
       stdout: "",
       stderr: `✗ ${atHead("prune")}\n`,
     });
     expect(changedFiles(before, filesOf(project))).toStrictEqual([]);
+  });
+});
+
+describe("ac-base: the split's files against a base that holds the legacy file", () => {
+  test.each([
+    { config: ROOT, options: LOOSE },
+    { config: SITE, options: STRICTEST },
+    { config: TEST, options: LOOSE },
+  ])("check of $config passes", ({ config, options }) => {
+    const project = preSplit();
+    writeOwnFiles(project);
+    const call = { config, options, args: ["--base", "origin/main"] };
+    const { code, stdout } = run(project, "check", call);
+    expect(code).toBe(0);
+    expect(stdout).toContain(", nothing grown since origin/main (");
   });
 });
 
@@ -160,7 +185,7 @@ describe("ac-legacy-single: a 0.1.0 file listing only tsconfig.json", () => {
 });
 
 describe("ac-legacy-other: a 0.1.0 file listing only tsconfig.test.json", () => {
-  test("is refused in words that fit it, then split, which the refusal names", () => {
+  test("is refused in words that fit it", () => {
     const project = kept(splitProject({ [TEST]: { options: LOOSE } }));
     project.write({ [ROOT_FILE]: baselineOf([TEST], debtsOf(TEST)) });
     project.commit();
@@ -169,6 +194,5 @@ describe("ac-legacy-other: a 0.1.0 file listing only tsconfig.test.json", () => 
       stdout: "",
       stderr: `✗ ${WORKING}\n`,
     });
-    expect(project.holdline(["split"], "").code).toBe(0);
   });
 });

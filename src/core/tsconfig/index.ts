@@ -6,7 +6,7 @@
 // (configBaseline.logic.ts).
 export { check } from "./check.query.js";
 export type { CheckInputs } from "./check.query.js";
-export { baselineFileFor, LEGACY_FILE } from "./configBaseline.logic.js";
+export { baselineFileFor } from "./configBaseline.logic.js";
 export { DEFAULT_PROJECT, normalisedProject, projectProblem } from "./config.reader.js";
 export type { Decision, InstalledTypescript, NamedConfig } from "./config.reader.js";
 export { init } from "./init.command.js";
@@ -15,7 +15,5 @@ export { prune } from "./prune.command.js";
 export type { PruneInputs } from "./prune.command.js";
 export { raise } from "./raise.command.js";
 export type { RaiseInputs } from "./raise.command.js";
-export { split } from "./split.command.js";
-export type { Split, SplitInputs } from "./split.command.js";
 // The answer of a call the command line refuses before a use case runs (`no-git`).
 export { refuse } from "./refuse.query.js";
