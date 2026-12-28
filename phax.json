@@ -24,7 +24,7 @@
     "mise.lock",
     ".gitleaks.toml",
     "scripts/security/**",
-    "steme.package.json",
+    "steme.unit.json",
     "steme.workspace.json",
     "standard/**",
     ".github/**"

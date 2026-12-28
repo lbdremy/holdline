@@ -31,7 +31,7 @@ const guardrails = [
   "src/contracts/testing/fixtureModules.ts",
   "src/contracts/testing/history.ts",
   "standard/steme.standard.json",
-  "steme.package.json",
+  "steme.unit.json",
   "steme.workspace.json",
   "tsconfig.build.json",
   "tsconfig.json",
