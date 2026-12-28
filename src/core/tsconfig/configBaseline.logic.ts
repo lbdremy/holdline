@@ -7,6 +7,7 @@
 // comparisons use, `{ configs: [project], entries }`, so that they run unchanged. It also holds the
 // rule a `--project` path follows, so that its file stays under the folder holdline runs in.
 import { holdline } from "../../contracts/holdline.js";
+import { SPLIT_COMMAND } from "../../contracts/tsconfigBaseline.js";
 import type { Refusal } from "./answer.logic.js";
 import { orderedEntries, readBaselineFile } from "./baseline.logic.js";
 import type { BaselineFile, TsconfigBaseline } from "./baseline.logic.js";
@@ -49,14 +50,14 @@ export function isLegacy(rootText: string | null): boolean {
  *  `init` and `check` refuse it before any other baseline refusal. */
 export const LEGACY_REFUSAL: Refusal = {
   reason: "legacy-baseline",
-  message: `${LEGACY_FILE} holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with \`holdline tsconfig split\`, then commit the split.`,
+  message: `${LEGACY_FILE} holds configurations other than tsconfig.json alone, as holdline 0.2.0 wrote it: split it once with \`${SPLIT_COMMAND}\`, then commit the split.`,
 };
 
 /** The refusal of a legacy `tsconfig-baseline.json` committed at `ref`, for a `command` that starts
  *  from it. */
 export const legacyRefusalAt = (ref: string, command: "raise" | "prune"): Refusal => ({
   reason: "legacy-baseline",
-  message: `${LEGACY_FILE} at \`${ref}\` holds configurations other than tsconfig.json alone: split it once with \`holdline tsconfig split\` and commit the split, then ${command}.`,
+  message: `${LEGACY_FILE} at \`${ref}\` holds configurations other than tsconfig.json alone: split it once with \`${SPLIT_COMMAND}\` and commit the split, then ${command}.`,
 });
 
 /** Why the `--project` path `project` cannot name a configuration (a sentence naming `project`), or

@@ -16,6 +16,11 @@ export type TsconfigBaselineFile = typeof TsconfigBaselineV030.Type;
  *  body kept whole. */
 export type TsconfigBaselineUpgraded = TsconfigBaselineUpgradedV030;
 
+/** The command that splits a 0.1.0 `tsconfig-baseline` listing anything but tsconfig.json, which
+ *  every tsconfig command refuses: the core's refusals and the commands' helps give it. 0.3.0 is the
+ *  last release with it, so the version is exact and never follows `package.json`. */
+export const SPLIT_COMMAND = "npx @lbdremy/holdline@0.3.0 tsconfig split";
+
 /** The `$comment` holdline writes second in the file, saying what it is. */
 const COMMENT =
   "Written by holdline: the compiler options this configuration keeps looser than the strictest, each with its reason. Turn an option on and run `holdline tsconfig prune` to remove its entry; only the maintainer adds one, by hand, with its reason.";
