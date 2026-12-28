@@ -272,6 +272,10 @@ Given the notes of the opened version under `docs/releases/`, when they are read
 
 ## 9. Open questions
 
+None.
+
+## 9b. Arbitrated questions
+
 ### q-split-details — After its output and steps, "Upgrading from 0.2.0" describes how the split behaves: what it reads, its missing `--json`, the six cases it refuses, how it names configurations, and when it removes the old file. What becomes of those paragraphs?
 
 - trim — Drop them, and point to `npx @lbdremy/holdline@0.3.0 tsconfig split --help`, which says the same — abandons: The list of refusals on the site: someone whose split is refused has only the refusal's own message and the help of 0.3.0.
@@ -279,9 +283,8 @@ Given the notes of the opened version under `docs/releases/`, when they are read
 
 Recommendation: trim — What `trim` gives up is small. Each refusal of 0.3.0 already names its cause, most name the remedy too, and its help lists every case. The command, its output and the order of the steps stay either way.
 
-## 9b. Arbitrated questions
-
-None.
+Decision: trim — by operator (Rémy Loubradou), 2026-12-28
+Why: Each refusal of 0.3.0 names its own cause, and its help lists every case. The command, its output and the steps stay on the page. Advocate: The strongest case for keep: someone stuck on a refused split can read every case on the site without installing or running an old release to find its help. Principles: S1, C5. Reversibility: cheap. Revised: none.
 
 ## 10. Implementation-planning note
 
@@ -328,3 +331,7 @@ npx @lbdremy/holdline@0.3.0 tsconfig split
 Then, in this order: change the wiring, format the files, commit the split.
 
 `docs/formats.md` names the same command where it says that an old file is rewritten.
+
+## 12. Decision log
+
+- 2026-12-28 q-split-details decided trim — operator (Rémy Loubradou)

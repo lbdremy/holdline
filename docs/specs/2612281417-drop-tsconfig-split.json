@@ -343,7 +343,8 @@
       ]
     }
   ],
-  "openQuestions": [
+  "openQuestions": [],
+  "arbitratedQuestions": [
     {
       "id": "q-split-details",
       "question": "After its output and steps, \"Upgrading from 0.2.0\" describes how the split behaves: what it reads, its missing `--json`, the six cases it refuses, how it names configurations, and when it removes the old file. What becomes of those paragraphs?",
@@ -360,10 +361,30 @@
         }
       ],
       "recommendation": "trim",
-      "rationale": "What `trim` gives up is small. Each refusal of 0.3.0 already names its cause, most name the remedy too, and its help lists every case. The command, its output and the order of the steps stay either way."
+      "rationale": "What `trim` gives up is small. Each refusal of 0.3.0 already names its cause, most name the remedy too, and its help lists every case. The command, its output and the order of the steps stay either way.",
+      "verdict": {
+        "kind": "decided",
+        "chosen": "trim",
+        "abandoned": [
+          "keep"
+        ],
+        "why": "Each refusal of 0.3.0 names its own cause, and its help lists every case. The command, its output and the steps stay on the page.",
+        "advocate": "The strongest case for keep: someone stuck on a refused split can read every case on the site without installing or running an old release to find its help.",
+        "principles": [
+          "S1",
+          "C5"
+        ],
+        "reversibility": "cheap",
+        "by": {
+          "kind": "operator",
+          "name": "Rémy Loubradou"
+        },
+        "at": "2026-12-28T14:21:08.317Z",
+        "revised": []
+      },
+      "history": []
     }
   ],
-  "arbitratedQuestions": [],
   "planningNote": {
     "settled": [
       "The command is removed with the code, tests and helpers that only it used. No alias, no deprecation period.",
