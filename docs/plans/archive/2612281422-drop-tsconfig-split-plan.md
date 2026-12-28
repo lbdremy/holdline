@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Completed
 source-spec: docs/specs/2612281417-drop-tsconfig-split.md
 completes-spec: true
 approved:
