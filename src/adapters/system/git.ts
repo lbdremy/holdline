@@ -14,9 +14,26 @@ import { parseRenames } from "./gitRenames.js";
 /** git's output may be long in a large repository. */
 const MAX_BUFFER = 256 * 1024 * 1024;
 
+/** The environment git is run in: holdline's own, without GIT_DIR when it comes without
+ *  GIT_WORK_TREE. git gives the hooks of a worktree GIT_DIR alone, and a git started with it takes
+ *  its working directory for the top of the work tree, so a project in a subfolder would be read as
+ *  if it were at the top. Without it, git finds the repository from the folder, as it does by hand.
+ *  GIT_INDEX_FILE stays: during a commit, it names the index of the commit being made. */
+function gitEnvironment(): NodeJS.ProcessEnv {
+  if (process.env["GIT_WORK_TREE"] !== undefined) {
+    return process.env;
+  }
+  return Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "GIT_DIR"));
+}
+
 /** git run in `cwd` with `args`. */
 const run = (cwd: string, args: readonly string[]): SpawnSyncReturns<string> =>
-  spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: MAX_BUFFER });
+  spawnSync("git", args, {
+    cwd,
+    env: gitEnvironment(),
+    encoding: "utf8",
+    maxBuffer: MAX_BUFFER,
+  });
 
 /** The first line git wrote on stderr. */
 function whyNot(stderr: string): string {
