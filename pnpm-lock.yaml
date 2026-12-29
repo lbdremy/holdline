@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@lbdremy/command-contract':
-        specifier: 0.1.0
-        version: 0.1.0(effect@4.2.0)
+        specifier: 0.2.0
+        version: 0.2.0(effect@4.2.0)
       effect:
         specifier: ^4.1.6
         version: 4.2.0
@@ -408,8 +408,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@lbdremy/command-contract@0.1.0':
-    resolution: {integrity: sha512-qyfRLfCMYQg+T5VxkhJixuNuXoHYaqHr09m7eOCVlZC+eoZLzdhkuNudSh6ngZM2IW77qqvCmf7YcSfyOL8iSQ==}
+  '@lbdremy/command-contract@0.2.0':
+    resolution: {integrity: sha512-2WTSta6psXmWlu6UfGgxO1nIUa7RyW59M+C/jpfrKZneoQJ5qdMJjsRnHOiBuyMjUK4ahyqzI6tNnJiQ8Al1fA==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       effect: ^4.1.6
@@ -2525,7 +2525,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@lbdremy/command-contract@0.1.0(effect@4.2.0)':
+  '@lbdremy/command-contract@0.2.0(effect@4.2.0)':
     dependencies:
       commander: 15.1.0
       effect: 4.2.0
