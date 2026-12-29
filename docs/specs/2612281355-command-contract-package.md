@@ -290,7 +290,7 @@ Given the repository after the change, when its files and imports are listed, th
 
 ### Answers kept
 
-Given the exit code, stdout and stderr recorded from the copy before the change for `--help` at the root, for every group and for every command, `--version`, no argument, `--json-schema`, an unknown command and an unknown option with and without `--json`, `--usage --colour`, a `check` without `--base` in a git repository, `oxlint check` with `--base -` and `--base=-`, and `oxlint raise` with `--reason -` and `--reason=-`, when the same calls run on the package, then every one is byte for byte the same, except the "Exit codes:" block added to each command's `--help` and the seven `verdicts` lists shown for `holdline --json-schema`. (refs §5.3)
+Given the exit code, stdout and stderr recorded from the copy before the change for `--help` at the root, for every group and for every command, `--version`, no argument, `--json-schema`, an unknown command and an unknown option with and without `--json`, `--usage --colour`, a `check` without `--base` in a git repository, `oxlint check` with `--base -` and `--base=-`, and `oxlint raise` with `--reason -` and `--reason=-`, when the same calls run on the package, then every one is byte for byte the same, except the "Exit codes:" block added to each command's `--help`, the seven `verdicts` lists shown for `holdline --json-schema`, and the stderr of `--base -` and `--reason -`, whose first two lines become the missing value, then `error: too many arguments: -`. (refs §5.3)
 
 ### Commands behave as before
 
