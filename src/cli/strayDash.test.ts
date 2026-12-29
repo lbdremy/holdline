@@ -1,5 +1,5 @@
 // A lone `-` where a command takes no argument: the call is refused with 64 before the command
-// runs, and no file of the project changes.
+// runs, and no file of the project changes. Under `--json`, the refusal says where the `-` was read.
 import { expect, test } from "vitest";
 import { fixtureRepository, git } from "../adapters/testing/fixtureRepository.js";
 import { BASELINE, DEFAULT, PRODUCTION, THREE } from "./testing/knipCheckProject.js";
@@ -24,4 +24,31 @@ test("holdline knip check - is refused as an argument too many, and changes no f
   } finally {
     repository.remove();
   }
+});
+
+test.each([
+  {
+    args: ["knip", "check", "-", "--json"],
+    refused: {
+      source: "args",
+      path: ["arg0"],
+      expected: "at most 0 arguments",
+      text: "error: too many arguments: -",
+    },
+  },
+  {
+    args: ["oxlint", "check", "--base", "-", "--json"],
+    refused: {
+      source: "flags",
+      path: ["--base"],
+      expected: "a value",
+      text: "error: option '--base <ref>' argument missing\nerror: too many arguments: -",
+    },
+  },
+])("holdline $args is refused in one JSON line", ({ args, refused }) => {
+  expect(runHoldline(args, { cwd: import.meta.dirname, input: "" })).toStrictEqual({
+    code: 64,
+    stdout: "",
+    stderr: `${JSON.stringify({ kind: "refused", ...refused, exit: 64 })}\n`,
+  });
 });
