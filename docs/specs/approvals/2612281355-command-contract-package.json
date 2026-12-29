@@ -1,9 +1,9 @@
 {
   "$schema": "https://docs.phax.run/schemas/spec-approval-record/0.25.0.json",
   "artifact": "docs/specs/2612281355-command-contract-package.md",
-  "specFingerprint": "d51512f6dbddb2b795840e6bba6c3c730b72e63c09281a75c576735237290f6b",
-  "approvedAt": "2026-12-28T17:33:27.905Z",
-  "baseline": "1eb234ce568f2bb4fba2b01e2f0e3f55c57515a8",
+  "specFingerprint": "693dcef6f62eca338743fb1a9ca18b4ff087e13fe0573d5e291eb38655592268",
+  "approvedAt": "2026-12-29T09:06:19.999Z",
+  "baseline": "032aafbe531b12a5aafdec9101338c7d6d2b1e93",
   "approvedBy": {
     "kind": "operator",
     "name": "Rémy Loubradou"

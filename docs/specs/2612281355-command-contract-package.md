@@ -4,8 +4,8 @@ date: 2026-12-28
 audience: implementation planning with Claude Code
 scope: functional behavior and consumption surface
 approved:
-  date: 2026-12-28
-  baseline: 1eb234c
+  date: 2026-12-29
+  baseline: 032aafb
 ---
 # holdline on the published command library
 
