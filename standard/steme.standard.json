@@ -41,7 +41,14 @@
       },
       "cli": {
         "what": "holdline's commands on the command library, the views that render their answers, and the program.",
-        "imports": ["commands", "adapters", "core", "contracts", "npm:effect"]
+        "imports": [
+          "commands",
+          "adapters",
+          "core",
+          "contracts",
+          "npm:effect",
+          "npm:@lbdremy/command-contract"
+        ]
       },
       "tests": {
         "what": "The tests, each beside the code it tests; nothing imports them.",
@@ -52,6 +59,7 @@
           "commands",
           "cli",
           "npm:effect",
+          "npm:@lbdremy/command-contract",
           "npm:vitest",
           "npm:fast-check",
           "node:fs",
@@ -144,7 +152,8 @@
           "contracts",
           "cli.contracts",
           "cli.renderers",
-          "npm:effect"
+          "npm:effect",
+          "npm:@lbdremy/command-contract"
         ]
       },
       "cli.renderers": {
@@ -163,6 +172,7 @@
           "commands",
           "contracts",
           "npm:effect",
+          "npm:@lbdremy/command-contract",
           "core.facades",
           "core.readers"
         ]
