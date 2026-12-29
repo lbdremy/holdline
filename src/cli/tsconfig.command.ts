@@ -5,7 +5,7 @@
 // missing or broken configuration is refused with 2, its own code, and never with the program's 64.
 // Each answers one `tsconfig-answer` for every outcome: the stamped document under `--json`, the
 // verdict's lines and a refusal's sentence without; the exit is derived from it in
-// verdicts.contract.ts, the same for every command.
+// verdicts.contract.ts. Only `check` can answer 1; `init`, `prune` and `raise` answer 0 or 2.
 import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
@@ -31,7 +31,12 @@ import type {
 import { checkBase, headBase, pruneBase } from "./base.command.js";
 import { RaiseFlags } from "./reason.contract.js";
 import { renderTsconfigAnswer, tsconfigRefusalNote } from "./tsconfig.render.js";
-import { stampedTsconfig, TsconfigAnswerOutput, verdicts } from "./verdicts.contract.js";
+import {
+  refusedOnly,
+  stampedTsconfig,
+  TsconfigAnswerOutput,
+  verdicts,
+} from "./verdicts.contract.js";
 
 /** The configuration a call names, normalised, and the version `--typescript` gives (`null`:
  *  none). */
@@ -142,7 +147,7 @@ const initCommand = (inputs: TsconfigInputs): Command<never, unknown> =>
     input: { flags: reject(ConfigFlags) },
     output: reject(TsconfigAnswerOutput),
     exits: {},
-    verdicts,
+    verdicts: refusedOnly,
     run: ({ input }) =>
       Effect.flatMap(init(inputs.init(callOf(input.flags))), answeredWith(inputs)),
     render: renderTsconfigAnswer,
@@ -178,7 +183,7 @@ const pruneCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
     input: { flags: reject(PruneFlags) },
     output: reject(TsconfigAnswerOutput),
     exits: {},
-    verdicts,
+    verdicts: refusedOnly,
     run: ({ input, preflight }) => {
       const call = callOf(input.flags);
       return Effect.flatMap(pruneBase(preflight, input.flags.base), (based) =>
@@ -215,7 +220,7 @@ const raiseCommand = (inputs: TsconfigInputs): Command<never, GitPresence> =>
     input: { flags: reject(TsconfigRaiseFlags) },
     output: reject(TsconfigAnswerOutput),
     exits: {},
-    verdicts,
+    verdicts: refusedOnly,
     run: ({ input, preflight }) => {
       const call = callOf(input.flags);
       const based = headBase(preflight);

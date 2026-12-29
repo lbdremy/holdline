@@ -5,7 +5,8 @@
 // or broken report is refused with 2, its own code, and never with the program's 64; only `--report
 // -` given twice is the call's refusal, 64. Each answers one `knip-answer` for every outcome: the
 // stamped document under `--json`, the verdict's lines and a refusal's sentence without; the exit
-// is derived from it in verdicts.contract.ts, the same for every command.
+// is derived from it in verdicts.contract.ts. Only `check` can answer 1; `init`, `prune` and
+// `raise` answer 0 or 2.
 import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
@@ -21,7 +22,7 @@ import type {
 import { checkBase, headBase, pruneBase } from "./base.command.js";
 import { knipRefusalNote, renderKnipAnswer } from "./knip.render.js";
 import { RaiseFlags } from "./reason.contract.js";
-import { KnipAnswerOutput, stampedKnip, verdicts } from "./verdicts.contract.js";
+import { KnipAnswerOutput, refusedOnly, stampedKnip, verdicts } from "./verdicts.contract.js";
 
 /** What the composition gives the `knip` commands: each use case's inputs for the call's
  *  `--report` values, and how a decided baseline is written. */
@@ -138,7 +139,7 @@ const pruneCommand = (inputs: KnipInputs): Command<never, GitPresence> =>
     input: { flags: reject(PruneFlags) },
     output: reject(KnipAnswerOutput),
     exits: {},
-    verdicts,
+    verdicts: refusedOnly,
     run: ({ input, preflight }) =>
       Effect.flatMap(pruneBase(preflight, input.flags.base), (based) =>
         based.ok
@@ -169,7 +170,7 @@ const raiseCommand = (inputs: KnipInputs): Command<never, GitPresence> =>
     input: { flags: reject(KnipRaiseFlags) },
     output: reject(KnipAnswerOutput),
     exits: {},
-    verdicts,
+    verdicts: refusedOnly,
     run: ({ input, preflight }) => {
       const based = headBase(preflight);
       return based.ok
@@ -200,7 +201,7 @@ const initCommand = (inputs: KnipInputs): Command<never, unknown> =>
     input: { flags: reject(ReportFlags) },
     output: reject(KnipAnswerOutput),
     exits: {},
-    verdicts,
+    verdicts: refusedOnly,
     run: ({ input }) => Effect.flatMap(init(inputs.init(input.flags.report)), answeredWith(inputs)),
     render: renderKnipAnswer,
     notes: knipRefusalNote,

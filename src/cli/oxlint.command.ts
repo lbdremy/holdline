@@ -3,8 +3,8 @@
 // reads Oxlint's report on stdin through its input, not the runner's stdin source, so that a missing
 // or broken report is refused with 2, its own code, and never with the program's 64. Each answers
 // one `check-answer` for every outcome: the stamped document under `--json`, the verdict's lines and
-// a refusal's sentence without; the exit is derived from it in verdicts.contract.ts, the same for
-// every command.
+// a refusal's sentence without; the exit is derived from it in verdicts.contract.ts. `check`,
+// `init` and `raise` can answer 1; `prune` answers 0 or 2.
 import { Effect, Schema } from "effect";
 import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
 import type { Command, Group } from "../commands/contract/index.js";
@@ -21,7 +21,7 @@ import type {
 import { checkBase, headBase, pruneBase } from "./base.command.js";
 import { refusalNote, renderAnswer } from "./oxlint.render.js";
 import { RaiseFlags } from "./reason.contract.js";
-import { Answer, stamped, verdicts } from "./verdicts.contract.js";
+import { Answer, refusedOnly, stamped, verdicts } from "./verdicts.contract.js";
 
 /** What the composition gives the `oxlint` commands: each use case's inputs, `check`'s and `prune`'s
  *  for the base their call names, and how a decided baseline is written. */
@@ -127,7 +127,7 @@ const pruneCommand = (inputs: OxlintInputs): Command<never, GitPresence> =>
     input: { flags: reject(PruneFlags) },
     output: reject(Answer),
     exits: {},
-    verdicts,
+    verdicts: refusedOnly,
     run: ({ input, preflight }) =>
       Effect.flatMap(pruneBase(preflight, input.flags.base), (based) =>
         based.ok
