@@ -63,7 +63,7 @@ node - "$pkg/package.json" <<'NODE'
 const m = JSON.parse(require("node:fs").readFileSync(process.argv[2], "utf8"));
 const problems = [];
 const deps = Object.keys(m.dependencies ?? {}).sort().join(",");
-if (deps !== "commander,effect,jsonc-parser,oxc-parser") problems.push(`dependencies are ${deps}`);
+if (deps !== "@lbdremy/command-contract,commander,effect,jsonc-parser,oxc-parser") problems.push(`dependencies are ${deps}`);
 for (const script of ["preinstall", "install", "postinstall"]) {
   if (m.scripts?.[script] !== undefined) problems.push(`it runs a ${script} script`);
 }
@@ -79,7 +79,7 @@ if (problems.length > 0) {
   console.error(`✗ the manifest: ${problems.join("; ")}`);
   process.exit(1);
 }
-console.log(`· the manifest: ${m.name} ${m.version}, four dependencies, node ${m.engines.node}, four exports and the bin`);
+console.log(`· the manifest: ${m.name} ${m.version}, five dependencies, node ${m.engines.node}, four exports and the bin`);
 NODE
 version="$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).version)' "$pkg/package.json")"
 

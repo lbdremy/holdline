@@ -5,9 +5,9 @@
 // one `check-answer` for every outcome: the stamped document under `--json`, the verdict's lines and
 // a refusal's sentence without; the exit is derived from it in verdicts.contract.ts. `check`,
 // `init` and `raise` can answer 1; `prune` answers 0 or 2.
+import { defineCommand, defineGroup, reject } from "@lbdremy/command-contract";
+import type { Command, Group } from "@lbdremy/command-contract";
 import { Effect, Schema } from "effect";
-import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
-import type { Command, Group } from "../commands/contract/index.js";
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
 import type { CheckBase, GitPresence } from "../core/baseline/index.js";
 import { BASELINE_FILE, check, init, prune, raise, refuse } from "../core/oxlint/index.js";

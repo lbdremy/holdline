@@ -166,6 +166,9 @@ importers:
 
   .:
     dependencies:
+      '@lbdremy/command-contract':
+        specifier: 0.1.0
+        version: 0.1.0(effect@4.2.0)
       commander:
         specifier: ^15.1.0
         version: 15.1.0
@@ -191,9 +194,6 @@ importers:
       '@holdline/standard':
         specifier: link:standard
         version: link:standard
-      '@lbdremy/command-contract':
-        specifier: 0.1.0
-        version: 0.1.0(effect@4.2.0)
       '@rspress/core':
         specifier: ^2.1.4
         version: 2.1.6(@rspack/core@2.3.7(@swc/helpers@0.5.24))(micromark-util-types@2.0.3)(micromark@4.0.3)

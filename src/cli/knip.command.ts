@@ -7,9 +7,9 @@
 // stamped document under `--json`, the verdict's lines and a refusal's sentence without; the exit
 // is derived from it in verdicts.contract.ts. Only `check` can answer 1; `init`, `prune` and
 // `raise` answer 0 or 2.
+import { defineCommand, defineGroup, reject } from "@lbdremy/command-contract";
+import type { Command, Group } from "@lbdremy/command-contract";
 import { Effect, Schema } from "effect";
-import { defineCommand, defineGroup, reject } from "../commands/contract/index.js";
-import type { Command, Group } from "../commands/contract/index.js";
 import type { CheckBase, GitPresence } from "../core/baseline/index.js";
 import { check, init, prune, raise, refuse } from "../core/knip/index.js";
 import type {

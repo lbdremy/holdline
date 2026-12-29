@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-// The holdline command line: its program, declared on the command library, and its entry. The
-// program holds the `oxlint` group (src/cli/oxlint.command.ts, wired in oxlint.composition.ts),
-// the `tsconfig` group (src/cli/tsconfig.command.ts, wired in tsconfig.composition.ts) and the
-// `knip` group (src/cli/knip.command.ts, wired in knip.composition.ts), gathered with the
-// preflight that asks git whether it answers in tools.composition.ts; it answers
-// its version, its help, its contracts (`--json-schema`) and its usage spec, and refuses any other
-// call with 64. Every side effect goes through src/adapters/, chosen here and in the
-// compositions beside this file, never in a command's definition.
+// The holdline command line: its program, declared on the command library,
+// @lbdremy/command-contract, and its entry. The program holds the `oxlint` group
+// (src/cli/oxlint.command.ts, wired in oxlint.composition.ts), the `tsconfig` group
+// (src/cli/tsconfig.command.ts, wired in tsconfig.composition.ts) and the `knip` group
+// (src/cli/knip.command.ts, wired in knip.composition.ts), gathered with the preflight that asks
+// git whether it answers in tools.composition.ts; it answers its version, its help, its contracts
+// (`--json-schema`) and its usage spec, and refuses any other call with 64. Every side effect goes
+// through src/adapters/, chosen here and in the compositions beside this file, never in a
+// command's definition.
+import { defineProgram, usageSpec } from "@lbdremy/command-contract";
+import { processIo, runner } from "@lbdremy/command-contract/commander";
 import { Effect } from "effect";
 import { packageVersion } from "../adapters/system/packageVersion.js";
 import {
@@ -18,16 +21,15 @@ import {
   writeStdout,
 } from "../adapters/system/stdout.js";
 import { usageJson } from "../adapters/system/usageCli.js";
-import { processIo, runner } from "../commands/commander/index.js";
-import { defineProgram, usageSpec } from "../commands/contract/index.js";
 import { preflight, tools } from "./tools.composition.js";
 import { answerUsage, usageAsked } from "./usage.command.js";
 
 /** Written after each refusal's text. */
 const REFUSAL_HINT = "Run `holdline --help` for usage.";
 
-/** holdline's program: its two exit codes, its `--usage` flags, its commands, and the preflight
- *  that asks git whether it answers before a `check` or `prune` reads its base. */
+/** holdline's program: its two exit codes, the label of each code its commands declare, its
+ *  `--usage` flags, its commands, and the preflight that asks git whether it answers before a
+ *  `check` or `prune` reads its base. */
 const holdline = defineProgram({
   name: "holdline",
   version: packageVersion(),
@@ -35,6 +37,11 @@ const holdline = defineProgram({
   license: "Apache-2.0",
   versionAlias: "V",
   exits: { refused: 64, defect: 70 },
+  exitLabels: {
+    0: "done: nothing fails, or the file is written",
+    1: "something fails",
+    2: "refused: an input cannot be used",
+  },
   usage: {
     flag: "usage",
     format: "usage-format",

@@ -17,11 +17,25 @@ Holds a linter's accepted findings in a file that only shrinks.
 
   **Default:** `kdl`
 
+## Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+
 ## `holdline oxlint`
 
 - **Usage:** `holdline oxlint [SUBCOMMAND]`
 
 Holds Oxlint's findings against oxlint-baseline.json
+
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
 
 ## `holdline oxlint check`
 
@@ -49,6 +63,16 @@ Exit codes:
 ### Flags
 - **`--base <ref>`** — The commit whose committed oxlint-baseline.json the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
+
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `1` | something fails |
+| `2` | refused: an input cannot be used |
 
 ### Examples
 
@@ -79,6 +103,15 @@ Exit codes:
 ### Flags
 - **`--base <ref>`** — The commit whose committed oxlint-baseline.json is lowered, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's baseline still caps the result. A base other than HEAD can only lower the file further, and it never restores what HEAD no longer accepts
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
+
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `2` | refused: an input cannot be used |
 
 ### Examples
 
@@ -112,6 +145,16 @@ Exit codes:
 - **`--reason <text>`** — The reason given to every entry that the raise adds, in place of its default reason. An entry already in the baseline keeps its own reason. It cannot be empty
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `1` | something fails |
+| `2` | refused: an input cannot be used |
+
 ### Examples
 
 ```
@@ -138,6 +181,16 @@ Exit codes:
 ### Flags
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `1` | something fails |
+| `2` | refused: an input cannot be used |
+
 ### Examples
 
 ```
@@ -149,6 +202,13 @@ Exit codes:
 - **Usage:** `holdline tsconfig [SUBCOMMAND]`
 
 Holds the TypeScript compiler options against the strictest set and each configuration's baseline file
+
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
 
 ## `holdline tsconfig check`
 
@@ -187,6 +247,16 @@ Exit codes:
 - **`--base <ref>`** — The commit whose committed baseline file of the configuration the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `1` | something fails |
+| `2` | refused: an input cannot be used |
+
 ### Examples
 
 ```
@@ -222,6 +292,15 @@ Exit codes:
   **Default:** `tsconfig.json`
 - **`--typescript <version>`** — The version of TypeScript that printed the configuration, as X.Y.Z. By default, it is the typescript package installed here or in a folder above
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
+
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `2` | refused: an input cannot be used |
 
 ### Examples
 
@@ -266,6 +345,15 @@ Exit codes:
 - **`--base <ref>`** — The commit whose committed baseline file of the configuration is pruned, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's file still caps the result. A base other than HEAD can only lower the file further, and it never restores what HEAD no longer accepts
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `2` | refused: an input cannot be used |
+
 ### Examples
 
 ```
@@ -308,6 +396,15 @@ Exit codes:
 - **`--reason <text>`** — The reason given to every entry that the raise adds, in place of its default reason. An entry already in the baseline keeps its own reason. It cannot be empty
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `2` | refused: an input cannot be used |
+
 ### Examples
 
 ```
@@ -319,6 +416,13 @@ tsc --showConfig -p tsconfig.json | holdline tsconfig raise
 - **Usage:** `holdline knip [SUBCOMMAND]`
 
 Holds Knip's findings against knip-baseline.json
+
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
 
 ## `holdline knip check`
 
@@ -349,6 +453,16 @@ Exit codes:
 - **`--report <file>`** — A report that holdline's reporter wrote, given by its path. A `-` names stdin. The flag can be repeated, and the reports are then compared as one. Without it, stdin holds the one report
 - **`--base <ref>`** — The commit whose committed knip-baseline.json the working copy's file is compared with, for example `--base origin/main`. It is required where git answers. Where git does not answer, because the folder is in no work tree or git does not run, leave it out, and `check` compares with no base
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
+
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `1` | something fails |
+| `2` | refused: an input cannot be used |
 
 ### Examples
 
@@ -387,6 +501,15 @@ Exit codes:
 - **`--report <file>`** — A report that holdline's reporter wrote, given by its path. A `-` names stdin. The flag can be repeated, and the reports are then compared as one. Without it, stdin holds the one report
 - **`--base <ref>`** — The commit whose committed knip-baseline.json is pruned, for example `--base HEAD`. It is required, because `prune` reads the baselines that git committed. So where git does not answer, `prune` is refused, whether `--base` is given or not. HEAD's baseline still caps the result. A base other than HEAD can only shrink the file further, and it never restores what HEAD no longer accepts
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
+
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `2` | refused: an input cannot be used |
 
 ### Examples
 
@@ -427,6 +550,15 @@ Exit codes:
 - **`--reason <text>`** — The reason given to every entry that the raise adds, in place of its default reason. An entry already in the baseline keeps its own reason. It cannot be empty
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
 
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `2` | refused: an input cannot be used |
+
 ### Examples
 
 ```
@@ -454,6 +586,15 @@ Exit codes:
 ### Flags
 - **`--report <file>`** — A report that holdline's reporter wrote, given by its path. A `-` names stdin. The flag can be repeated, and the reports are then compared as one. Without it, stdin holds the one report
 - **`--json`** — Answer in JSON. The output goes on stdout, and messages go on stderr as JSON lines
+
+### Exit Status
+
+| Code | Meaning |
+| ---- | ------- |
+| `64` | refused: an unknown command, an undeclared argument or option, an input that does not decode |
+| `70` | defect: what no command declared, a bug |
+| `0` | done: nothing fails, or the file is written |
+| `2` | refused: an input cannot be used |
 
 ### Examples
 

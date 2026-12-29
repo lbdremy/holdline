@@ -1,8 +1,8 @@
 // The base a `check` or `prune` reads, decided before its use case runs: the preflight that
 // requires `--base` only where git answers, and the base each command's run reads, or its refusal.
+import type { PreflightCall } from "@lbdremy/command-contract";
 import { Cause, Effect, Exit, Option } from "effect";
 import { describe, expect, test } from "vitest";
-import type { PreflightCall } from "../commands/contract/index.js";
 import type { GitPresence } from "../core/baseline/index.js";
 import { basePreflight, checkBase, headBase, pruneBase } from "./base.command.js";
 
