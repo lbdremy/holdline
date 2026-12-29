@@ -9,6 +9,9 @@ const TSX = import.meta.resolve("tsx");
 /** Makes the child's stdin say it is a terminal, which a test has none of to give. */
 const AS_TERMINAL = "data:text/javascript,process.stdin.isTTY=true";
 
+/** The command that runs holdline from any folder, for a script that the tests write. */
+export const HOLDLINE: readonly string[] = [process.execPath, "--import", TSX, MAIN];
+
 /** How long one call may run: a tsx start takes about half a second. */
 const CALL_TIMEOUT_MS = 30_000;
 

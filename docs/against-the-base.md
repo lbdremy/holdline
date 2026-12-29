@@ -149,6 +149,18 @@ with the point where the branch forked, pass that commit yourself:
 holdline oxlint check --base "$(git merge-base origin/main HEAD)"
 ```
 
+## In a git hook
+
+`check` gives the same answer in a git hook as by hand, in a worktree and in a subfolder too. A hook that runs in a
+worktree receives the variable `GIT_DIR` from git, and holdline ignores it, because it would make git look for the
+project's files at the top of the repository.
+
+In a `pre-commit` hook, holdline lists the files of the commit being made, because it keeps the `GIT_INDEX_FILE` that git
+gives the hook.
+
+If you keep a repository away from its files, set both `GIT_DIR` and `GIT_WORK_TREE`. holdline follows them when both are
+set.
+
 ## Renamed files
 
 The entries of `oxlint` and `knip` name a file, and for these two tools a file that moved keeps its entries. holdline
