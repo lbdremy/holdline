@@ -2,8 +2,8 @@
   "$schema": "https://docs.phax.run/schemas/plan-approval-record/0.40.0.json",
   "artifact": "docs/plans/2612281733-command-contract-package-plan.md",
   "planFingerprint": "56f256da0db5a1fbf975bb5f30db08518f35ce0b455c28b29136c7f69134a913",
-  "approvedAt": "2026-12-28T17:57:00.837Z",
-  "baseline": "f5c400725b1b2c6bdb11c192af496e08a0c67db5",
+  "approvedAt": "2026-12-29T08:12:48.016Z",
+  "baseline": "3df13842904bfd3d12889c5c71508018f28da250",
   "code": null,
   "sourceSpec": {
     "path": "docs/specs/2612281355-command-contract-package.md",
