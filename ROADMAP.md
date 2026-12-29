@@ -171,7 +171,7 @@ holdline deletes their old baseline and writes one with `init`; moving an older 
 
 ### Later
 
-- [ ] **The copy's remaining hidden assertions** — from the code review of the `command-contracts` run (F2, deferred
+- [x] **The copy's remaining hidden assertions** — from the code review of the `command-contracts` run (F2, deferred
       2026-12-03). Overloads whose implementation is looser than their signature, which the compiler does not check
       and Oxlint cannot see: `requiredOf` in `src/commands/contract/define.ts` (it cannot be written without an escape
       unless the library's `Binding`/`Source` types change), and the same pattern in the test helpers
@@ -179,6 +179,8 @@ holdline deletes their old baseline and writes one with `init`; moving an older 
       `failingPastTypes` in the commander tests, `asProcess` in `processIo.test.ts`). To retype when the library is
       imported from phax, or retyped in holdline; until then they are named here, like the `any`s `.oxlintrc.json`
       names for `command.ts` and `define.ts`.
+      Closed 2026-12-29 (#73): every place named here was in the copy, which is deleted. `requiredOf` lives on in
+      `@lbdremy/command-contract`, where it is that repository's to retype.
 
 - [ ] **Strictest configurations, written by holdline** — to brief (the maintainer, 2026-12-02); TypeScript's is
       `strictest-tsconfig`, above. Commands that write the strictest Oxlint configuration and the other tools'
@@ -193,9 +195,10 @@ holdline deletes their old baseline and writes one with `init`; moving an older 
 - [x] **`drop-tsconfig-split`** — `docs/briefs/drop-tsconfig-split.md` (the maintainer, 2026-12-28), spec, through phax,
       before `command-contract-package`. The migration command goes; the refusals of an old `tsconfig-baseline.json` name
       `npx @lbdremy/holdline@0.3.0 tsconfig split` instead.
-- [ ] **`command-contract-package`** — `docs/briefs/command-contract-package.md` (the maintainer, 2026-12-22), spec,
+- [x] **`command-contract-package`** — `docs/briefs/command-contract-package.md` (the maintainer, 2026-12-22), spec,
       once `@lbdremy/command-contract` 0.1.0 is published and past pnpm's minimum release age. holdline runs on the
       package and the copy under `src/commands/` goes.
+      Landed 2026-12-29 (#73), with 0.1.0. The packages of the `@lbdremy` scope no longer wait before they are installed.
 - [ ] **The commands' manual** — each command's `help_md` in the usage spec, which steme-corpus's readability matrix
       marks to write (2026-12-11). Needs `command-contract-package`: the `manual` field is the package's.
 - [ ] **Other adapters** — ESLint, Clippy, each when someone needs it; for a tool outside npm, its distribution
