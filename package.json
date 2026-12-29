@@ -68,7 +68,7 @@
     "site:preview": "rspress preview --config site/rspress.config.ts"
   },
   "dependencies": {
-    "@lbdremy/command-contract": "0.1.0",
+    "@lbdremy/command-contract": "0.2.0",
     "effect": "^4.1.6",
     "jsonc-parser": "^3.3.1",
     "oxc-parser": "^0.161.0"

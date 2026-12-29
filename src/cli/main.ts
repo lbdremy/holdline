@@ -9,7 +9,7 @@
 // through src/adapters/, chosen here and in the compositions beside this file, never in a
 // command's definition.
 import { defineProgram, usageSpec } from "@lbdremy/command-contract";
-import { processIo, runner } from "@lbdremy/command-contract/commander";
+import { processIo, runner, writeDefect } from "@lbdremy/command-contract/commander";
 import { Effect } from "effect";
 import { packageVersion } from "../adapters/system/packageVersion.js";
 import {
@@ -77,7 +77,7 @@ async function answer(args: readonly string[]): Promise<number> {
     }
     return await Effect.runPromise(runner.run(holdline, io));
   } catch (error) {
-    await writeStderr(`defect: ${error instanceof Error ? error.message : String(error)}\n`);
+    writeDefect(runningProcess(), error);
     return holdline.exits.defect;
   }
 }

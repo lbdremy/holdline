@@ -199,6 +199,8 @@ holdline deletes their old baseline and writes one with `init`; moving an older 
       once `@lbdremy/command-contract` 0.1.0 is published and past pnpm's minimum release age. holdline runs on the
       package and the copy under `src/commands/` goes.
       Landed 2026-12-29 (#73), with 0.1.0. The packages of the `@lbdremy` scope no longer wait before they are installed.
+- [x] **`@lbdremy/command-contract` 0.2.0** (2026-12-29) — direct. The text that holdline prints no longer holds the
+      characters that a terminal acts on, and a crash is reported with the package's `writeDefect`.
 - [ ] **The commands' manual** — each command's `help_md` in the usage spec, which steme-corpus's readability matrix
       marks to write (2026-12-11). Needs `command-contract-package`: the `manual` field is the package's.
 - [ ] **Other adapters** — ESLint, Clippy, each when someone needs it; for a tool outside npm, its distribution
