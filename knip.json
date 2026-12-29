@@ -1,22 +1,10 @@
 {
-  // Knip starts from what holdline runs. The tests are entries through vitest.config.ts, which
-  // knip reads; the entries below are suffixed `!`, and src/ is a project suffixed `!`, so that
-  // `knip --production` reads them. The `@lbdremy/holdline/schemas` door joins when its code lands. Knip
+  // Knip starts from what holdline runs: package.json's bin, which knip maps to its source. The tests
+  // are entries through vitest.config.ts, which knip reads; src/ is a project suffixed `!`, so that
+  // `knip --production` reads it. The `@lbdremy/holdline/schemas` door joins when its code lands. Knip
   // runs in both modes, through `holdline knip check` against knip-baseline.json.
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  // The command library's two doors, whose exports a copy keeps whole (spec command-contracts,
-  // q-copy); the command line's entry is package.json's bin, which knip maps to its source. The
-  // conformance suite serves the tests only, so the production run leaves it out.
-  "entry": ["src/commands/contract/index.ts!", "src/commands/commander/index.ts!"],
-  "project": [
-    "*.ts",
-    "site/*.ts",
-    "src/**/*.ts!",
-    "!src/**/*.test.ts!",
-    "!src/**/testing/**!",
-    "!src/commands/contract/conformance/**!",
-    "!src/commands/contract/conformanceReport.ts!"
-  ],
+  "project": ["*.ts", "site/*.ts", "src/**/*.ts!", "!src/**/*.test.ts!", "!src/**/testing/**!"],
   // Knip's Rspress plugin is off: it reads the site's pages (docs/index.mdx imports Rspress's home
   // components) as production entries, and the site is not code holdline ships.
   "rspress": false,

@@ -169,9 +169,6 @@ importers:
       '@lbdremy/command-contract':
         specifier: 0.1.0
         version: 0.1.0(effect@4.2.0)
-      commander:
-        specifier: ^15.1.0
-        version: 15.1.0
       effect:
         specifier: ^4.1.6
         version: 4.2.0
