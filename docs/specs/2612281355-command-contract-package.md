@@ -83,7 +83,7 @@ WHEN holdline is given a call for which this spec names no difference THE system
 
 ### 5.4 A command's exit codes in the usage spec
 
-WHEN `holdline --usage` runs THE system SHALL write, for each command, one `exit_code` node with its exit label for 0 and one for each declared code of that command, before the command's examples.
+WHEN `holdline --usage` runs THE system SHALL write, for each command, one `exit_code` node with its exit label for 0 and one for each declared code of that command, as the last nodes of the command's block.
 
 ### 5.5 The program's exit codes in the usage spec
 
@@ -205,11 +205,11 @@ after:
     exit_code 70 "defect: what no command declared, a bug"
     …
         cmd check help="…" long_help="…" {
+            example "… | holdline oxlint check --base origin/main"
+            …
             exit_code 0 "done: nothing fails, or the file is written"
             exit_code 1 "something fails"
             exit_code 2 "refused: an input cannot be used"
-            example "… | holdline oxlint check --base origin/main"
-            …
         }
 
 ### file: docs/cli/reference.md — normative
@@ -298,7 +298,7 @@ Given holdline's existing tests of the `oxlint`, `tsconfig` and `knip` commands,
 
 ### Exit codes written
 
-Given holdline's 12 commands, when `holdline --usage` runs, then each command has, before its examples, one `exit_code` node for 0 and for each of its declared codes and no other, labelled `done: nothing fails, or the file is written` for 0, `something fails` for 1 and `refused: an input cannot be used` for 2, and the output equals the committed `holdline.usage.kdl` below its header. (refs §5.4)
+Given holdline's 12 commands, when `holdline --usage` runs, then each command has, as the last nodes of its block, one `exit_code` node for 0 and for each of its declared codes and no other, labelled `done: nothing fails, or the file is written` for 0, `something fails` for 1 and `refused: an input cannot be used` for 2, and the output equals the committed `holdline.usage.kdl` below its header. (refs §5.4)
 
 ### Program codes written
 
