@@ -121,20 +121,22 @@ describe("ac-chain-order: the order of the chain", () => {
     [SITE, TEST, ROOT],
   ];
 
-  test("gives byte-identical files in all six orders, each from HEAD's files", () => {
-    const project = incident();
-    const atHead = Object.fromEntries(FILES.map((file) => [file, project.read(file)]));
-    const [first, ...others] = ORDERS.map((order) => {
-      project.write(atHead);
+  // One test per order, all held to the same bytes: six orders in one test are eighteen calls of
+  // holdline under one time limit.
+  test.each(ORDERS.map((order) => ({ name: order.join(", "), order })))(
+    "gives the same bytes in the order $name, from HEAD's files",
+    ({ order }) => {
+      const project = incident();
+      const site = project.read(SITE_FILE);
       const codes = order.map((config) => fromHead(project, "prune", config).code);
-      return { codes, bytes: heldBytes(project, FILES) };
-    });
-    expect(first).toStrictEqual({
-      codes: [0, 0, 0],
-      bytes: [ownBaselineOf(ROOT, REST), ownBaselineOf(TEST, REST), atHead[SITE_FILE]],
-    });
-    expect(others).toStrictEqual(others.map(() => first));
-  });
+      expect(codes).toStrictEqual([0, 0, 0]);
+      expect(heldBytes(project, FILES)).toStrictEqual([
+        ownBaselineOf(ROOT, REST),
+        ownBaselineOf(TEST, REST),
+        site,
+      ]);
+    },
+  );
 });
 
 describe("ac-prune-from-commit: prune never reads the working copy", () => {

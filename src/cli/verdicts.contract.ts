@@ -2,7 +2,8 @@
 // (the Oxlint commands), `tsconfig-answer` (the tsconfig commands) and `knip-answer` (the Knip
 // commands), the stamped document an answer is printed as, and its exit, derived from `ok` and
 // `refused` alone, which every answer carries: 2 when the run was refused, otherwise 1 when it is
-// not `ok`, otherwise 0.
+// not `ok`, otherwise 0. Only the three `check` commands, `oxlint init` and `oxlint raise` can
+// answer 1; they declare `verdicts`, and the other commands declare `refusedOnly`.
 import { Schema } from "effect";
 import { checkAnswer } from "../contracts/checkAnswer.js";
 import type { CheckAnswer } from "../contracts/checkAnswer.js";
@@ -58,8 +59,13 @@ function exitOf({ ok, refused }: Verdicted): 0 | 1 | 2 {
   return ok ? 0 : 1;
 }
 
-/** The verdicts the command library picks the exit with, for any answer. */
+/** The verdicts the command library picks the exit with, for a command that can answer 1 or 2. */
 export const verdicts = {
   1: (answer: Verdicted): boolean => exitOf(answer) === 1,
   2: (answer: Verdicted): boolean => exitOf(answer) === 2,
+};
+
+/** The verdicts of a command that can only succeed or be refused, so never declares 1. */
+export const refusedOnly = {
+  2: verdicts[2],
 };
