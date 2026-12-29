@@ -7,9 +7,9 @@
 // and its `--base` into the base its use case reads, or the refusal it answers instead. `raise`
 // takes no `--base`: it reads only HEAD's baseline, and is refused `no-git` where git does not
 // answer.
+import { PreflightRefused } from "@lbdremy/command-contract";
+import type { PreflightCall } from "@lbdremy/command-contract";
 import { Effect } from "effect";
-import { PreflightRefused } from "../commands/contract/index.js";
-import type { PreflightCall } from "../commands/contract/index.js";
 import type { CheckBase, GitPresence, NoGit } from "../core/baseline/index.js";
 import { NO_GIT_TEXT } from "./lines.contract.js";
 import { EMPTY_REASON, emptyReason } from "./reason.contract.js";

@@ -3,11 +3,9 @@
 // function, of the fixture registry and of the door, answer a value; every failure names one of
 // the six kinds and a non-empty message. And a file written in a current shape reads back as the
 // value written.
-import { isDeepStrictEqual } from "node:util";
 import { Result, Schema } from "effect";
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { checkProperty, propertyTimeout } from "../commands/testing/property/harness.js";
 import { failureKinds } from "./failure.js";
 import * as door from "./index.js";
 import { stampUrl } from "./stamp.js";
@@ -71,6 +69,8 @@ const stampedObject = fc
   )
   .map((document) => JSON.stringify(document));
 
+const SEED = { seed: 20_261_113 } as const;
+
 const DEPTH = 10_000;
 
 const deeplyNested = [
@@ -83,36 +83,21 @@ const deeplyNested = [
 ];
 
 describe("every parse function answers every text with a value", () => {
-  test(
-    "arbitrary strings, binary garbage included",
-    () => {
-      const anyText = fc.oneof(fc.string(), fc.string({ unit: "binary" }));
-      expect(() => {
-        checkProperty(anyText, everyParserAnswers);
-      }).not.toThrow();
+  test.each([
+    {
+      name: "arbitrary strings, binary garbage included",
+      texts: fc.oneof(fc.string(), fc.string({ unit: "binary" })),
     },
-    propertyTimeout(),
-  );
-
-  test(
-    "arbitrary JSON values",
-    () => {
-      expect(() => {
-        checkProperty(fc.json(), everyParserAnswers);
-      }).not.toThrow();
-    },
-    propertyTimeout(),
-  );
-
-  test(
-    "objects with any $schema",
-    () => {
-      expect(() => {
-        checkProperty(stampedObject, everyParserAnswers);
-      }).not.toThrow();
-    },
-    propertyTimeout(),
-  );
+    { name: "arbitrary JSON values", texts: fc.json() },
+    { name: "objects with any $schema", texts: stampedObject },
+  ])("$name", ({ texts }) => {
+    fc.assert(
+      fc.property(texts, (text) => {
+        expect(everyParserAnswers(text)).toBe(true);
+      }),
+      SEED,
+    );
+  });
 
   test.each(deeplyNested.map((text) => [text.slice(0, 24), text]))(
     "input nested more than %s levels deep: %s…",
@@ -131,22 +116,19 @@ describe("a file written in a current shape reads back as the value written", ()
   const plain = { noNullPrototype: true } as const;
   const entry = fc.record({ file: fc.string(), count: fc.integer(), reason: fc.string() }, plain);
 
-  test(
-    "parseDocument(write(value)) is the value, at the current stamp, not upgraded",
-    () => {
-      const anyValue = fc.record({ entries: fc.array(entry, { maxLength: 5 }) }, plain);
-      expect(() => {
-        checkProperty(anyValue, (value) =>
-          isDeepStrictEqual(fixtures.parseDocument(fixtures.write("fixture-renamed", value)), {
-            ok: true,
-            format: "fixture-renamed",
-            stamp: "0.3.0",
-            upgradedFrom: null,
-            value,
-          }),
-        );
-      }).not.toThrow();
-    },
-    propertyTimeout(),
-  );
+  test("parseDocument(write(value)) is the value, at the current stamp, not upgraded", () => {
+    const anyValue = fc.record({ entries: fc.array(entry, { maxLength: 5 }) }, plain);
+    fc.assert(
+      fc.property(anyValue, (value) => {
+        expect(fixtures.parseDocument(fixtures.write("fixture-renamed", value))).toStrictEqual({
+          ok: true,
+          format: "fixture-renamed",
+          stamp: "0.3.0",
+          upgradedFrom: null,
+          value,
+        });
+      }),
+      SEED,
+    );
+  });
 });

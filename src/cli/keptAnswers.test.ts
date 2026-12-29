@@ -103,13 +103,56 @@ const rewritten = (text: string, reviver?: (key: string, value: unknown) => unkn
 
 const CATALOGUE_CALL = "holdline --json-schema";
 
+/** The label of each code a command can declare, and of 0. */
+const EXIT_LABELS = {
+  0: "done: nothing fails, or the file is written",
+  1: "something fails",
+  2: "refused: an input cannot be used",
+} as const;
+
+/** Each command's help, and the block it now has before its examples: 0 and the declared codes. */
+const EXIT_BLOCKS = new Map(
+  TOOLS.flatMap((tool) =>
+    COMMANDS.map((command) => {
+      const codes = REFUSED_ONLY.has(`${tool} ${command}`)
+        ? ([0, 2] as const)
+        : ([0, 1, 2] as const);
+      const lines = codes.map((code) => `  ${code}  ${EXIT_LABELS[code]}`);
+      return [nameOf([tool, command, "--help"]), ["Exit codes:", ...lines, "", ""].join("\n")];
+    }),
+  ),
+);
+
+/** The calls that give a lone `-` as the value of an option, spaced from it. */
+const DASH_VALUE_CALLS = new Set([
+  "holdline oxlint check --base -",
+  "holdline oxlint raise --reason -",
+]);
+
+/** The copy read that `-` as an unknown option, then said the value is missing. The package says the
+ *  value is missing first, then that the `-` is an argument too many. */
+const dashAsArgument = (stderr: string): string =>
+  stderr.replace(
+    /^error: unknown option '-'\n(?<missing>.*\n)/u,
+    "$<missing>error: too many arguments: -\n",
+  );
+
 /** What the call named `name` answers now: its recorded answer, with the named differences. */
 function expectedOf(name: string): Ran | undefined {
   const answer = recorded[name];
-  if (answer === undefined || name !== CATALOGUE_CALL) {
+  if (answer === undefined) {
     return answer;
   }
-  return { ...answer, stdout: rewritten(answer.stdout, refusedOnlyVerdicts) };
+  if (name === CATALOGUE_CALL) {
+    return { ...answer, stdout: rewritten(answer.stdout, refusedOnlyVerdicts) };
+  }
+  if (DASH_VALUE_CALLS.has(name)) {
+    return { ...answer, stderr: dashAsArgument(answer.stderr) };
+  }
+  const block = EXIT_BLOCKS.get(name);
+  return block === undefined
+    ? answer
+    : { ...answer, stdout: answer.stdout.replace(/^Examples:$/mu, `${block}$&`) };
 }
 
 const recordedCatalogue = recorded[CATALOGUE_CALL]?.stdout ?? "";
