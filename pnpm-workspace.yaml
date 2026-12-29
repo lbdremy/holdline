@@ -1,2 +1,8 @@
 allowBuilds:
   esbuild: true
+
+# pnpm waits a day before it installs a new version, so that a compromised
+# release is caught first. The packages of this scope are published by
+# holdline's own maintainer, so they are installed at once.
+minimumReleaseAgeExclude:
+  - "@lbdremy/*"
