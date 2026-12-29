@@ -1,6 +1,5 @@
 // The conformance suite of @lbdremy/command-contract, run on its Commander runner, the one holdline's
-// program is run with once it moves to the package, on the versions of effect and commander that
-// holdline installs.
+// program is run with, on the versions of effect and commander that holdline installs.
 import { runner } from "@lbdremy/command-contract/commander";
 import { conformance } from "@lbdremy/command-contract/conformance";
 import { Effect } from "effect";
