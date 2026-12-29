@@ -123,7 +123,7 @@
       "id": "r-exit-labels",
       "title": "A command's exit codes in the usage spec",
       "pattern": "event",
-      "statement": "WHEN `holdline --usage` runs THE system SHALL write, for each command, one `exit_code` node with its exit label for 0 and one for each declared code of that command, before the command's examples."
+      "statement": "WHEN `holdline --usage` runs THE system SHALL write, for each command, one `exit_code` node with its exit label for 0 and one for each declared code of that command, as the last nodes of the command's block."
     },
     {
       "id": "r-program-codes",
@@ -212,7 +212,7 @@
       "summary": "The usage spec that `holdline --usage` prints now holds the exit codes of the program and of each command as nodes a tool can read, each with what it means.",
       "binding": "normative",
       "before": "min_usage_version \"1.0.0\"\nafter_long_help \"Exit codes:\\n  64  refused: …\\n  70  defect: …\"\n…\n    cmd check help=\"…\" long_help=\"…\" {\n        example \"… | holdline oxlint check --base origin/main\"\n        …\n    }",
-      "after": "min_usage_version \"1.0.0\"\nexit_code 64 \"refused: an unknown command, an undeclared argument or option, an input that does not decode\"\nexit_code 70 \"defect: what no command declared, a bug\"\n…\n    cmd check help=\"…\" long_help=\"…\" {\n        exit_code 0 \"done: nothing fails, or the file is written\"\n        exit_code 1 \"something fails\"\n        exit_code 2 \"refused: an input cannot be used\"\n        example \"… | holdline oxlint check --base origin/main\"\n        …\n    }"
+      "after": "min_usage_version \"1.0.0\"\nexit_code 64 \"refused: an unknown command, an undeclared argument or option, an input that does not decode\"\nexit_code 70 \"defect: what no command declared, a bug\"\n…\n    cmd check help=\"…\" long_help=\"…\" {\n        example \"… | holdline oxlint check --base origin/main\"\n        …\n        exit_code 0 \"done: nothing fails, or the file is written\"\n        exit_code 1 \"something fails\"\n        exit_code 2 \"refused: an input cannot be used\"\n    }"
     },
     {
       "surface": "file: docs/cli/reference.md",
@@ -291,7 +291,7 @@
       "name": "Exit codes written",
       "given": "holdline's 12 commands",
       "when": "`holdline --usage` runs",
-      "then": "each command has, before its examples, one `exit_code` node for 0 and for each of its declared codes and no other, labelled `done: nothing fails, or the file is written` for 0, `something fails` for 1 and `refused: an input cannot be used` for 2, and the output equals the committed `holdline.usage.kdl` below its header",
+      "then": "each command has, as the last nodes of its block, one `exit_code` node for 0 and for each of its declared codes and no other, labelled `done: nothing fails, or the file is written` for 0, `something fails` for 1 and `refused: an input cannot be used` for 2, and the output equals the committed `holdline.usage.kdl` below its header",
       "refs": [
         "r-exit-labels"
       ]
