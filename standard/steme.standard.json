@@ -35,20 +35,9 @@
           "node:url"
         ]
       },
-      "commands": {
-        "what": "phax's command library, copied until it can be imported: contracts, runner, usage spec; it knows nothing of holdline.",
-        "imports": ["npm:effect", "npm:commander", "node:fs", "node:path", "node:process"]
-      },
       "cli": {
         "what": "holdline's commands on the command library, the views that render their answers, and the program.",
-        "imports": [
-          "commands",
-          "adapters",
-          "core",
-          "contracts",
-          "npm:effect",
-          "npm:@lbdremy/command-contract"
-        ]
+        "imports": ["adapters", "core", "contracts", "npm:effect", "npm:@lbdremy/command-contract"]
       },
       "tests": {
         "what": "The tests, each beside the code it tests; nothing imports them.",
@@ -56,7 +45,6 @@
           "contracts",
           "core",
           "adapters",
-          "commands",
           "cli",
           "npm:effect",
           "npm:@lbdremy/command-contract",
@@ -69,8 +57,7 @@
           "node:util",
           "node:stream",
           "node:crypto",
-          "node:child_process",
-          "node:worker_threads"
+          "node:child_process"
         ]
       },
       "tooling": {
@@ -148,7 +135,6 @@
           "core.commands",
           "core.queries",
           "core.readers",
-          "commands",
           "contracts",
           "cli.contracts",
           "cli.renderers",
@@ -162,14 +148,13 @@
       },
       "cli.contracts": {
         "what": "The shapes only the command line reads: the output contract and the verdicts.",
-        "only": ["contracts", "commands", "npm:effect"]
+        "only": ["contracts", "npm:effect"]
       },
       "cli.composition": {
         "what": "The program and the wiring: the commands registered, the adapters chosen for each use case's readers, the process handed to the runner.",
         "only": [
           "cli.commands",
           "adapters",
-          "commands",
           "contracts",
           "npm:effect",
           "npm:@lbdremy/command-contract",
