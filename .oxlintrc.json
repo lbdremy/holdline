@@ -42,7 +42,7 @@
     "node/no-top-level-await": "off",
     // It asks for the non-null assertion that typescript/no-non-null-assertion forbids.
     "typescript/non-nullable-type-assertion-style": "off",
-    // The scopes reach each other through relative paths until `boundaries` settles how they
+    // The layers reach each other through relative paths until `boundaries` settles how they
     // import one another.
     "import/no-relative-parent-imports": "off",
     // The tests' timeout is set once, in vitest.config.ts.

@@ -4,7 +4,7 @@
   "id": "@holdline/standard",
   "languages": ["typescript"],
   "vocabulary": {
-    "scopes": {
+    "layers": {
       "contracts": {
         "what": "holdline's formats and the tools' reports, as schemas: what the @lbdremy/holdline/schemas door exports, which loads without the command line, its parser or its runner.",
         "imports": ["frozen", "npm:effect"]

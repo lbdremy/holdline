@@ -1,13 +1,22 @@
 {
   "$schema": "https://docs.steme.dev/schemas/unit-manifest/0.1.0.json",
   "standard": "@holdline/standard",
-  "scopes": {
+  "layers": {
     "contracts": "src/contracts/**",
     "frozen": "src/contracts/frozen/**/*.ts",
     "core": "src/core/**",
     "adapters": "src/adapters/**",
     "cli": "src/cli/**",
-    "tests": ["src/**/*.test.ts", "src/**/testing/**/*.ts"],
+    "tests": [
+      "src/contracts/**/*.test.ts",
+      "src/contracts/**/testing/**/*.ts",
+      "src/core/**/*.test.ts",
+      "src/core/**/testing/**/*.ts",
+      "src/cli/**/*.test.ts",
+      "src/cli/**/testing/**/*.ts",
+      "src/release/**/*.test.ts",
+      "src/release/**/testing/**/*.ts"
+    ],
     "tooling": ["*.ts", "*.json", ".github/**", "standard/**", "json/**", "site/*.ts"]
   },
   "concepts": {
